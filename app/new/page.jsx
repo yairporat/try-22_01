@@ -6,7 +6,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { REGIONS, DURATIONS, STYLES, styleFrom, normalizeDuration } from '../../lib/adventure';
+import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { restoreProfile } from '../../lib/profile';
 import OriginPicker from '../../components/OriginPicker';
 import TabBar from '../../components/TabBar';
@@ -32,6 +32,7 @@ function NewAdventure() {
   const [region, setRegion] = useState('');
   const [duration, setDuration] = useState('');
   const [style, setStyle] = useState(''); // סגנון ההרפתקה
+  const [types, setTypes] = useState([]); // מה בא לכם: מעיין / תצפית / מסלול (ריק = הכל)
   const [depart, setDepart] = useState('');
   const [newOnly, setNewOnly] = useState(true); // רק מקומות שעוד לא ביקרתי בהם
 
@@ -45,6 +46,8 @@ function NewAdventure() {
     if (REGIONS.includes(r)) setRegion(r);
     if (DURATIONS.includes(d)) setDuration(d);
     if (st) setStyle(st);
+    const ty = (params.get('types') || '').split(',').filter((x) => PICK_TYPES.includes(x));
+    if (ty.length) setTypes(ty);
     if (m === 'surprise') setMode('surprise');
     else if (m === 'custom' || r) setMode('custom');
     if (/^\d{2}:\d{2}$/.test(params.get('depart') || '')) setDepart(params.get('depart'));
@@ -60,6 +63,7 @@ function NewAdventure() {
       q.set('region', region);
       q.set('duration', duration);
       q.set('style', style);
+      if (types.length) q.set('types', types.join(','));
     }
     if (depart) q.set('depart', depart);
     if (newOnly) q.set('newOnly', '1');
@@ -122,6 +126,31 @@ function NewAdventure() {
                 <span className="label">סגנון ההרפתקה</span>
                 <div className="three">{chips(STYLES, style, setStyle)}</div>
               </div>
+              <div className="group">
+                <span className="label">מה בא לכם? (אפשר כמה)</span>
+                <div className="four">
+                  <button type="button" className={`chip${!types.length ? ' on' : ''}`} aria-pressed={!types.length} onClick={() => setTypes([])}>
+                    הכל
+                  </button>
+                  {PICK_TYPES.map((t) => {
+                    const on = types.includes(t);
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        className={`chip${on ? ' on' : ''}`}
+                        aria-pressed={on}
+                        onClick={() => {
+                          const next = on ? types.filter((x) => x !== t) : [...types, t];
+                          setTypes(next.length === PICK_TYPES.length ? [] : next);
+                        }}
+                      >
+                        {t}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 
@@ -183,6 +212,7 @@ function NewAdventure() {
         .label { font-size: 13px; font-weight: 600; color: #3A4658; }
         .wrap { display: flex; flex-wrap: wrap; gap: 6px; }
         .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
         .departRow { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px; }
         .chip { border: 1px solid #D5DFEB; background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 12px; font-size: 13px; cursor: pointer; min-height: 36px; }
         .chip.on { border-color: var(--blue); background: var(--blue); color: #fff; }

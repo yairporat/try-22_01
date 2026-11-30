@@ -167,6 +167,7 @@ function AdventurePreview() {
 
   // פרמטרים משותפים לבקשות: מאיפה יוצאים, מתי, ומקומות שלא להציע
   const commonParams = (q) => {
+    if (params.get('types')) q.set('types', params.get('types'));
     const o = originRef.current;
     if (o) {
       q.set('olat', o.lat.toFixed(5));
@@ -295,7 +296,7 @@ function AdventurePreview() {
   const chooseOther = () => {
     const q = new URLSearchParams({ mode: 'custom' });
     if (params.get('newOnly') !== '1') q.set('newOnly', '0');
-    for (const k of ['region', 'duration', 'style', 'depart']) {
+    for (const k of ['region', 'duration', 'style', 'depart', 'types']) {
       const v = params.get(k) || (k === 'region' ? adventure?.region : k === 'duration' ? adventure?.duration : k === 'style' ? adventure?.style : '');
       if (v) q.set(k, v);
     }
