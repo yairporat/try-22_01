@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { OriginSheet } from './OriginPicker';
+import { formatMinutes } from '../lib/travel';
 import { loadOriginChoice } from '../lib/origin';
 import { T, useSite } from './Site';
 
@@ -49,8 +50,10 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
             <p style={st.suggTitle}>{s.title}</p>
             <p style={st.suggMeta}>
               {what} · {s.stops} {s.stops === 1 ? 'תחנה' : 'תחנות'}
+              {s.totalMinutes ? ` · כ-${formatMinutes(s.totalMinutes)} כולל נסיעות` : ''}
             </p>
             {s.names?.length ? <p style={st.suggNames}>{s.names.join(' ← ')}</p> : null}
+            {s.canAddMore ? <p style={st.suggMeta}>💡 אם יש לכם יותר זמן, אפשר להוסיף תחנה נוספת.</p> : null}
           </div>
         ) : (
           <p style={st.text}>אין עדיין מספיק מקומות ב{adventure.region}. אפשר להחליף את ההרפתקה.</p>

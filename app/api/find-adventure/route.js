@@ -1,4 +1,4 @@
-import { findAdventure, validatePlaces, buildCurated, replaceStop, REGIONS } from '../../../lib/adventure';
+import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS } from '../../../lib/adventure';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureDate } from '../../../lib/traffic';
 import { findWayStops } from '../../../lib/waystops';
@@ -45,6 +45,16 @@ export async function GET(request) {
   const list = (k, n) => (q.get(k) || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, n);
   // מקומות שכבר ביקרתי בהם (כשמסומן "רק מקומות חדשים")
   const exclude = (q.get('exclude') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 500);
+
+  // הוספת תחנה: ?stops=a,b,c&addOne=1&title=...&style=&region=&duration=
+  if (q.get('addOne') === '1' && q.get('stops')) {
+    const ids = q.get('stops').split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
+    const tried = (q.get('tried') || '').split(',').filter(Boolean).slice(0, 50);
+    const next = addStop(places, { stopIds: ids, style: q.get('style'), level: q.get('level'), region, duration: q.get('duration'), origin, exclude, tried });
+    if (!next) return Response.json({ error: 'לא מצאנו עוד מקום קרוב שמתאים להרפתקה הזו.' }, { status: 404 });
+    const a = buildCurated(places, { id: `custom-${next.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: next }, origin, departAt);
+    return withWay({ ...a, region: region || a.region, curatedId: null });
+  }
 
   // החלפת תחנה: ?stops=a,b,c&replace=1&title=...&level=&duration=&tried=x,y
   const replaceAt = q.get('replace');
