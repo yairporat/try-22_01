@@ -6,7 +6,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { REGIONS, DURATIONS, STYLES, styleFrom } from '../../lib/adventure';
+import { REGIONS, DURATIONS, STYLES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { restoreProfile } from '../../lib/profile';
 import OriginPicker from '../../components/OriginPicker';
 import TabBar from '../../components/TabBar';
@@ -39,7 +39,7 @@ function NewAdventure() {
     restoreProfile().then((p) => !p && router.replace('/welcome'));
     // בחירות שהגיעו בקישור (מאזור במסך הבית, או "בחירה אחרת")
     const r = params.get('region');
-    const d = params.get('duration');
+    const d = normalizeDuration(params.get('duration'));
     const st = styleFrom(params.get('style'), params.get('level'));
     const m = params.get('mode');
     if (REGIONS.includes(r)) setRegion(r);

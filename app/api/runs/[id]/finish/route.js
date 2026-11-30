@@ -2,7 +2,7 @@ import { getRun, getStopReviews, updateRun } from '../../../../../lib/runs';
 import { loadPlaces } from '../../../../../lib/places';
 import { sendOwnerEmail } from '../../../../../lib/email';
 
-const REASONS = ['חסר לי זמן', 'הייתי צריך לחזור', 'לא מצאנו את המקומות', 'אחר'];
+const REASONS = ['חסר לי זמן', 'הייתי צריך לחזור', 'לא מצאנו את המקומות', 'מזג האוויר', 'המקומות היו סגורים או עמוסים', 'שינינו תוכניות', 'אחר'];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const birds = (n) => (n ? `${'🐦'.repeat(n)} (${n}/5)` : 'לא דורג');
 

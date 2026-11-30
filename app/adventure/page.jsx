@@ -21,7 +21,7 @@ import { recordSurprise, surpriseParams } from '../../lib/surpriseHistory';
 import { bestInsertAt } from '../../lib/waystops';
 import SwipeRow from '../../components/SwipeRow';
 import { loadCurrent, saveCurrent } from '../../lib/currentAdventure';
-import { navBack } from '../../lib/nav';
+import { navBack, resetNavTo } from '../../lib/nav';
 
 export default function AdventurePage() {
   return (
@@ -278,6 +278,7 @@ function AdventurePreview() {
     router.push(`/new?${q.toString()}`);
   };
   const pickSuggestion = (sug) => {
+    resetNavTo('/'); // "חזרה" מההמלצה – למסך הבית
     // עוברים בדיוק להרפתקה שהוצעה (אותן תחנות)
     if (sug.stopIds?.length) {
       const q = new URLSearchParams({ stops: sug.stopIds.join(','), title: sug.title || '', region: sug.region || '' });

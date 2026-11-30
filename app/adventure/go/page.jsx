@@ -25,6 +25,8 @@ import { recordDoneAdventure } from '../../../lib/history';
 const STORAGE_KEY = 'thv-trip';
 const DEFAULT_RADIUS = 400; // מטרים, כשלמקום לא הוגדר רדיוס
 const EARLY_REASONS = ['חסר לי זמן', 'הייתי צריך לחזור', 'לא מצאנו את המקומות', 'אחר'];
+// כשמסיימים בלי להגיע לאף תחנה: במקום דירוג, שואלים למה ההרפתקה לא יצאה לפועל
+const NO_STOPS_REASONS = ['חסר לי זמן', 'מזג האוויר', 'לא מצאנו את המקומות', 'המקומות היו סגורים או עמוסים', 'שינינו תוכניות', 'אחר'];
 
 function loadTrip() {
   try {
@@ -205,8 +207,8 @@ export default function GoPage() {
               emailed = (await post(`/api/runs/${runId}/finish`, {
                 final_rating: final?.rating || null,
                 final_review: final?.review || '',
-                early_end_reason: trip.ended.reason,
-                early_end_other: trip.ended.other,
+                early_end_reason: final?.reason || trip.ended.reason,
+                early_end_other: final?.reason ? final.other : trip.ended.other,
                 points: complete ? ADVENTURE_REWARD : 0,
               })).emailed;
             } catch {}
@@ -383,7 +385,20 @@ export default function GoPage() {
           <h2 style={st.modalTitle}>לסיים את ההרפתקה?</h2>
           <p style={st.modalText}>בטוח שאתה רוצה לסיים למרות שלא הגעת לכל המקומות? המטבעות ניתנים רק כשמגיעים לכל התחנות.</p>
           <div style={st.modalActions}>
-            <button type="button" style={st.danger} onClick={() => setEnding('reason')}>כן, לסיים</button>
+            <button
+              type="button"
+              style={st.danger}
+              onClick={() => {
+                // בלי אף תחנה – שואלים למה במסך הסיום (ולא פעמיים)
+                if (verifiedCount === 0) {
+                  setEnding(null);
+                  update({ ...trip, ended: { status: 'ended_early', at: Date.now() } });
+                  window.scrollTo(0, 0);
+                } else setEnding('reason');
+              }}
+            >
+              כן, לסיים
+            </button>
             <button type="button" style={st.secondary} onClick={() => setEnding(null)}>להמשיך בהרפתקה</button>
           </div>
         </Modal>
@@ -612,6 +627,35 @@ function ReasonModal({ onCancel, onConfirm }) {
   );
 }
 
+// סיום בלי אף תחנה: למה ההרפתקה לא יצאה לפועל (בחירה + כתיבה חופשית)
+function NoStopsReason({ busy, initial, onSubmit }) {
+  const [reason, setReason] = useState(NO_STOPS_REASONS.includes(initial) ? initial : '');
+  const [text, setText] = useState('');
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <h2 style={{ ...st.h2, margin: 0 }}>למה לא יצאתם להרפתקה?</h2>
+      <p style={{ ...st.small, margin: 0 }}>זה עוזר לנו להציע הרפתקאות שמתאימות יותר.</p>
+      <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="סיבה">
+        {NO_STOPS_REASONS.map((r) => (
+          <label key={r} style={{ ...st.radio, ...(reason === r ? st.radioOn : null) }}>
+            <input type="radio" name="noStops" value={r} checked={reason === r} onChange={() => setReason(r)} />
+            {r}
+          </label>
+        ))}
+      </div>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={500} placeholder="רוצים להוסיף משהו? (לא חובה)" style={st.ta} aria-label="הסבר" />
+      <button
+        type="button"
+        style={{ ...st.primary, opacity: reason ? 1 : 0.45 }}
+        disabled={!reason || busy}
+        onClick={() => onSubmit({ rating: null, review: text.trim(), reason, other: reason === 'אחר' ? text.trim() : '' })}
+      >
+        {busy ? 'שולחים...' : 'שליחה'}
+      </button>
+    </div>
+  );
+}
+
 // ---------- מסך סיום ----------
 function Summary({ trip, userPos, onDone, onHome }) {
   const [busy, setBusy] = useState(false);
@@ -654,6 +698,8 @@ function Summary({ trip, userPos, onDone, onHome }) {
           <p style={{ ...st.success, margin: 0 }}>
             תודה!{trip.final?.rating ? ` דירגת את ההרפתקה ${trip.final.rating}/5.` : ''}
           </p>
+        ) : done === 0 ? (
+          <NoStopsReason busy={busy} initial={trip.ended.reason} onSubmit={finish} />
         ) : (
           <PhoenixRating
             title="איך הייתה ההרפתקה?"
