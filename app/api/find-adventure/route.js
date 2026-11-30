@@ -42,6 +42,7 @@ export async function GET(request) {
     return Response.json({ ...adv, stops, wayStops });
   };
 
+  const typesParam = (q.get('types') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4);
   const list = (k, n) => (q.get(k) || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, n);
   // מקומות שכבר ביקרתי בהם (כשמסומן "רק מקומות חדשים")
   const exclude = (q.get('exclude') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 500);
@@ -50,7 +51,7 @@ export async function GET(request) {
   if (q.get('addOne') === '1' && q.get('stops')) {
     const ids = q.get('stops').split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
     const tried = (q.get('tried') || '').split(',').filter(Boolean).slice(0, 50);
-    const next = addStop(places, { stopIds: ids, style: q.get('style'), level: q.get('level'), region, duration: q.get('duration'), origin, exclude, tried });
+    const next = addStop(places, { stopIds: ids, style: q.get('style'), level: q.get('level'), region, duration: q.get('duration'), origin, exclude, tried, types: typesParam });
     if (!next) return Response.json({ error: 'לא מצאנו עוד מקום קרוב שמתאים להרפתקה הזו.' }, { status: 404 });
     const a = buildCurated(places, { id: `custom-${next.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: next }, origin, departAt);
     return withWay({ ...a, region: region || a.region, curatedId: null });
@@ -61,7 +62,7 @@ export async function GET(request) {
   if (replaceAt !== null && q.get('stops')) {
     const ids = q.get('stops').split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
     const tried = (q.get('tried') || '').split(',').filter(Boolean).slice(0, 50);
-    const next = replaceStop(places, { stopIds: ids, index: Number(replaceAt), level: q.get('level'), style: q.get('style'), region, onlyRegion: q.get('onlyRegion') === '1', duration: q.get('duration'), origin, exclude, tried });
+    const next = replaceStop(places, { stopIds: ids, index: Number(replaceAt), level: q.get('level'), style: q.get('style'), region, onlyRegion: q.get('onlyRegion') === '1', duration: q.get('duration'), origin, exclude, tried, types: typesParam });
     if (!next) return Response.json({ error: 'לא מצאנו מקום אחר שמתאים להרפתקה הזו באזור.' }, { status: 404 });
     const a = buildCurated(places, { id: `custom-${next.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: next }, origin, departAt);
     return withWay({ ...a, region: region || a.region, curatedId: null });
@@ -92,6 +93,7 @@ export async function GET(request) {
       duration: q.get('duration'),
       level: q.get('level'),
       style: q.get('style'),
+      types: typesParam,
       placeId: q.get('id'),
       // "הפתע אותי": מה יצא לאחרונה במכשיר הזה, כדי לא לחזור על זה
       recentRegions: list('recentRegions', 5),
