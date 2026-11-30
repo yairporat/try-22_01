@@ -26,6 +26,8 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
   const what =
     !s
       ? null
+      : s.kind === 'closer'
+        ? `${s.duration} ב${s.region}${s.style && s.style !== adventure.style ? ` · ${s.style}` : ''}`
       : s.kind === 'style'
         ? `${s.style} ב${s.region}`
         : s.region === adventure.region
@@ -43,7 +45,13 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
       <div style={st.box}>
         <img src="/phoenix-pin.png" alt="" style={st.bird} />
         <T k="nofit.title" as="h2" style={st.title} />
-        <p style={st.text}>{empty ? `לא מצאנו הרפתקה ב${adventure.region || 'מיקום שבחרתם'}.` : 'לא מצאנו הרפתקה שנכנסת בזמן שבחרתם.'}</p>
+        <p style={st.text}>
+          {fit.reason === 'far'
+            ? `${adventure.region ? `האזור ${adventure.region}` : 'האזור שבחרתם'} רחוק מדי להרפתקה של ${adventure.duration || 'הזמן שבחרתם'}.${s ? ' הנה הרפתקה קרובה יותר:' : ''}`
+            : empty
+              ? `לא מצאנו הרפתקה ב${adventure.region || 'מיקום שבחרתם'}.`
+              : 'לא מצאנו הרפתקה שנכנסת בזמן שבחרתם.'}
+        </p>
 
         {s ? (
           <div style={st.sugg}>

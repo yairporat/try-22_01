@@ -127,24 +127,20 @@ function NewAdventure() {
                 <div className="three">{chips(STYLES, style, setStyle)}</div>
               </div>
               <div className="group">
-                <span className="label">מה בא לכם? (אפשר כמה)</span>
-                <div className="four">
-                  <button type="button" className={`chip${!types.length ? ' on' : ''}`} aria-pressed={!types.length} onClick={() => setTypes([])}>
-                    הכל
-                  </button>
+                <span className="label">מה בא לכם? (אפשר לסמן כמה. בלי סימון – הכל)</span>
+                <div className="three">
                   {PICK_TYPES.map((t) => {
                     const on = types.includes(t);
                     return (
                       <button
                         key={t}
                         type="button"
-                        className={`chip${on ? ' on' : ''}`}
-                        aria-pressed={on}
-                        onClick={() => {
-                          const next = on ? types.filter((x) => x !== t) : [...types, t];
-                          setTypes(next.length === PICK_TYPES.length ? [] : next);
-                        }}
+                        role="checkbox"
+                        aria-checked={on}
+                        className={`chip check${on ? ' on' : ''}`}
+                        onClick={() => setTypes(on ? types.filter((x) => x !== t) : [...types, t])}
                       >
+                        <span className="box" aria-hidden="true">{on ? '✓' : ''}</span>
                         {t}
                       </button>
                     );
@@ -217,6 +213,9 @@ function NewAdventure() {
         .chip { border: 1px solid #D5DFEB; background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 12px; font-size: 13px; cursor: pointer; min-height: 36px; }
         .chip.on { border-color: var(--blue); background: var(--blue); color: #fff; }
         .chip.sel { appearance: none; text-align: center; }
+        .chip.check { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .chip .box { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid #9AA8BA; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; line-height: 1; }
+        .chip.on .box { border-color: #fff; background: #fff; color: var(--blue); }
         .small { font-size: 12px; color: var(--muted); }
         .newOnly { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #3A4658; cursor: pointer; }
         .newOnly input { width: 20px; height: 20px; accent-color: var(--blue); }
