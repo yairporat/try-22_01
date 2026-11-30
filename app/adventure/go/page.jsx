@@ -278,7 +278,7 @@ export default function GoPage() {
   return (
     <main dir="rtl" style={st.listPage}>
       <div style={st.hero}>
-        <AdventureMap stops={stops} userPos={userPos} selected={current >= 0 ? current : null} focus={current >= 0 ? current : null} height={280} onSelect={(i) => setDetail(i)} />
+        <AdventureMap stops={stops} route={trip.adventure.route} userPos={userPos} selected={current >= 0 ? current : null} focus={current >= 0 ? current : null} height={280} onSelect={(i) => setDetail(i)} />
       </div>
 
       <section style={st.listSheet}>
@@ -713,7 +713,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
         )}
       </section>
 
-      <AdventureMap stops={stops} userPos={null} selected={null} height={220} onSelect={() => {}} />
+      <AdventureMap stops={stops} route={trip.adventure.route} userPos={null} selected={null} height={220} onSelect={() => {}} />
 
       <ol style={st.cards}>
         {stops.map((s, i) => {
