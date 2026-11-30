@@ -43,6 +43,7 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
       <div style={st.box}>
         <img src="/phoenix-pin.png" alt="" style={st.bird} />
         <T k="nofit.title" as="h2" style={st.title} />
+        <p style={st.text}>{empty ? `לא מצאנו הרפתקה ב${adventure.region || 'מיקום שבחרתם'}.` : 'לא מצאנו הרפתקה שנכנסת בזמן שבחרתם.'}</p>
 
         {s ? (
           <div style={st.sugg}>
@@ -56,7 +57,7 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
             {s.canAddMore ? <p style={st.suggMeta}>💡 אם יש לכם יותר זמן, אפשר להוסיף תחנה נוספת.</p> : null}
           </div>
         ) : (
-          <p style={st.text}>אין עדיין מספיק מקומות ב{adventure.region}. אפשר להחליף את ההרפתקה.</p>
+          <p style={st.text}>אפשר להחליף את ההרפתקה ולבחור אזור או זמן אחר.</p>
         )}
 
         <div style={st.actions}>

@@ -8,7 +8,8 @@ import 'leaflet/dist/leaflet.css';
 import { hasCoords } from '../lib/travel';
 
 // focus: מספר תחנה להתמקד בה (במסך הניווט) – המפה מראה אותה ואת המיקום שלך, עם קו ביניהם.
-export default function AdventureMap({ stops, userPos, selected, onSelect, focus = null, height = 300 }) {
+// route: קו המסלול בכבישים ([[lat,lng],...]) מנקודת היציאה ודרך כל התחנות. בלי – קו ישר מקווקו בין התחנות.
+export default function AdventureMap({ stops, route = null, userPos, selected, onSelect, focus = null, height = 300 }) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const layersRef = useRef({ stops: null, user: null, L: null });
@@ -65,7 +66,17 @@ export default function AdventureMap({ stops, userPos, selected, onSelect, focus
     if (!L || !map) return;
     layer.clearLayers();
     const points = stops.map((s, i) => ({ s, i })).filter(({ s }) => hasCoords(s));
-    if (points.length > 1) {
+    if (route?.length > 1) {
+      // המסלול האמיתי בכבישים: קו לבן מתחת וקו כחול מעליו
+      L.polyline(route, { color: '#fff', weight: 8, opacity: 0.9 }).addTo(layer);
+      L.polyline(route, { color: '#1c5fb8', weight: 5, opacity: focus !== null ? 0.45 : 0.9 }).addTo(layer);
+      const o = route[0];
+      const first = points[0]?.s;
+      // נקודת היציאה (אם היא לא התחנה הראשונה)
+      if (!first || Math.abs(first.lat - o[0]) + Math.abs(first.lng - o[1]) > 0.002) {
+        L.circleMarker(o, { radius: 7, color: '#fff', weight: 3, fillColor: '#14213D', fillOpacity: 1 }).bindTooltip('יציאה').addTo(layer);
+      }
+    } else if (points.length > 1) {
       L.polyline(
         points.map(({ s }) => [s.lat, s.lng]),
         { color: '#2f80ed', weight: 4, opacity: 0.7, dashArray: '8 8' },
@@ -118,12 +129,17 @@ export default function AdventureMap({ stops, userPos, selected, onSelect, focus
     if (!L || !map) return;
     const shown = focus !== null ? [stops[focus]] : stops;
     const pts = shown.filter(hasCoords).map((s) => [s.lat, s.lng]);
+    if (focus === null && route?.length > 1) pts.push(...route);
     if (userPos) pts.push([userPos.lat, userPos.lng]);
     if (pts.length === 1) map.setView(pts[0], 13);
     else if (pts.length) map.fitBounds(pts, { padding: [36, 36] });
   }
 
-  useEffect(drawStops, [stops, selected, focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(drawStops, [stops, route, selected, focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  // מסלול חדש (הוספה / הסרה של תחנה) – מראים את כולו
+  useEffect(() => {
+    if (route?.length > 1 && focus === null) fitAll();
+  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (focus === null) return;
     drawUser();

@@ -194,7 +194,7 @@ function AdventurePreview() {
       // תחנות שהיו "בדרך" נשארות מסומנות כך
       const wayIds = new Set([...(adventure.wayStops || []).map((w) => w.id), ...adventure.stops.filter((x) => x.onTheWay).map((x) => x.id)]);
       const stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || wayIds.has(x.id) }));
-      setAdventure({ ...data, stops, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore });
+      setAdventure({ ...data, stops, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
       setRemoved(removedNext);
       setSelected(null);
       setFav(false);
@@ -218,7 +218,7 @@ function AdventurePreview() {
       if (!res.ok || data.error) notify(data.error || 'לא מצאנו עוד תחנה');
       else {
         const added = data.stops.find((x) => !adventure.stops.some((y) => y.id === x.id));
-        setAdventure({ ...data, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: data.stops.length < 6 });
+        setAdventure({ ...data, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: false, addedOne: true, styleFallback: adventure.styleFallback }); // מוסיפים תחנה רק פעם אחת
         setFav(false);
         notify(added ? `נוספה תחנה: ${added.name}` : 'נוספה תחנה');
       }
@@ -281,7 +281,7 @@ function AdventurePreview() {
         data.stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || adventure.stops.some((y) => y.id === x.id && y.onTheWay) }));
         const old = adventure.stops[i].name;
         const added = data.stops.find((s) => !adventure.stops.some((x) => x.id === s.id));
-        setAdventure({ ...data, fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore });
+        setAdventure({ ...data, fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
         setSelected(null);
         setFav(false);
         notify(added ? `${old} הוחלף ב${added.name}` : 'התחנה הוחלפה');
@@ -424,7 +424,13 @@ function AdventurePreview() {
 
       <OriginPicker onChange={() => setOriginVersion((v) => v + 1)} />
 
-      <AdventureMap stops={adventure.stops} userPos={userPos} selected={selected} onSelect={setSelected} height={200} />
+      {adventure.styleFallback && (
+        <p style={st.fallbackNote} role="status">
+          לא מצאנו הרפתקה בסגנון &quot;{adventure.styleFallback.from}&quot; שמתאימה לזמן ולאזור שבחרתם, אז בנינו לכם הרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot;.
+        </p>
+      )}
+
+      <AdventureMap stops={adventure.stops} route={adventure.route} userPos={userPos} selected={selected} onSelect={setSelected} height={200} />
 
       {!locked && <p style={st.swipeHint}>החליקו תחנה הצידה כדי להסיר אותה</p>}
       <ol style={st.list} aria-label="התחנות לפי הסדר">
@@ -484,7 +490,7 @@ function AdventurePreview() {
         ))}
       </ol>
 
-      {!locked && (adventure.canAddMore || params.get('hint') === '1') && adventure.stops.length < 6 && (
+      {!locked && !adventure.addedOne && (adventure.canAddMore || params.get('hint') === '1') && adventure.stops.length < 6 && (
         <div style={st.hintBox}>
           <span style={{ flex: 1 }}>💡 המלצה: אם יש לכם עוד זמן, אפשר להוסיף תחנה נוספת קרובה.</span>
           <button type="button" style={st.wayAdd} disabled={swapping !== null} onClick={addOneStop}>
@@ -619,6 +625,7 @@ const st = {
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
   restore: { flex: '0 0 auto', border: '2px solid #1E6FD9', background: '#fff', color: '#1E6FD9', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   backPill: { border: 0, background: '#fff', color: '#14213D', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit' },
+  fallbackNote: { margin: 0, background: '#FFF4E5', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#14213D', lineHeight: 1.5 },
   hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#EAF2FE', border: '1px solid #BBD4F7', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#14213D' },
   wayBox: { display: 'grid', gap: 8, background: '#FFF8EE', border: '1px solid #F6D58B', borderRadius: 18, padding: 12 },
   wayTitle: { margin: 0, fontSize: 16, fontWeight: 700 },

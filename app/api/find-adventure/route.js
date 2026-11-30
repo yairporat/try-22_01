@@ -1,7 +1,22 @@
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS } from '../../../lib/adventure';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureDate } from '../../../lib/traffic';
-import { findWayStops } from '../../../lib/waystops';
+import { findWayStops, routeThrough } from '../../../lib/waystops';
+import { hasCoords } from '../../../lib/travel';
+
+// קו המסלול בכבישים (מנקודת היציאה ודרך כל התחנות) – לציור על המפה. עד ~400 נקודות
+async function routeLine(origin, stops) {
+  const pts = [...(hasCoords(origin) ? [origin] : []), ...stops.filter(hasCoords)];
+  if (pts.length < 2) return null;
+  try {
+    const { line } = await routeThrough(pts);
+    const step = Math.max(1, Math.ceil(line.length / 400));
+    const out = line.filter((_, i) => i % step === 0 || i === line.length - 1);
+    return out.map((p) => [Math.round(p.lat * 1e5) / 1e5, Math.round(p.lng * 1e5) / 1e5]);
+  } catch {
+    return null;
+  }
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +54,8 @@ export async function GET(request) {
         wayStops = await findWayStops(places, { origin, stops, skip: [...stops.map((s) => s.id), ...exclude, ...removed] });
       } catch {}
     }
-    return Response.json({ ...adv, stops, wayStops });
+    const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
+    return Response.json({ ...adv, stops, wayStops, route });
   };
 
   const typesParam = (q.get('types') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4);
@@ -83,7 +99,8 @@ export async function GET(request) {
     const c = (await loadCurated()).find((a) => a.id === curatedId);
     if (!c) return Response.json({ error: 'ההרפתקה הזו לא נמצאה. אולי היא נמחקה מהטבלה.' }, { status: 404 });
     // הרפתקה מומלצת – כמו שהמנהל בנה אותה, בלי הצעות לעצירות בדרך
-    return Response.json({ ...buildCurated(places, c, origin, departAt), wayStops: [] });
+    const a = buildCurated(places, c, origin, departAt);
+    return Response.json({ ...a, wayStops: [], route: await routeLine(origin, a.stops) });
   }
 
   return withWay(
