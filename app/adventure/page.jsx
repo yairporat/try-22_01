@@ -193,7 +193,7 @@ function AdventurePreview() {
       // תחנות שהיו "בדרך" נשארות מסומנות כך
       const wayIds = new Set([...(adventure.wayStops || []).map((w) => w.id), ...adventure.stops.filter((x) => x.onTheWay).map((x) => x.id)]);
       const stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || wayIds.has(x.id) }));
-      setAdventure({ ...data, stops, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region });
+      setAdventure({ ...data, stops, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore });
       setRemoved(removedNext);
       setSelected(null);
       setFav(false);
@@ -201,6 +201,30 @@ function AdventurePreview() {
     } catch {
       notify('לא הצלחנו לעדכן. בדקו את החיבור ונסו שוב.');
     }
+  };
+
+  // "אפשר להוסיף תחנה נוספת": מוסיפים מקום קרוב שמתאים להרפתקה
+  const addOneStop = async () => {
+    setSwapping('add');
+    const q = commonParams(new URLSearchParams({ addOne: '1', stops: adventure.stops.map((x) => x.id).join(','), title: adventure.title }));
+    if (adventure.region) q.set('region', adventure.region);
+    if (adventure.style) q.set('style', adventure.style);
+    if (adventure.duration) q.set('duration', adventure.duration);
+    if (removed.length) q.set('tried', removed.map((x) => x.id).join(','));
+    try {
+      const res = await fetch(`/api/find-adventure?${q.toString()}`);
+      const data = await res.json();
+      if (!res.ok || data.error) notify(data.error || 'לא מצאנו עוד תחנה');
+      else {
+        const added = data.stops.find((x) => !adventure.stops.some((y) => y.id === x.id));
+        setAdventure({ ...data, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: data.stops.length < 6 });
+        setFav(false);
+        notify(added ? `נוספה תחנה: ${added.name}` : 'נוספה תחנה');
+      }
+    } catch {
+      notify('לא הצלחנו להוסיף. בדקו את החיבור ונסו שוב.');
+    }
+    setSwapping(null);
   };
 
   // הוספת עצירה בדרך: במקום הנכון במסלול (לפני התחנה שהיא בדרך אליה)
@@ -256,7 +280,7 @@ function AdventurePreview() {
         data.stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || adventure.stops.some((y) => y.id === x.id && y.onTheWay) }));
         const old = adventure.stops[i].name;
         const added = data.stops.find((s) => !adventure.stops.some((x) => x.id === s.id));
-        setAdventure({ ...data, fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region });
+        setAdventure({ ...data, fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore });
         setSelected(null);
         setFav(false);
         notify(added ? `${old} הוחלף ב${added.name}` : 'התחנה הוחלפה');
@@ -282,6 +306,9 @@ function AdventurePreview() {
     // עוברים בדיוק להרפתקה שהוצעה (אותן תחנות)
     if (sug.stopIds?.length) {
       const q = new URLSearchParams({ stops: sug.stopIds.join(','), title: sug.title || '', region: sug.region || '' });
+      if (sug.canAddMore) q.set('hint', '1'); // "אפשר להוסיף תחנה נוספת"
+      if (sug.style) q.set('style', sug.style);
+      if (sug.duration) q.set('duration', sug.duration);
       if (params.get('depart')) q.set('depart', params.get('depart'));
       router.push(`/adventure?${q.toString()}`);
       return;
@@ -456,6 +483,15 @@ function AdventurePreview() {
         ))}
       </ol>
 
+      {!locked && (adventure.canAddMore || params.get('hint') === '1') && adventure.stops.length < 6 && (
+        <div style={st.hintBox}>
+          <span style={{ flex: 1 }}>💡 המלצה: אם יש לכם עוד זמן, אפשר להוסיף תחנה נוספת קרובה.</span>
+          <button type="button" style={st.wayAdd} disabled={swapping !== null} onClick={addOneStop}>
+            {swapping === 'add' ? '...' : '+ הוספת תחנה'}
+          </button>
+        </div>
+      )}
+
       {!locked && (adventure.wayStops || []).filter((w) => !adventure.stops.some((s) => s.id === w.id)).length > 0 && (
         <section style={st.wayBox} aria-label="אפשר לעצור בדרך">
           <h2 style={st.wayTitle}>🛣️ אפשר לעצור בדרך</h2>
@@ -582,6 +618,7 @@ const st = {
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
   restore: { flex: '0 0 auto', border: '2px solid #1E6FD9', background: '#fff', color: '#1E6FD9', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   backPill: { border: 0, background: '#fff', color: '#14213D', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit' },
+  hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#EAF2FE', border: '1px solid #BBD4F7', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#14213D' },
   wayBox: { display: 'grid', gap: 8, background: '#FFF8EE', border: '1px solid #F6D58B', borderRadius: 18, padding: 12 },
   wayTitle: { margin: 0, fontSize: 16, fontWeight: 700 },
   wayText: { margin: 0, fontSize: 13, color: MUTED },
