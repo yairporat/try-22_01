@@ -8,6 +8,7 @@ import { REGIONS, LEVELS, TYPES } from '../../lib/adventure';
 import { TEXTS } from '../../lib/texts';
 import { useSite } from '../../components/Site';
 import { adjustCoins, loadWallet } from '../../lib/profile';
+import { SUBREGIONS, subregionOf } from '../../lib/subregions';
 
 export default function AdminPage() {
   return (
@@ -314,7 +315,7 @@ function PhotosField({ value, onChange }) {
 }
 
 // ---------------- מקומות ----------------
-const EMPTY_PLACE = { name: '', region: REGIONS[0], type: TYPES[0], difficulty: LEVELS[0], visitMinutes: 60, description: '', location: '', image: '', gallery: [], hours: '', parking: '', tips: '', equipment: '', directions: '', season: '', notes: '', spotLocation: '', radius: '', recommended: false, hidden: false, wayStop: false, roads: '' };
+const EMPTY_PLACE = { name: '', region: REGIONS[0], type: TYPES[0], difficulty: LEVELS[0], visitMinutes: 60, description: '', location: '', image: '', gallery: [], hours: '', parking: '', tips: '', equipment: '', directions: '', season: '', notes: '', spotLocation: '', radius: '', recommended: false, hidden: false, wayStop: false, roads: '', subregion: '', needsMore: false };
 
 function PlacesTab({ imported, notify }) {
   const [places, setPlaces] = useState(null);
@@ -358,11 +359,12 @@ function PlacesTab({ imported, notify }) {
                 <span style={{ ...st.thumb, ...(p.image ? { backgroundImage: `url(${p.image})` } : null) }}>{p.image ? null : '📍'}</span>
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                   <b>{p.name}</b>
-                  <small style={st.muted}>{p.region} · {p.type} · {p.difficulty} · {p.visitMinutes} דק'</small>
+                  <small style={st.muted}>{subregionOf(p) || p.region} · {p.type} · {p.difficulty} · {p.visitMinutes} דק'</small>
                 </span>
                 {p.hidden && <span style={st.badgeGray}>מוסתר</span>}
                 {p.recommended && <span style={st.badge}>מומלץ</span>}
                 {p.wayStop && <span style={st.badge}>🛣️ בדרך</span>}
+                {p.needsMore && <span style={st.badgeGray}>+ עוד תחנה</span>}
                 {typeof p.lat !== 'number' && <span style={st.badgeWarn} title="אין מיקום מדויק">אין מיקום</span>}
               </button>
             </li>
@@ -421,6 +423,24 @@ function PlaceForm({ place, onCancel, onSaved }) {
         <Field label="סוג"><select value={p.type} onChange={set('type')} style={st.input}>{TYPES.map((r) => <option key={r}>{r}</option>)}</select></Field>
         <Field label="רמת קושי"><select value={p.difficulty} onChange={set('difficulty')} style={st.input}>{LEVELS.map((r) => <option key={r}>{r}</option>)}</select></Field>
       </div>
+      <Field label="תת-אזור" hint="האפליקציה מחברת רק מקומות מאותו תת-אזור או מתת-אזור צמוד">
+        <select value={p.subregion || ''} onChange={set('subregion')} style={st.input}>
+          <option value="">אוטומטי לפי המיקום{subregionOf({ ...p, subregion: '' }) ? ` (${subregionOf({ ...p, subregion: '' })})` : ''}</option>
+          {REGIONS.map((r) => (
+            <optgroup key={r} label={r}>
+              {SUBREGIONS.filter((x) => x.regions[0] === r && x.name !== 'כנרת').map((x) => (
+                <option key={x.name} value={x.name}>{x.name}</option>
+              ))}
+            </optgroup>
+          ))}
+          <optgroup label="כנרת">
+            <option value="כנרת">כנרת</option>
+          </optgroup>
+        </select>
+      </Field>
+      <label style={st.check}>
+        <input type="checkbox" checked={!!p.needsMore} onChange={set('needsMore')} /> צריך לבוא עם עוד תחנה (לא מוצע לבד)
+      </label>
       <div style={st.grid2}>
         <Field label="זמן ביקור (דקות)"><input type="number" min="5" step="5" value={p.visitMinutes} onChange={set('visitMinutes')} style={st.input} inputMode="numeric" /></Field>
         <Field label="רדיוס הגעה (מטרים)"><input type="number" min="50" step="50" value={p.radius} onChange={set('radius')} placeholder="400" style={st.input} inputMode="numeric" /></Field>

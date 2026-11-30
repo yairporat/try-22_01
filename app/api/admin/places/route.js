@@ -2,6 +2,7 @@ import { requireAdmin } from '../../../../lib/admin';
 import { loadPlaces } from '../../../../lib/places';
 import { savePlace, deletePlace, loadAdminPlaces } from '../../../../lib/content';
 import * as content from '../../../../lib/content';
+import { subregionNames } from '../../../../lib/subregions';
 import { validatePlaces } from '../../../../lib/adventure';
 import { parseLatLng, resolveShortLink, isUrl } from '../../../../lib/sheet';
 
@@ -51,6 +52,8 @@ export async function POST(request) {
     recommended: !!b.recommended,
     hidden: !!b.hidden,
     wayStop: !!b.wayStop,
+    subregion: subregionNames.includes(b.subregion) ? b.subregion : '',
+    needsMore: !!b.needsMore,
     roads: str(b.roads, 200),
   };
   const radius = Math.round(Number(b.radius));
