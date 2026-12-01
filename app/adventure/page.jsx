@@ -260,13 +260,28 @@ function AdventurePreview() {
   };
 
   // החלפת תחנה לפני היציאה: מקבלים מקום אחר באזור שמתאים להרפתקה
-  // שינוי סדר התחנות: מזיזים תחנה מקום אחד למעלה (-1) או למטה (+1). הזמנים והמסלול מחושבים מחדש
-  const moveStop = async (i, dir) => {
-    const j = i + dir;
+  // שינוי סדר התחנות בגרירה (לחיצה ארוכה ואז גרירה): from – התחנה שנגררת, dy – כמה גררו, h – גובה שורה
+  const [drag, setDrag] = useState(null);
+  const ROW_GAP = 8;
+  const dragTarget = (d) => (d ? Math.max(0, Math.min(adventure.stops.length - 1, d.from + Math.round(d.dy / (d.h + ROW_GAP)))) : null);
+  const rowShift = (j) => {
+    if (!drag || j === drag.from) return 0;
+    const t = dragTarget(drag);
+    const step = drag.h + ROW_GAP;
+    if (drag.from < t && j > drag.from && j <= t) return -step;
+    if (drag.from > t && j < drag.from && j >= t) return step;
+    return 0;
+  };
+  const endDrag = async () => {
+    const d = drag;
+    setDrag(null);
+    if (!d) return;
+    const t = dragTarget(d);
+    if (t === d.from) return;
     const ids = adventure.stops.map((x) => x.id);
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    setSwapping(i);
+    const [moved] = ids.splice(d.from, 1);
+    ids.splice(t, 0, moved);
+    setSwapping(t);
     await loadStops(ids, 'סדר התחנות עודכן');
     setSwapping(null);
   };
@@ -446,10 +461,21 @@ function AdventurePreview() {
 
       <AdventureMap stops={adventure.stops} route={adventure.route} userPos={userPos} selected={selected} onSelect={setSelected} height={200} />
 
-      {!locked && <p style={st.swipeHint}>החליקו תחנה הצידה כדי להסיר אותה</p>}
+      {!locked && <p style={st.swipeHint}>החליקו תחנה הצידה כדי להסיר אותה · לחיצה ארוכה וגרירה – לשינוי הסדר</p>}
       <ol style={st.list} aria-label="התחנות לפי הסדר">
         {adventure.stops.map((s, i) => (
-          <SwipeRow key={s.id} selected={selected === i} onClick={() => setSelected(i)} onRemove={() => removeStop(i)} label={s.name} disabled={locked}>
+          <SwipeRow
+            key={s.id}
+            selected={selected === i}
+            onClick={() => setSelected(i)}
+            onRemove={() => removeStop(i)}
+            label={s.name}
+            disabled={locked || swapping !== null}
+            canDrag={adventure.stops.length > 1}
+            onDragMove={(dy, h) => setDrag({ from: i, dy, h })}
+            onDragEnd={endDrag}
+            shift={rowShift(i)}
+          >
             <span style={st.num}>{i + 1}</span>
             <span
               style={{
@@ -485,34 +511,6 @@ function AdventurePreview() {
               >
                 {swapping === i ? '...' : '⇄ החלף'}
               </button>
-            )}
-            {!locked && adventure.stops.length > 1 && (
-              <span style={st.order}>
-                <button
-                  type="button"
-                  style={st.arrow}
-                  disabled={swapping !== null || i === 0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    moveStop(i, -1);
-                  }}
-                  aria-label={`להזיז את ${s.name} מקום אחד קודם`}
-                >
-                  ▲
-                </button>
-                <button
-                  type="button"
-                  style={st.arrow}
-                  disabled={swapping !== null || i === adventure.stops.length - 1}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    moveStop(i, 1);
-                  }}
-                  aria-label={`להזיז את ${s.name} מקום אחד אחר כך`}
-                >
-                  ▼
-                </button>
-              </span>
             )}
             {!locked && (
             <button
@@ -668,8 +666,6 @@ const st = {
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
   restore: { flex: '0 0 auto', border: '2px solid #1E6FD9', background: '#fff', color: '#1E6FD9', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   backPill: { border: 0, background: '#fff', color: '#14213D', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit' },
-  order: { display: 'grid', gap: 2, flexShrink: 0 },
-  arrow: { width: 30, height: 22, border: '1px solid #D5DFEB', background: '#fff', borderRadius: 8, color: '#1c5fb8', fontSize: 11, lineHeight: 1, cursor: 'pointer', padding: 0 },
   fallbackNote: { margin: 0, background: '#FFF4E5', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#14213D', lineHeight: 1.5 },
   hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#EAF2FE', border: '1px solid #BBD4F7', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#14213D' },
   wayBox: { display: 'grid', gap: 8, background: '#FFF8EE', border: '1px solid #F6D58B', borderRadius: 18, padding: 12 },
