@@ -187,6 +187,7 @@ function AdventurePreview() {
     const q = commonParams(new URLSearchParams({ stops: ids.join(','), title: adventure.title }));
     if (adventure.region) q.set('region', adventure.region);
     if (removedNext?.length) q.set('removed', removedNext.map((x) => x.id).join(','));
+    q.set('noWay', '1'); // ההצעות לעצירה בדרך נשארות אותן הצעות – לא מתווספות חדשות
     try {
       const res = await fetch(`/api/find-adventure?${q.toString()}`);
       const data = await res.json();
@@ -194,7 +195,7 @@ function AdventurePreview() {
       // תחנות שהיו "בדרך" נשארות מסומנות כך
       const wayIds = new Set([...(adventure.wayStops || []).map((w) => w.id), ...adventure.stops.filter((x) => x.onTheWay).map((x) => x.id)]);
       const stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || wayIds.has(x.id) }));
-      setAdventure({ ...data, stops, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+      setAdventure({ ...data, stops, wayStops: adventure.wayStops || [], fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
       setRemoved(removedNext);
       setSelected(null);
       setFav(false);
@@ -232,7 +233,8 @@ function AdventurePreview() {
   const addWayStop = async (w) => {
     setSwapping('way');
     const ids = adventure.stops.map((x) => x.id);
-    const at = Math.max(0, Math.min(ids.length, w.insertAt ?? 0));
+    // איפה להכניס לפי התחנות הנוכחיות (אחרי שינויים) – במקום שבו העיקוף הכי קטן
+    const at = originRef.current ? bestInsertAt(w, originRef.current, adventure.stops) : Math.max(0, Math.min(ids.length, w.insertAt ?? 0));
     ids.splice(at, 0, w.id);
     await loadStops(ids, `נוספה עצירה בדרך: ${w.name}`);
     setSwapping(null);
@@ -272,6 +274,7 @@ function AdventurePreview() {
     triedRef.current = [...new Set([...triedRef.current, adventure.stops[i].id])];
     q.set('tried', triedRef.current.join(','));
     if (onlyRegion) q.set('onlyRegion', '1');
+    q.set('noWay', '1');
     commonParams(q);
     try {
       const res = await fetch(`/api/find-adventure?${q.toString()}`);
@@ -281,7 +284,7 @@ function AdventurePreview() {
         data.stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || adventure.stops.some((y) => y.id === x.id && y.onTheWay) }));
         const old = adventure.stops[i].name;
         const added = data.stops.find((s) => !adventure.stops.some((x) => x.id === s.id));
-        setAdventure({ ...data, fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+        setAdventure({ ...data, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
         setSelected(null);
         setFav(false);
         notify(added ? `${old} הוחלף ב${added.name}` : 'התחנה הוחלפה');
@@ -490,7 +493,8 @@ function AdventurePreview() {
         ))}
       </ol>
 
-      {!locked && !adventure.addedOne && (adventure.canAddMore || params.get('hint') === '1') && adventure.stops.length < 6 && (
+      {/* "אפשר להוסיף תחנה נוספת" – הוסר: תחנה נוספת מוצעת רק כעצירה בדרך */}
+      {false && !locked && !adventure.addedOne && (adventure.canAddMore || params.get('hint') === '1') && adventure.stops.length < 6 && (
         <div style={st.hintBox}>
           <span style={{ flex: 1 }}>💡 המלצה: אם יש לכם עוד זמן, אפשר להוסיף תחנה נוספת קרובה.</span>
           <button type="button" style={st.wayAdd} disabled={swapping !== null} onClick={addOneStop}>
