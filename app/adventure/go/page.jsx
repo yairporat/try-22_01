@@ -314,7 +314,8 @@ export default function GoPage() {
             const sk = !done && skipped[s.id];
             const isCur = i === current;
             // כמה זמן נסיעה מהמקום שבו אני נמצא עכשיו (אם אין מיקום – מהתחנה הקודמת)
-            const driveMin = userPos && hasCoords(s) ? estimateDrive(userPos, s).minutes : (i === 0 ? plan.toStart : plan.between?.[i - 1])?.minutes;
+            // רק בתחנה הנוכחית (שאליה נוסעים עכשיו)
+            const driveMin = !isCur ? null : userPos && hasCoords(s) ? estimateDrive(userPos, s).minutes : (i === 0 ? plan.toStart : plan.between?.[i - 1])?.minutes;
             const dot = done ? '#22A06B' : sk ? '#B9C3CF' : isCur ? '#F26B1D' : '#D5DFEB';
             return (
               <li key={s.id} style={st.tItem}>
