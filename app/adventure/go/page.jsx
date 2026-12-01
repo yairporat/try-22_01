@@ -13,7 +13,7 @@ import PhoenixRating from '../../../components/PhoenixRating';
 import TypeIcon from '../../../components/TypeIcon';
 import Reviews from '../../../components/Reviews';
 import PlaceInfo from '../../../components/PlaceInfo';
-import { airKm, driveTime, formatKm, formatMinutes, hasCoords, wazeLink } from '../../../lib/travel';
+import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink } from '../../../lib/travel';
 import { equipmentFor } from '../../../lib/equipment';
 import { recordVisit } from '../../../lib/visited';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
@@ -313,7 +313,8 @@ export default function GoPage() {
             const done = trip.verified[s.id];
             const sk = !done && skipped[s.id];
             const isCur = i === current;
-            const km = kmTo(i);
+            // כמה זמן נסיעה מהמקום שבו אני נמצא עכשיו (אם אין מיקום – מהתחנה הקודמת)
+            const driveMin = userPos && hasCoords(s) ? estimateDrive(userPos, s).minutes : (i === 0 ? plan.toStart : plan.between?.[i - 1])?.minutes;
             const dot = done ? '#22A06B' : sk ? '#B9C3CF' : isCur ? '#F26B1D' : '#D5DFEB';
             return (
               <li key={s.id} style={st.tItem}>
@@ -343,7 +344,7 @@ export default function GoPage() {
                       {s.description ? <span style={st.tDesc}>{s.description}</span> : <span style={st.tDesc}><TypeIcon type={s.type} /> {s.type}</span>}
                       <span style={st.tMetrics}>
                         <span><b style={st.metric}>{s.visitMinutes || ''}</b>/דק'</span>
-                        {km ? <span><b style={st.metric}>{km}</b>/ק"מ</span> : null}
+                        {driveMin ? <span>🚗 <b style={st.metric}>{formatMinutes(driveMin)}</b>{userPos ? ' ממך' : ''}</span> : null}
                         <span style={st.tType}><TypeIcon type={s.type} /> {s.type}</span>
                       </span>
                     </span>

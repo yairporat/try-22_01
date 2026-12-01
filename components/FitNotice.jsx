@@ -21,6 +21,28 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
   }, [onClose, fit]);
 
   if (!fit || fit.fits) return null;
+  // ההרפתקה חורגת קצת מהזמן: להישאר איתה או להחליף
+  if (fit.reason === 'over') {
+    return (
+      <div style={st.overlay} role="dialog" aria-modal="true" aria-label="ההרפתקה קצת ארוכה מהזמן שבחרתם" dir="rtl">
+        <div style={st.box}>
+          <img src="/phoenix-pin.png" alt="" style={st.bird} />
+          <h2 style={st.title}>ההרפתקה קצת ארוכה</h2>
+          <p style={st.text}>
+            ההרפתקה יוצאת בערך {formatMinutes(fit.totalMinutes)} כולל נסיעות, כ-{formatMinutes(fit.overMinutes)} יותר מ{adventure.duration || 'הזמן שבחרתם'}.
+          </p>
+          <div style={st.actions}>
+            <button type="button" style={st.primary} onClick={onClose}>
+              להישאר עם ההרפתקה
+            </button>
+            <button type="button" style={st.secondary} onClick={onChooseOther}>
+              {t('nofit.other')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const s = fit.suggestion;
   const empty = fit.reason === 'empty' || !adventure.stops.length;
   const what =
@@ -62,7 +84,6 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
               {s.totalMinutes ? ` · כ-${formatMinutes(s.totalMinutes)} כולל נסיעות` : ''}
             </p>
             {s.names?.length ? <p style={st.suggNames}>{s.names.join(' ← ')}</p> : null}
-            {s.canAddMore ? <p style={st.suggMeta}>💡 אם יש לכם יותר זמן, אפשר להוסיף תחנה נוספת.</p> : null}
           </div>
         ) : (
           <p style={st.text}>אפשר להחליף את ההרפתקה ולבחור אזור או זמן אחר.</p>
