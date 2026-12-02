@@ -15,6 +15,7 @@ import {
   loadWallet,
   logout,
   register,
+  signIn,
   updateProfile,
 } from '../../lib/profile';
 import { formatDate, loadVisited } from '../../lib/visited';
@@ -69,20 +70,28 @@ function SignUp({ onDone, onLogin }) {
   const nameError = tried && !name.trim() ? 'כתבו את השם שלכם' : '';
   const emailError = tried && !isValidEmail(email) ? 'כתבו כתובת אימייל תקינה, למשל dana@gmail.com' : '';
 
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState('');
   useEffect(() => setSaved(loadLastDetails()), []);
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     setTried(true);
     if (!name.trim() || !isValidEmail(email)) return;
-    const profile = register({ name, email });
-    // מודיעים לבעלי האפליקציה על ההרשמה (אימייל). כישלון כאן לא עוצר את ההרשמה.
-    fetch('/api/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: profile.name, email: profile.email }),
-    }).catch(() => {});
-    onDone(profile);
+    setBusy(true);
+    // נרשמים בשרת – אם האימייל כבר רשום (ממכשיר אחר), נכנסים לאותו חשבון עם כל הנתונים
+    const r = await signIn({ name, email, signup: true });
+    setBusy(false);
+    if (!r.profile) return setFormError(r.error || 'משהו השתבש');
+    if (!r.existing) {
+      // מודיעים לבעלי האפליקציה על ההרשמה (אימייל). כישלון כאן לא עוצר את ההרשמה.
+      fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: r.profile.name, email: r.profile.email }),
+      }).catch(() => {});
+    }
+    onDone(r.profile);
   }
 
   function autofill() {
@@ -151,7 +160,10 @@ function SignUp({ onDone, onLogin }) {
         />
         {suggestion('email')}
         {emailError && <p style={st.error}>{emailError}</p>}
-        <button type="submit" style={st.primary}>הרשמה</button>
+        {formError ? <p role="alert" style={{ color: '#C0392B', fontSize: 14, margin: '4px 0' }}>{formError}</p> : null}
+        <button type="submit" style={{ ...st.primary, opacity: busy ? 0.6 : 1 }} disabled={busy}>
+          {busy ? 'רגע...' : 'הרשמה'}
+        </button>
         <p style={st.note}>מתחילים עם {START_COINS} מטבעות 🎁</p>
         <button type="button" style={st.switchLink} onClick={onLogin}>כבר יש לי חשבון</button>
       </form>
@@ -175,23 +187,17 @@ function Login({ onDone, onSignup }) {
     if (!isValidEmail(email)) return setError('כתבו כתובת אימייל תקינה, למשל dana@gmail.com');
     setBusy(true);
     setError('');
-    let name = null;
-    try {
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (res.ok) name = data.name;
-      else if (res.status !== 404) throw new Error();
-    } catch {}
-    // גם אם השרת לא זמין – מכירים את מי שהתנתק מהמכשיר הזה
+    // נכנסים לחשבון מהשרת – מכל מכשיר, עם המטבעות, ההיסטוריה והמועדפים
+    const r = await signIn({ email });
+    if (r.profile) {
+      setBusy(false);
+      return onDone(r.profile);
+    }
+    // השרת לא זמין – מכירים את מי שהתנתק מהמכשיר הזה
     const last = loadLastDetails();
-    if (!name && last?.email === email.trim().toLowerCase()) name = last.name;
     setBusy(false);
-    if (!name) return setError('לא מצאנו חשבון עם האימייל הזה. אפשר להירשם בחינם.');
-    onDone(register({ name, email }));
+    if (!r.notFound && last?.email === email.trim().toLowerCase()) return onDone(register({ name: last.name, email }));
+    setError(r.notFound ? 'לא מצאנו חשבון עם האימייל הזה. אפשר להירשם בחינם.' : r.error);
   }
 
   return (
