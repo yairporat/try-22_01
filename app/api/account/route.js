@@ -1,0 +1,49 @@
+// הנתונים של המשתמש בשרת, כדי שיעברו בין מכשירים.
+// GET – הנתונים של המשתמש המחובר (לפי עוגיית "לזכור אותי"). POST – שמירת הנתונים מהמכשיר.
+// אפשר לקרוא ולשמור רק את החשבון של העוגייה – כלומר רק אחרי התחברות עם האימייל באותו מכשיר.
+
+import { getAccount, saveAccountData } from '../../../lib/accounts';
+import { safeError } from '../../../lib/db';
+
+export const dynamic = 'force-dynamic';
+
+function cookieUser(request) {
+  const raw = request.cookies.get('thv_user')?.value;
+  if (!raw) return null;
+  try {
+    const u = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+    return u?.email ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(request) {
+  const u = cookieUser(request);
+  if (!u) return Response.json({ error: 'לא מחוברים' }, { status: 401 });
+  try {
+    const a = await getAccount(u.email);
+    if (!a) return Response.json({ account: null });
+    return Response.json({ account: { name: a.name, email: a.email, data: a.data, updatedAt: a.updatedAt } });
+  } catch (e) {
+    return Response.json({ error: safeError(e) }, { status: 500 });
+  }
+}
+
+export async function POST(request) {
+  const u = cookieUser(request);
+  if (!u) return Response.json({ error: 'לא מחוברים' }, { status: 401 });
+  let b = {};
+  try {
+    b = await request.json();
+  } catch {}
+  if (String(b.email || '').toLowerCase() !== u.email) return Response.json({ error: 'חשבון אחר' }, { status: 403 });
+  const data = b.data && typeof b.data === 'object' ? b.data : {};
+  for (const [k, v] of Object.entries(data)) if (!k.startsWith('thv-') || typeof v !== 'string') delete data[k];
+  try {
+    const updatedAt = await saveAccountData(u.email, String(b.name || u.name || '').slice(0, 60) || u.name, data);
+    return Response.json({ ok: true, updatedAt });
+  } catch (e) {
+    return Response.json({ error: safeError(e) }, { status: 500 });
+  }
+}

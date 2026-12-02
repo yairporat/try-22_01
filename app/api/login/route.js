@@ -1,32 +1,46 @@
+import { ensureAccount, getAccount } from '../../../lib/accounts';
 import { readFile } from 'fs/promises';
 import { dataFile } from '../../../lib/storage';
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const COOKIE = 'thv_user';
+const YEAR = 60 * 60 * 24 * 365;
+const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+const okEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
-// "כבר יש לי חשבון": מחפש את החשבון לפי האימייל ומחזיר את השם.
-// עם Supabase – מטבלת profiles; אחרת – מרשימת ההרשמות המקומית.
+// התחברות / הרשמה מכל מכשיר. מחזיר את החשבון (שם + כל הנתונים) ושומר עוגיית "לזכור אותי".
+// { email } – "כבר יש לי חשבון": מחפש לפי האימייל.
+// { email, name, signup: true } – הרשמה: אם האימייל כבר רשום – נכנסים לאותו חשבון עם הנתונים שלו.
 export async function POST(request) {
-  let email = '';
+  let b = {};
   try {
-    email = String((await request.json()).email || '').trim().toLowerCase();
+    b = await request.json();
   } catch {}
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    return Response.json({ error: 'כתבו כתובת אימייל תקינה' }, { status: 400 });
+  const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
+  const name = String(b.name || '').trim().slice(0, 60);
+  if (!okEmail(email)) return Response.json({ error: 'כתבו כתובת אימייל תקינה' }, { status: 400 });
+
+  let account = null;
+  try {
+    account = await getAccount(email);
+    if (!account) {
+      // נרשמו לפני שהיו חשבונות בשרת – מהרשימה הישנה
+      let old = null;
+      try {
+        old = JSON.parse(await readFile(await dataFile('signups.json'), 'utf8')).find((e) => e.email === email);
+      } catch {}
+      if (b.signup && name) account = await ensureAccount(email, name);
+      else if (old) account = await ensureAccount(email, old.name);
+    }
+  } catch (e) {
+    console.error('login:', e.message);
+    // השרת לא זמין: בהרשמה ממשיכים בלי חשבון בשרת
+    if (b.signup && name) account = { email, name, data: {}, updatedAt: 0, offline: true };
   }
-  let found = null;
-  try {
-    if (SUPABASE_URL && SUPABASE_KEY) {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=name,email,points&email=eq.${encodeURIComponent(email)}&limit=1`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-      });
-      if (res.ok) found = (await res.json())[0] || null;
-    }
-    if (!found) {
-      const all = JSON.parse(await readFile(await dataFile('signups.json'), 'utf8'));
-      found = all.find((e) => e.email === email) || null;
-    }
-  } catch {}
-  if (!found) return Response.json({ error: 'לא מצאנו חשבון עם האימייל הזה' }, { status: 404 });
-  return Response.json({ name: found.name, email: found.email });
+  if (!account) return Response.json({ error: 'לא מצאנו חשבון עם האימייל הזה' }, { status: 404 });
+
+  const value = Buffer.from(JSON.stringify({ name: account.name, email }), 'utf8').toString('base64url');
+  return Response.json(
+    { name: account.name, email, data: account.data || {}, updatedAt: account.updatedAt || 0, existing: !!account.updatedAt },
+    { headers: { 'Set-Cookie': `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${YEAR}${secure}` } }
+  );
 }

@@ -1,5 +1,6 @@
 import { SiteProvider } from '../components/Site';
 import EdgeSwipeGuard from '../components/EdgeSwipeGuard';
+import SyncAgent from '../components/SyncAgent';
 
 export const metadata = {
   title: 'THV',
@@ -16,6 +17,7 @@ export default function RootLayout({ children }) {
       </head>
       <body style={{ margin: 0 }}>
         <EdgeSwipeGuard />
+        <SyncAgent />
         <SiteProvider>{children}</SiteProvider>
       </body>
     </html>

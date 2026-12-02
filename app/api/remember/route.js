@@ -2,6 +2,8 @@
 // כך, גם אם הדפדפן מחק את הנתונים במכשיר (ספארי מוחק אחרי כמה ימים בלי שימוש), מי שכבר נרשם
 // נכנס ישר למסך הבית ולא צריך להירשם שוב.
 
+import { ensureAccount } from '../../../lib/accounts';
+
 const COOKIE = 'thv_user';
 const YEAR = 60 * 60 * 24 * 365;
 const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
@@ -29,6 +31,10 @@ export async function POST(request) {
   const name = String(b.name || '').trim().slice(0, 60);
   const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return Response.json({ error: 'שם או אימייל לא תקינים' }, { status: 400 });
+  // מי שעדיין רשום במכשיר – נכנס גם לחשבונות בשרת (כדי שיוכל להתחבר ממכשיר אחר)
+  try {
+    await ensureAccount(email, name);
+  } catch {}
   const value = Buffer.from(JSON.stringify({ name, email }), 'utf8').toString('base64url');
   return Response.json({ ok: true }, { headers: { 'Set-Cookie': `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${YEAR}${secure}` } });
 }
