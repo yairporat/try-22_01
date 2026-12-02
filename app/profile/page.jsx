@@ -445,12 +445,12 @@ function Login({ onDone, onSignup }) {
     const r = await startAuth({ email, mode: 'login' });
     setBusy(false);
     if (r.error) return setError(r.error);
-    setStep({ codeSent: r.codeSent, mailProblem: r.mailProblem, note });
+    setStep({ codeSent: r.codeSent, mailProblem: r.mailProblem, note, shownEmail: r.shownEmail });
   }
 
   async function submit(e) {
     e.preventDefault();
-    if (!isValidEmail(email)) return setError('כתבו כתובת אימייל תקינה, למשל dana@gmail.com');
+    if (!email.trim()) return setError('כתבו אימייל או שם משתמש');
     if (!password) return setError('כתבו את הסיסמה');
     setBusy(true);
     setError('');
@@ -464,7 +464,7 @@ function Login({ onDone, onSignup }) {
   if (step)
     return (
       <CodeStep
-        email={email.trim().toLowerCase()}
+        email={step.shownEmail || email.trim().toLowerCase()}
         codeSent={step.codeSent}
         mailProblem={step.mailProblem}
         note={step.note}
@@ -485,19 +485,20 @@ function Login({ onDone, onSignup }) {
       <section style={st.hero}>
         <img src="/phoenix-pin.png" alt="" style={st.heroBird} />
         <h1 style={st.title}>שמחים לראות אתכם שוב</h1>
-        <p style={st.sub}>היכנסו עם האימייל והסיסמה.</p>
+        <p style={st.sub}>היכנסו עם האימייל או שם המשתמש, והסיסמה.</p>
       </section>
       <form onSubmit={submit} noValidate style={st.card}>
-        <label htmlFor="liEmail" style={st.label}>אימייל</label>
+        <label htmlFor="liEmail" style={st.label}>אימייל או שם משתמש</label>
         <input
           id="liEmail"
-          type="email"
+          type="text"
           inputMode="email"
+          autoCapitalize="none"
           dir="ltr"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          placeholder="name@example.com"
+          onChange={(e) => setEmail(e.target.value.trim())}
+          autoComplete="username"
+          placeholder="name@example.com / dana_hikes"
           style={{ ...st.input, textAlign: 'left' }}
         />
         <label htmlFor="liPw" style={st.label}>סיסמה</label>
@@ -506,7 +507,7 @@ function Login({ onDone, onSignup }) {
         <button type="submit" style={{ ...st.primary, opacity: busy ? 0.6 : 1 }} disabled={busy}>
           {busy ? 'נכנסים...' : 'כניסה'}
         </button>
-        <button type="button" style={st.switchLink} onClick={() => (isValidEmail(email) ? sendCode() : setError('כתבו קודם את האימייל'))}>
+        <button type="button" style={st.switchLink} onClick={() => (email.trim() ? sendCode() : setError('כתבו קודם את האימייל או שם המשתמש'))}>
           שכחתי סיסמה
         </button>
         <button type="button" style={st.switchLink} onClick={onSignup}>אין לי חשבון – הרשמה</button>

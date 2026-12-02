@@ -2,7 +2,7 @@
 // { email, code, mode, name?, username?, profile?, newPassword? } – newPassword: קובעים סיסמה (הרשמה / שכחתי סיסמה)
 // מחזיר את החשבון: שם, שם משתמש, פרופיל וכל הנתונים (מטבעות, היסטוריה...).
 
-import { cleanProfile, ensureAccount, getAccount, okPassword, setPassword, updateAccountInfo, usernameTaken, USERNAME_RE } from '../../../../lib/accounts';
+import { cleanProfile, ensureAccount, getAccount, okPassword, resolveLogin, setPassword, updateAccountInfo, usernameTaken, USERNAME_RE } from '../../../../lib/accounts';
 import { sessionResponse } from '../../../../lib/session';
 import { checkCode } from '../../../../lib/codes';
 import { safeError } from '../../../../lib/db';
@@ -21,8 +21,8 @@ export async function POST(request) {
   try {
     b = await request.json();
   } catch {}
-  const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
   try {
+    const email = b.mode === 'login' ? await resolveLogin(b.email) : String(b.email || '').trim().toLowerCase().slice(0, 120);
     const result = await checkCode(email, b.code);
     if (result !== 'ok' && result !== 'ok-nomail') return Response.json({ error: WHY[result], reason: result }, { status: 401 });
 
