@@ -7,7 +7,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
-import { restoreProfile } from '../../lib/profile';
+import { loadProfile, restoreProfile } from '../../lib/profile';
 import OriginPicker from '../../components/OriginPicker';
 import TabBar from '../../components/TabBar';
 import { navBack } from '../../lib/nav';
@@ -48,6 +48,11 @@ function NewAdventure() {
     if (st) setStyle(st);
     const ty = (params.get('types') || '').split(',').filter((x) => PICK_TYPES.includes(x));
     if (ty.length) setTypes(ty);
+    else {
+      // בלי בחירה קודמת – מסמנים את סוגי המקומות שהמשתמש אוהב (מההרשמה)
+      const likes = (loadProfile()?.likes || []).filter((x) => PICK_TYPES.includes(x));
+      if (likes.length && likes.length < PICK_TYPES.length) setTypes(likes);
+    }
     if (m === 'surprise') setMode('surprise');
     else if (m === 'custom' || r) setMode('custom');
     if (/^\d{2}:\d{2}$/.test(params.get('depart') || '')) setDepart(params.get('depart'));

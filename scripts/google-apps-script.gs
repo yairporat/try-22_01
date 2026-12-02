@@ -1,6 +1,8 @@
-// סקריפט Google אחד שעושה שני דברים:
+// סקריפט Google אחד שעושה שלושה דברים:
 // 1. שולח לך אימייל בכל פעם שמישהו נרשם לאפליקציה, ושומר אותו בלשונית "נרשמים".
 // 2. שומר דירוגי הרפתקאות בלשונית "דירוגים".
+// 3. שולח למשתמשים את קוד הכניסה (6 ספרות) למייל – מחשבון ה-Gmail שלך (עד ~100 מיילים ביום).
+//    אחרי עדכון הסקריפט: פריסה > ניהול פריסות > עריכה (העיפרון) > גרסה: "גרסה חדשה" > פריסה.
 //
 // התקנה (פעם אחת, כ-3 דקות):
 // 1. פותחים גיליון Google Sheets (למשל טבלת המקומות, או גיליון חדש) > תוספים > Apps Script.
@@ -11,6 +13,21 @@
 // 4. מעתיקים את כתובת אפליקציית האינטרנט ומדביקים ב-lib/config.js בשורה GOOGLE_SCRIPT_URL.
 //
 // האימייל נשלח לחשבון Google שפרס את הסקריפט (כלומר אליך).
+
+// קוד כניסה: ?kind=login-code&to=dana@gmail.com&code=123456
+function doGet(e) {
+  const p = e.parameter || {};
+  if (p.kind === 'login-code' && /^\d{6}$/.test(p.code || '') && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(p.to || '')) {
+    MailApp.sendEmail({
+      to: p.to,
+      subject: 'קוד הכניסה שלך ל-THV: ' + p.code,
+      body: 'הקוד שלך לכניסה ל-THV הוא: ' + p.code + '\n\nהקוד בתוקף ל-10 דקות. אם לא ביקשת קוד – אפשר להתעלם מהמייל.',
+      name: 'THV',
+    });
+    return ContentService.createTextOutput(JSON.stringify({ sent: true })).setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ sent: false })).setMimeType(ContentService.MimeType.JSON);
+}
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
