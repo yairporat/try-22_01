@@ -46,7 +46,7 @@ export default function ProfilePage() {
 
   return (
     <div dir="rtl" style={st.app}>
-      <main style={st.page}>
+      <main style={st.page} className="thv-page">
         {ready &&
           (profile ? (
             <Profile profile={profile} onChange={setProfile} />

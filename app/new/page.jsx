@@ -80,7 +80,7 @@ function NewAdventure() {
 
   return (
     <div dir="rtl" className="app">
-      <main className="screen">
+      <main className="screen thv-page">
         <button type="button" className="backPill" onClick={() => navBack(router)} aria-label="חזרה אחורה">
           → חזרה
         </button>
