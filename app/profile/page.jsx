@@ -15,6 +15,7 @@ import {
   loadWallet,
   logout,
   ageFrom,
+  passwordLogin,
   saveProfileInfo,
   startAuth,
   updateProfile,
@@ -140,40 +141,81 @@ function CityField({ value, onChange }) {
   );
 }
 
+// שדה סיסמה עם כפתור הצגה
+function PasswordInput({ id, value, onChange, autoComplete = 'current-password', invalid = false }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        id={id}
+        type={show ? 'text' : 'password'}
+        dir="ltr"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        placeholder="לפחות 6 תווים"
+        style={{ ...st.input, ...(invalid ? st.inputError : null), width: '100%', boxSizing: 'border-box', textAlign: 'left', paddingRight: 64 }}
+        aria-invalid={invalid}
+      />
+      <button type="button" onClick={() => setShow((v) => !v)} style={st.pwShow} aria-label={show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}>
+        {show ? 'הסתר' : 'הצג'}
+      </button>
+    </div>
+  );
+}
+
 // שלב הקוד: מקלידים את 6 הספרות שנשלחו למייל
-function CodeStep({ email, codeSent, onVerify, onResend, onBack }) {
+// askPassword: גם קובעים סיסמה חדשה (שכחתי סיסמה / חשבון בלי סיסמה). mailProblem: למה לא נשלח מייל
+function CodeStep({ email, codeSent, mailProblem, askPassword = false, note = '', onVerify, onResend, onBack }) {
   const [code, setCode] = useState('');
+  const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [resent, setResent] = useState(false);
   async function submit(e) {
     e?.preventDefault();
     if (codeSent && code.length !== 6) return setError('הקלידו את 6 הספרות מהמייל');
+    if (askPassword && pw.length < 6) return setError('הסיסמה צריכה להיות לפחות 6 תווים');
     setBusy(true);
     setError('');
-    const err = await onVerify(code);
+    const err = await onVerify(code, pw);
     setBusy(false);
     if (err) setError(err);
   }
-  // בלי שירות מיילים – ממשיכים מיד (כניסה עם אימייל בלבד)
+  // בלי שירות מיילים – ממשיכים (כניסה בלי קוד), ומראים למה לא נשלח מייל
   useEffect(() => {
-    if (!codeSent) submit();
+    if (!codeSent && !askPassword) {
+      const t = setTimeout(submit, 2500);
+      return () => clearTimeout(t);
+    }
+    return undefined;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!codeSent) return <p style={{ ...st.sub, textAlign: 'center' }}>{error || 'נכנסים...'}</p>;
+  if (!codeSent && !askPassword)
+    return (
+      <div style={{ ...st.card, textAlign: 'center' }}>
+        <p style={st.sub}>{error || 'נכנסים...'}</p>
+        {mailProblem ? <p style={st.note}>⚠️ לא נשלח קוד למייל: {mailProblem}</p> : null}
+      </div>
+    );
   return (
     <>
       <section style={st.hero}>
         <div style={{ fontSize: 56 }} aria-hidden="true">✉️</div>
-        <h1 style={st.title}>בדקו את המייל</h1>
-        <p style={st.sub}>
-          שלחנו קוד בן 6 ספרות אל
-          <br />
-          <b dir="ltr">{email}</b>
-        </p>
+        <h1 style={st.title}>{codeSent ? 'בדקו את המייל' : 'סיסמה חדשה'}</h1>
+        {note ? <p style={st.sub}>{note}</p> : null}
+        {codeSent ? (
+          <p style={st.sub}>
+            שלחנו קוד בן 6 ספרות אל
+            <br />
+            <b dir="ltr">{email}</b>
+          </p>
+        ) : mailProblem ? (
+          <p style={st.note}>⚠️ לא נשלח קוד למייל: {mailProblem}</p>
+        ) : null}
       </section>
       <form onSubmit={submit} noValidate style={st.card}>
-        <label htmlFor="code" style={st.label}>הקוד מהמייל</label>
-        <input
+        {codeSent && <label htmlFor="code" style={st.label}>הקוד מהמייל</label>}
+        {codeSent && <input
           id="code"
           value={code}
           onChange={(e) => {
@@ -188,7 +230,13 @@ function CodeStep({ email, codeSent, onVerify, onResend, onBack }) {
           placeholder="••••••"
           style={{ ...st.input, ...(error ? st.inputError : null), textAlign: 'center', fontSize: '1.6rem', letterSpacing: 8, fontWeight: 800 }}
           aria-invalid={!!error}
-        />
+        />}
+        {askPassword && (
+          <>
+            <label htmlFor="newPw" style={st.label}>סיסמה חדשה</label>
+            <PasswordInput id="newPw" value={pw} onChange={setPw} autoComplete="new-password" />
+          </>
+        )}
         {error && <p style={st.error} role="alert">{error}</p>}
         <button type="submit" style={{ ...st.primary, opacity: busy ? 0.6 : 1 }} disabled={busy}>
           {busy ? 'בודקים...' : 'כניסה'}
@@ -217,6 +265,7 @@ function SignUp({ onDone, onLogin }) {
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [birthYear, setBirthYear] = useState('');
   const [city, setCity] = useState(null);
   const [likes, setLikes] = useState([]);
@@ -230,18 +279,19 @@ function SignUp({ onDone, onLogin }) {
   const nameError = tried && !name.trim() ? 'כתבו את השם שלכם' : '';
   const usernameError = userError || (tried && !/^[a-z0-9_.]{3,20}$/.test(cleanUser) ? 'שם משתמש: 3–20 אותיות באנגלית, ספרות, נקודה או קו תחתון' : '');
   const emailError = tried && !isValidEmail(email) ? 'כתבו כתובת אימייל תקינה, למשל dana@gmail.com' : '';
+  const passwordError = tried && password.length < 6 ? 'הסיסמה צריכה להיות לפחות 6 תווים' : '';
 
   async function submit(e) {
     e.preventDefault();
     setTried(true);
     setUserError('');
-    if (!name.trim() || !isValidEmail(email) || !/^[a-z0-9_.]{3,20}$/.test(cleanUser)) return;
+    if (!name.trim() || !isValidEmail(email) || !/^[a-z0-9_.]{3,20}$/.test(cleanUser) || password.length < 6) return;
     setBusy(true);
     setFormError('');
     const r = await startAuth({ email, mode: 'signup', username: cleanUser });
     setBusy(false);
     if (r.error) return r.field === 'username' ? setUserError(r.error) : setFormError(r.error);
-    setStep({ codeSent: r.codeSent, existing: r.existing });
+    setStep({ codeSent: r.codeSent, existing: r.existing, mailProblem: r.mailProblem });
   }
 
   async function verify(code) {
@@ -252,6 +302,7 @@ function SignUp({ onDone, onLogin }) {
       name: name.trim(),
       username: cleanUser,
       profile: { birthYear: birthYear ? Number(birthYear) : undefined, city, likes, avatar: avatar || undefined },
+      newPassword: password, // הסיסמה לכניסות הבאות (גם לחשבון קיים – אחרי שאישרו את המייל)
     });
     if (r.error) return r.error;
     // עיר המגורים – נקודת היציאה להרפתקאות
@@ -271,6 +322,7 @@ function SignUp({ onDone, onLogin }) {
         <CodeStep
           email={email.trim().toLowerCase()}
           codeSent={step.codeSent}
+          mailProblem={step.mailProblem}
           onVerify={verify}
           onResend={async () => (await startAuth({ email, mode: 'signup', username: cleanUser })).error}
           onBack={() => setStep(null)}
@@ -330,6 +382,10 @@ function SignUp({ onDone, onLogin }) {
         <input id="suEmail" name="email" type="email" inputMode="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="name@example.com" style={{ ...st.input, ...(emailError ? st.inputError : null), textAlign: 'left' }} aria-invalid={!!emailError} />
         {emailError && <p style={st.error}>{emailError}</p>}
 
+        <label htmlFor="suPw" style={st.label}>סיסמה</label>
+        <PasswordInput id="suPw" value={password} onChange={setPassword} autoComplete="new-password" invalid={!!passwordError} />
+        {passwordError && <p style={st.error}>{passwordError}</p>}
+
         <div style={st.two}>
           <div style={{ display: 'grid', gap: 8 }}>
             <label htmlFor="suYear" style={st.label}>שנת לידה</label>
@@ -363,7 +419,7 @@ function SignUp({ onDone, onLogin }) {
         <button type="submit" style={{ ...st.primary, opacity: busy ? 0.6 : 1 }} disabled={busy}>
           {busy ? 'שולחים קוד...' : 'הרשמה'}
         </button>
-        <p style={st.note}>נשלח לכם קוד למייל לאישור · מתחילים עם {START_COINS} מטבעות 🎁</p>
+        <p style={st.note}>נשלח לכם קוד למייל לאישור (רק בהרשמה) · מתחילים עם {START_COINS} מטבעות 🎁</p>
         <button type="button" style={st.switchLink} onClick={onLogin}>כבר יש לי חשבון</button>
       </form>
     </>
@@ -372,24 +428,37 @@ function SignUp({ onDone, onLogin }) {
 
 function Login({ onDone, onSignup }) {
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState(null);
+  const [step, setStep] = useState(null); // שכחתי סיסמה / אין סיסמה: { codeSent, note }
 
   useEffect(() => {
     const last = loadLastDetails();
     if (last?.email) setEmail(last.email);
   }, []);
 
-  async function submit(e) {
-    e.preventDefault();
-    if (!isValidEmail(email)) return setError('כתבו כתובת אימייל תקינה, למשל dana@gmail.com');
+  // שולחים קוד למייל כדי לקבוע סיסמה חדשה
+  async function sendCode(note = '') {
     setBusy(true);
     setError('');
     const r = await startAuth({ email, mode: 'login' });
     setBusy(false);
     if (r.error) return setError(r.error);
-    setStep({ codeSent: r.codeSent });
+    setStep({ codeSent: r.codeSent, mailProblem: r.mailProblem, note });
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!isValidEmail(email)) return setError('כתבו כתובת אימייל תקינה, למשל dana@gmail.com');
+    if (!password) return setError('כתבו את הסיסמה');
+    setBusy(true);
+    setError('');
+    const r = await passwordLogin({ email, password });
+    setBusy(false);
+    if (r.profile) return onDone(r.profile);
+    if (r.needsCode) return sendCode('לחשבון הזה עוד אין סיסמה. קבעו סיסמה עכשיו – ומהפעם הבאה נכנסים איתה.');
+    setError(r.error);
   }
 
   if (step)
@@ -397,8 +466,11 @@ function Login({ onDone, onSignup }) {
       <CodeStep
         email={email.trim().toLowerCase()}
         codeSent={step.codeSent}
-        onVerify={async (code) => {
-          const r = await verifyAuth({ email, code, mode: 'login' });
+        mailProblem={step.mailProblem}
+        note={step.note}
+        askPassword
+        onVerify={async (code, newPassword) => {
+          const r = await verifyAuth({ email, code, mode: 'login', newPassword });
           if (r.error) return r.error;
           onDone(r.profile);
           return null;
@@ -413,7 +485,7 @@ function Login({ onDone, onSignup }) {
       <section style={st.hero}>
         <img src="/phoenix-pin.png" alt="" style={st.heroBird} />
         <h1 style={st.title}>שמחים לראות אתכם שוב</h1>
-        <p style={st.sub}>הקלידו את האימייל שנרשמתם איתו, ונשלח לכם קוד כניסה.</p>
+        <p style={st.sub}>היכנסו עם האימייל והסיסמה.</p>
       </section>
       <form onSubmit={submit} noValidate style={st.card}>
         <label htmlFor="liEmail" style={st.label}>אימייל</label>
@@ -426,13 +498,16 @@ function Login({ onDone, onSignup }) {
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           placeholder="name@example.com"
-          style={{ ...st.input, ...(error ? st.inputError : null), textAlign: 'left' }}
-          aria-invalid={!!error}
-          aria-describedby={error ? 'liErr' : undefined}
+          style={{ ...st.input, textAlign: 'left' }}
         />
+        <label htmlFor="liPw" style={st.label}>סיסמה</label>
+        <PasswordInput id="liPw" value={password} onChange={setPassword} />
         {error && <p id="liErr" style={st.error} role="alert">{error}</p>}
         <button type="submit" style={{ ...st.primary, opacity: busy ? 0.6 : 1 }} disabled={busy}>
-          {busy ? 'שולחים קוד...' : 'שליחת קוד כניסה'}
+          {busy ? 'נכנסים...' : 'כניסה'}
+        </button>
+        <button type="button" style={st.switchLink} onClick={() => (isValidEmail(email) ? sendCode() : setError('כתבו קודם את האימייל'))}>
+          שכחתי סיסמה
         </button>
         <button type="button" style={st.switchLink} onClick={onSignup}>אין לי חשבון – הרשמה</button>
       </form>
@@ -697,5 +772,6 @@ const st = {
   avatarPick: { display: 'grid', justifyItems: 'center', gap: 6, marginBottom: 4 },
   cityList: { position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10, listStyle: 'none', margin: '4px 0 0', padding: 4, background: '#fff', border: `2px solid ${LINE}`, borderRadius: 12, boxShadow: '0 10px 24px rgba(20,33,61,.12)' },
   cityHit: { display: 'block', width: '100%', textAlign: 'right', background: 'none', border: 0, padding: '8px 10px', font: 'inherit', fontSize: 14, cursor: 'pointer', color: INK, borderRadius: 8 },
+  pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#1f78a8', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 6 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };

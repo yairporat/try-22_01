@@ -27,9 +27,9 @@ export async function POST(request) {
       if (await usernameTaken(username, email)) return Response.json({ error: 'שם המשתמש הזה כבר תפוס. נסו שם אחר.', field: 'username' }, { status: 409 });
     }
     const code = newCode();
-    const sent = await sendLoginCode(email, code);
-    await saveCode(email, code, !sent);
-    return Response.json({ codeSent: sent, existing: !!account });
+    const mail = await sendLoginCode(email, code);
+    await saveCode(email, code, !mail.sent);
+    return Response.json({ codeSent: mail.sent, mailProblem: mail.sent ? undefined : mail.why, existing: !!account, hasPassword: !!account?.passwordHash });
   } catch (e) {
     console.error('auth/start:', e.message);
     return Response.json({ error: 'משהו השתבש. נסו שוב בעוד רגע.', detail: safeError(e) }, { status: 500 });
