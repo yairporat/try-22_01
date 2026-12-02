@@ -31,6 +31,12 @@ export async function POST(request) {
   const name = String(b.name || '').trim().slice(0, 60);
   const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return Response.json({ error: 'שם או אימייל לא תקינים' }, { status: 400 });
+  // רק מרעננים עוגייה קיימת של אותו משתמש. עוגייה חדשה נוצרת רק בכניסה עם קוד (api/auth/verify)
+  let current = null;
+  try {
+    current = JSON.parse(Buffer.from(request.cookies.get(COOKIE)?.value || '', 'base64url').toString('utf8'));
+  } catch {}
+  if (current?.email !== email) return Response.json({ error: 'צריך להתחבר' }, { status: 401 });
   // מי שעדיין רשום במכשיר – נכנס גם לחשבונות בשרת (כדי שיוכל להתחבר ממכשיר אחר)
   try {
     await ensureAccount(email, name);

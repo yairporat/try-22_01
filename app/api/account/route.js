@@ -2,7 +2,7 @@
 // GET – הנתונים של המשתמש המחובר (לפי עוגיית "לזכור אותי"). POST – שמירת הנתונים מהמכשיר.
 // אפשר לקרוא ולשמור רק את החשבון של העוגייה – כלומר רק אחרי התחברות עם האימייל באותו מכשיר.
 
-import { getAccount, saveAccountData } from '../../../lib/accounts';
+import { cleanProfile, getAccount, saveAccountData, updateAccountInfo, usernameTaken, USERNAME_RE } from '../../../lib/accounts';
 import { safeError } from '../../../lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ export async function GET(request) {
   try {
     const a = await getAccount(u.email);
     if (!a) return Response.json({ account: null });
-    return Response.json({ account: { name: a.name, email: a.email, data: a.data, updatedAt: a.updatedAt } });
+    return Response.json({ account: { name: a.name, email: a.email, username: a.username || '', profile: a.profile || {}, data: a.data, updatedAt: a.updatedAt } });
   } catch (e) {
     return Response.json({ error: safeError(e) }, { status: 500 });
   }
@@ -38,6 +38,18 @@ export async function POST(request) {
     b = await request.json();
   } catch {}
   if (String(b.email || '').toLowerCase() !== u.email) return Response.json({ error: 'חשבון אחר' }, { status: 403 });
+  // עדכון פרטי פרופיל (שם, שם משתמש, עיר, תמונה...)
+  if (b.info) {
+    try {
+      const username = b.info.username !== undefined ? String(b.info.username || '').trim().toLowerCase() : undefined;
+      if (username && !USERNAME_RE.test(username)) return Response.json({ error: 'שם משתמש: 3–20 אותיות באנגלית, ספרות, נקודה או קו תחתון' }, { status: 400 });
+      if (username && (await usernameTaken(username, u.email))) return Response.json({ error: 'שם המשתמש הזה כבר תפוס' }, { status: 409 });
+      await updateAccountInfo(u.email, { name: b.info.name, username, profile: b.info.profile ? cleanProfile(b.info.profile) : undefined });
+      return Response.json({ ok: true });
+    } catch (e) {
+      return Response.json({ error: safeError(e) }, { status: 500 });
+    }
+  }
   const data = b.data && typeof b.data === 'object' ? b.data : {};
   for (const [k, v] of Object.entries(data)) if (!k.startsWith('thv-') || typeof v !== 'string') delete data[k];
   try {
