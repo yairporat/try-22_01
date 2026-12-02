@@ -397,8 +397,8 @@ function AdventurePreview() {
   const isFav = fav || (typeof window !== 'undefined' && isFavorite(advKey));
 
   return (
-    <main dir="rtl" style={st.page}>
-      <div style={st.topbar}>
+    <main dir="rtl" style={st.page} className="thv-adv">
+      <div style={st.topbar} className="thv-top">
         <button type="button" style={st.backPill} onClick={goBack} aria-label="חזרה אחורה">
           → חזרה
         </button>
@@ -413,11 +413,32 @@ function AdventurePreview() {
         </button>
       </div>
 
-      <div style={{ ...st.hero, ...(images[0] ? { backgroundImage: `url(${images[0]})` } : null) }} role="img" aria-label={adventure.title}>
+      {/* במחשב: התמונה והמפה בצד אחד, הפרטים והתחנות בצד השני. בטלפון – הכל בטור אחד, באותו סדר כמו קודם */}
+      <div className="thv-side">
+      <div className="o1" style={{ ...st.hero, ...(images[0] ? { backgroundImage: `url(${images[0]})` } : null) }} role="img" aria-label={adventure.title}>
         {!images[0] && <img src="/phoenix-pin.png" alt="" style={{ height: 120, opacity: 0.9 }} />}
       </div>
 
-      <header style={st.head}>
+      {images.length > 1 && (
+        <div className="o3" style={st.thumbs} aria-label="תמונות">
+          {images.slice(0, 4).map((src, i) => {
+            const extra = i === 3 && images.length > 4 ? images.length - 4 : 0;
+            return (
+              <button key={src} type="button" style={{ ...st.th, backgroundImage: `url(${src})` }} onClick={() => setGallery(i)} aria-label={extra ? `עוד ${extra} תמונות` : `תמונה ${i + 1}`}>
+                {extra ? <span style={st.plus}>+{extra}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+        <div className="o5 thv-mapwrap">
+        <AdventureMap stops={adventure.stops} route={adventure.route} userPos={userPos} selected={selected} onSelect={setSelected} height={200} />
+        </div>
+      </div>
+
+      <div className="thv-main">
+      <header className="o2" style={st.head}>
         <div style={st.titleRow}>
           <h1 style={st.title}>{adventure.title}</h1>
           <span style={st.rate}>{rating ? <Birds value={rating.avg} size={18} /> : <small>חדש</small>}</span>
@@ -436,30 +457,18 @@ function AdventurePreview() {
         )}
       </header>
 
-      {images.length > 1 && (
-        <div style={st.thumbs} aria-label="תמונות">
-          {images.slice(0, 4).map((src, i) => {
-            const extra = i === 3 && images.length > 4 ? images.length - 4 : 0;
-            return (
-              <button key={src} type="button" style={{ ...st.th, backgroundImage: `url(${src})` }} onClick={() => setGallery(i)} aria-label={extra ? `עוד ${extra} תמונות` : `תמונה ${i + 1}`}>
-                {extra ? <span style={st.plus}>+{extra}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {fitModal}
 
-      <OriginPicker onChange={() => setOriginVersion((v) => v + 1)} />
+      <div className="o4">
+        <OriginPicker onChange={() => setOriginVersion((v) => v + 1)} />
+      </div>
 
       {adventure.styleFallback && (
-        <p style={st.fallbackNote} role="status">
+        <p className="o4" style={st.fallbackNote} role="status">
           לא מצאנו הרפתקה בסגנון &quot;{adventure.styleFallback.from}&quot; שמתאימה לזמן ולאזור שבחרתם, אז בנינו לכם הרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot;.
         </p>
       )}
 
-      <AdventureMap stops={adventure.stops} route={adventure.route} userPos={userPos} selected={selected} onSelect={setSelected} height={200} />
 
       {!locked && <p style={st.swipeHint}>החליקו תחנה הצידה כדי להסיר אותה · לחיצה ארוכה וגרירה – לשינוי הסדר</p>}
       <ol style={st.list} aria-label="התחנות לפי הסדר">
@@ -596,6 +605,8 @@ function AdventurePreview() {
         </div>
       </details>
       {locStatus === 'denied' && <p style={st.hint}>אין גישה למיקום, ולכן הזמן לא כולל את הנסיעה אליכם וחזרה.</p>}
+
+      </div>
 
       {gallery !== null && <GalleryModal images={images} start={gallery} onClose={() => setGallery(null)} />}
 

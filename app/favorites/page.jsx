@@ -14,7 +14,7 @@ export default function FavoritesPage() {
   useEffect(() => setFavorites(loadFavorites()), []);
 
   return (
-    <main dir="rtl" style={st.page}>
+    <main dir="rtl" style={st.page} className="thv-page">
       <h1 style={st.title}>המועדפים שלי</h1>
       {favorites === null ? null : favorites.length ? (
         <ul style={st.list}>

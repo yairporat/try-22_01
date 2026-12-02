@@ -44,7 +44,7 @@ export default function MapPage() {
 
   return (
     <div dir="rtl" style={st.app}>
-      <main style={st.page}>
+      <main style={st.page} className="thv-page thv-wide">
         <header>
           <p style={st.hi}>המפה שלי</p>
           <h1 style={st.title}>המקומות שהייתי בהם</h1>

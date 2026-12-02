@@ -162,6 +162,20 @@ export default function Home() {
         .bigNew:focus-visible, .resume:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
         .card:focus-visible .pic, .points:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
         @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+        /* מחשב: מסך רחב – ההרפתקאות המומלצות ברשת, והכפתור "הרפתקה חדשה" בכרטיס מתחת */
+        @media (min-width: 900px) {
+          .screen { max-width: 1100px; padding-top: 40px; }
+          .top { padding: 0 32px; }
+          .title { font-size: 36px; }
+          .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); overflow: visible; padding: 4px 32px 10px; gap: 22px; }
+          .card { flex: none; max-width: none; }
+          .card:hover .pic { transform: translateY(-3px); box-shadow: 0 18px 36px rgba(20,33,61,.2); }
+          .pic { transition: transform .15s ease, box-shadow .15s ease; }
+          .sheet { max-width: 1036px; margin: 18px auto 0; border-radius: 32px; min-height: 0; padding: 18px 24px; margin-bottom: 120px; flex-direction: row; align-items: center; }
+          .handle { display: none; }
+          .bigNew { margin-top: 0; flex: 1; }
+          .resume { flex: 1; }
+        }
       `}</style>
     </div>
   );

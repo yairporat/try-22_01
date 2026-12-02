@@ -108,7 +108,7 @@ export default function GoPage() {
   if (trip === undefined) return <main dir="rtl" style={st.page} />;
   if (!trip || !trip.adventure?.stops?.length) {
     return (
-      <main dir="rtl" style={st.page}>
+      <main dir="rtl" style={st.page} className="thv-page">
         <p style={st.empty}>אין הרפתקה פעילה. בחרו הרפתקה במסך הבית.</p>
         <button type="button" style={st.primary} onClick={() => router.push('/')}>למסך הבית</button>
       </main>
@@ -276,7 +276,7 @@ export default function GoPage() {
 
   // ---- רשימת התחנות ----
   return (
-    <main dir="rtl" style={st.listPage}>
+    <main dir="rtl" style={st.listPage} className="thv-page thv-wide">
       <div style={st.hero}>
         <AdventureMap stops={stops} route={trip.adventure.route} userPos={userPos} selected={current >= 0 ? current : null} focus={current >= 0 ? current : null} height={280} onSelect={(i) => setDetail(i)} />
       </div>
@@ -529,7 +529,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
   const air = userPos && hasCoords(stop) ? airKm(userPos, stop) * 1000 : null;
 
   return (
-    <main dir="rtl" style={{ ...st.page, paddingBottom: isCurrent && !done ? 260 : 40 }}>
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: isCurrent && !done ? 260 : 40 }}>
       <button type="button" style={st.back} onClick={onBack}>→ לרשימת התחנות</button>
 
       <div style={st.gallery} aria-label="תמונות">
@@ -672,7 +672,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
   }
 
   return (
-    <main dir="rtl" style={{ ...st.page, paddingBottom: 40 }}>
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 40 }}>
       <section style={st.doneHead}>
         <div style={{ fontSize: 52 }} aria-hidden="true">{complete ? '🏆' : '🏁'}</div>
         <h1 style={{ ...st.h1, textAlign: 'center' }}>{complete ? 'ההרפתקה הושלמה!' : 'סיימת את ההרפתקה'}</h1>

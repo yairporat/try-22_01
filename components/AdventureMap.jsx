@@ -162,7 +162,7 @@ export default function AdventureMap({ stops, route = null, userPos, selected, o
 
   return (
     <div style={full ? fullWrap : { position: 'relative' }}>
-      <div ref={boxRef} style={{ height: full ? '100%' : height, borderRadius: full ? 0 : 18, overflow: 'hidden', zIndex: 0 }} />
+      <div ref={boxRef} className={full ? '' : 'thv-map-box'} style={{ height: full ? '100%' : height, borderRadius: full ? 0 : 18, overflow: 'hidden', zIndex: 0 }} />
       <button type="button" onClick={() => setFull((v) => !v)} style={fullButton} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
         {full ? '✕' : '⛶'}
       </button>

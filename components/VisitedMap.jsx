@@ -100,7 +100,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
 
   return (
     <div style={full ? { position: 'fixed', inset: 0, zIndex: 2500, background: '#fff' } : { position: 'relative' }}>
-      <div ref={boxRef} style={{ height: full ? '100%' : 340, borderRadius: full ? 0 : 22, overflow: 'hidden', zIndex: 0, border: full ? 0 : '2px solid #e3e9ef' }} />
+      <div ref={boxRef} className={full ? '' : 'thv-map-box'} style={{ height: full ? '100%' : 340, borderRadius: full ? 0 : 22, overflow: 'hidden', zIndex: 0, border: full ? 0 : '2px solid #e3e9ef' }} />
       <div style={{ position: 'absolute', bottom: 26, right: 10, zIndex: 500, display: 'flex', gap: 8 }}>
         <button type="button" style={mapBtn} onClick={fitAllPlaces}>כל המפה</button>
         <button type="button" style={{ ...mapBtn, width: 40, padding: 0, fontSize: 18 }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? '✕' : '⛶'}</button>
