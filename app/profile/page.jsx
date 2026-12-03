@@ -594,6 +594,15 @@ function Profile({ profile, onChange }) {
             </p>
           )}
           {profile.likes?.length ? <p style={st.since}>אוהב/ת: {profile.likes.join(', ')}</p> : null}
+          <label style={{ ...st.since, display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, cursor: 'pointer' }}>
+            <input type="checkbox" checked={!profile.mapHidden} onChange={(e) => onChange(updateProfile({ mapHidden: !e.target.checked }))} />
+            המפה שלי גלויה לכולם
+            {profile.username && !profile.mapHidden ? (
+              <a href={`/u/${profile.username}`} style={{ color: '#1f78a8', fontWeight: 700 }}>
+                (לצפייה)
+              </a>
+            ) : null}
+          </label>
           <p style={st.since}>חבר/ה מאז {formatDate(profile.createdAt)}</p>
         </div>
       </section>
