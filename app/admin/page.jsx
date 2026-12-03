@@ -33,7 +33,8 @@ const TABS = [
   { id: 'places', label: 'מקומות' },
   { id: 'adventures', label: 'הרפתקאות' },
   { id: 'texts', label: 'טקסטים ותמונות' },
-  { id: 'reviews', label: 'המלצות' },
+  { id: 'users', label: 'משתמשים' },
+  { id: 'reviews', label: 'דירוגים' },
   { id: 'tools', label: 'כלי בדיקה' },
 ];
 
@@ -113,6 +114,7 @@ function Admin() {
       {tab === 'places' && <PlacesTab imported={me.imported} notify={notify} />}
       {tab === 'adventures' && <AdventuresTab imported={me.imported} notify={notify} />}
       {tab === 'texts' && <TextsTab notify={notify} />}
+      {tab === 'users' && <UsersTab notify={notify} />}
       {tab === 'reviews' && <ReviewsTab notify={notify} />}
       {tab === 'tools' && <ToolsTab notify={notify} />}
 
@@ -352,8 +354,16 @@ function PlacesTab({ imported, notify }) {
       {places === null ? (
         <p style={st.muted}>טוען...</p>
       ) : (
-        <ul style={st.list}>
-          {shown.map((p) => (
+        <div style={{ display: 'grid', gap: 10 }}>
+        {/* מחולק לפי אזורים (לחיצה על אזור פותחת / סוגרת) */}
+        {[...REGIONS, ...[...new Set(shown.map((p) => p.region))].filter((r) => !REGIONS.includes(r))].map((region) => {
+          const inRegion = shown.filter((p) => p.region === region);
+          if (!inRegion.length) return null;
+          return (
+        <details key={region} open={!!q} style={st.group}>
+          <summary style={st.groupSum}>{region || 'בלי אזור'} <small style={st.muted}>({inRegion.length})</small></summary>
+        <ul style={{ ...st.list, marginTop: 10 }}>
+          {inRegion.map((p) => (
             <li key={p.id}>
               <button type="button" style={st.row} disabled={!imported} onClick={() => setEditing({ ...EMPTY_PLACE, ...p, radius: p.radius || '' })}>
                 <span style={{ ...st.thumb, ...(p.image ? { backgroundImage: `url(${p.image})` } : null) }}>{p.image ? null : '📍'}</span>
@@ -370,6 +380,10 @@ function PlacesTab({ imported, notify }) {
             </li>
           ))}
         </ul>
+        </details>
+          );
+        })}
+        </div>
       )}
     </section>
   );
@@ -741,49 +755,188 @@ function TextRow({ def, current, changed, onSave }) {
 }
 
 // ---------------- המלצות ----------------
+// ---------------- משתמשים ----------------
+// כל המשתמשים והפרטים שלהם, וחסימה: משתמש חסום לא יכול להיכנס לאתר (וגם מנותק מהחשבון)
+function UsersTab({ notify }) {
+  const [users, setUsers] = useState(null);
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    api('/api/admin/users').then((d) => setUsers(d.users)).catch((e) => {
+      setUsers([]);
+      notify(e.message);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function toggle(u) {
+    const blocked = !u.blocked;
+    if (blocked && !window.confirm(`לחסום את ${u.name}? הוא לא יוכל להיכנס לאתר.`)) return;
+    try {
+      await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ email: u.email, blocked }) });
+      setUsers((l) => l.map((x) => (x.email === u.email ? { ...x, blocked } : x)));
+      notify(blocked ? `${u.name} נחסם/ה` : `${u.name} יכול/ה להיכנס שוב`);
+    } catch (e) {
+      notify(e.message);
+    }
+  }
+  if (users === null) return <p style={st.muted}>טוען...</p>;
+  const date = (d) => (d ? new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+  const term = q.trim().toLowerCase();
+  const shown = users.filter(
+    (u) => (filter === 'all' || (filter === 'blocked' ? u.blocked : !u.blocked)) && (!term || [u.name, u.email, u.username, u.city].some((x) => (x || '').toLowerCase().includes(term))),
+  );
+  const active = users.filter((u) => !u.blocked).length;
+  return (
+    <section style={st.section}>
+      <div style={st.statsRow}>
+        <div style={st.statBox}><b style={st.statN}>{users.length}</b><small style={st.muted}>משתמשים</small></div>
+        <div style={st.statBox}><b style={st.statN}>{active}</b><small style={st.muted}>פעילים</small></div>
+        <div style={st.statBox}><b style={st.statN}>{users.length - active}</b><small style={st.muted}>חסומים</small></div>
+      </div>
+      <div style={st.toolbar}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: שם, אימייל, שם משתמש, עיר" style={{ ...st.input, flex: 1 }} aria-label="חיפוש משתמשים" />
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} style={st.input} aria-label="סינון">
+          <option value="all">כולם</option>
+          <option value="active">פעילים</option>
+          <option value="blocked">חסומים</option>
+        </select>
+      </div>
+      {!shown.length ? (
+        <p style={st.muted}>אין משתמשים להצגה.</p>
+      ) : (
+        <ul style={st.list}>
+          {shown.map((u) => (
+            <li key={u.email} style={{ ...st.reviewItem, opacity: u.blocked ? 0.6 : 1 }}>
+              <button type="button" style={{ ...st.row, border: 0, padding: 0, background: 'none' }} onClick={() => setOpen(open === u.email ? null : u.email)} aria-expanded={open === u.email}>
+                <span style={{ ...st.thumb, width: 44, height: 44, borderRadius: '50%', ...(u.avatar ? { backgroundImage: `url(${u.avatar})` } : null) }}>{u.avatar ? null : (u.name || '?')[0]}</span>
+                <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2, textAlign: 'right' }}>
+                  <b>{u.name} {u.username ? <small style={st.muted} dir="ltr">@{u.username}</small> : null}</b>
+                  <small style={st.muted} dir="ltr" >{u.email}</small>
+                </span>
+                {u.blocked ? <span style={st.badgeWarn}>חסום</span> : <span style={st.badge}>{u.coins ?? '—'} 🪙</span>}
+              </button>
+              {open === u.email && (
+                <div style={{ display: 'grid', gap: 6, marginTop: 10, fontSize: 14 }}>
+                  <div>📍 עיר: {u.city || '—'} · גיל: {u.birthYear ? new Date().getFullYear() - u.birthYear : '—'}</div>
+                  <div>❤️ אוהב/ת: {u.likes?.length ? u.likes.join(', ') : '—'}</div>
+                  <div>🧭 הרפתקאות: {u.adventures} · מקומות: {u.places} · מטבעות: {u.coins ?? '—'}</div>
+                  <div>🗓️ נרשם/ה: {date(u.createdAt)} · כניסה אחרונה: {date(u.lastLogin)} · פעילות אחרונה: {date(u.updatedAt)}</div>
+                  <div>🗺️ המפה: {u.mapHidden ? 'מוסתרת' : 'גלויה'}{u.username && !u.mapHidden ? <> · <a href={`/u/${u.username}`} target="_blank" rel="noreferrer" style={st.link}>לצפייה</a></> : null}</div>
+                  <button type="button" style={u.blocked ? st.saveSm : { ...st.saveSm, background: '#C0392B' }} onClick={() => toggle(u)}>
+                    {u.blocked ? 'לשחרר חסימה' : 'לחסום כניסה לאתר'}
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// ---------------- דירוגים ----------------
+// כל הדירוגים, מסודרים: סיכום לכל מקום (ממוצע וכמות) לפי אזורים, ולחיצה פותחת את הדירוגים של המקום
 function ReviewsTab({ notify }) {
   const [list, setList] = useState(null);
   const [places, setPlaces] = useState({});
+  const [view, setView] = useState('places'); // places | latest
+  const [only, setOnly] = useState('all'); // all | text | photos
   useEffect(() => {
     api('/api/admin/reviews').then((d) => setList(d.reviews)).catch(() => setList([]));
-    api('/api/admin/places').then((d) => setPlaces(Object.fromEntries(d.places.map((p) => [p.id, p.name])))).catch(() => {});
+    api('/api/admin/places').then((d) => setPlaces(Object.fromEntries(d.places.map((p) => [p.id, p])))).catch(() => {});
   }, []);
   async function toggle(r) {
     try {
       await api('/api/admin/reviews', { method: 'POST', body: JSON.stringify({ id: r.id, hidden: !r.hidden }) });
       setList((l) => l.map((x) => (x.id === r.id ? { ...x, hidden: !r.hidden } : x)));
-      notify(r.hidden ? 'ההמלצה מוצגת שוב' : 'ההמלצה הוסתרה');
+      notify(r.hidden ? 'הדירוג מוצג שוב' : 'הדירוג הוסתר');
     } catch (e) {
       notify(e.message);
     }
   }
   if (list === null) return <p style={st.muted}>טוען...</p>;
-  if (!list.length) return <p style={st.muted}>עוד אין המלצות כתובות.</p>;
+  if (!list.length) return <p style={st.muted}>עוד אין דירוגים.</p>;
+  const filtered = list.filter((r) => only === 'all' || (only === 'text' ? r.text : r.photos?.length));
+  const rated = list.filter((r) => r.rating);
+  const avg = (rs) => (rs.length ? (rs.reduce((a, r) => a + r.rating, 0) / rs.length).toFixed(1) : '—');
+  const byPlace = {};
+  for (const r of filtered) (byPlace[r.placeId] ||= []).push(r);
+  const regionOf = (id) => places[id]?.region || 'אחר';
+  const item = (r, showPlace) => (
+    <li key={r.id} style={{ ...st.reviewItem, opacity: r.hidden ? 0.55 : 1 }}>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+        <b>{r.name || 'מטייל'}</b>
+        {showPlace ? <small style={st.muted}>{places[r.placeId]?.name || r.placeId}</small> : null}
+        {r.rating ? <small style={st.badge}>{r.rating}/5</small> : null}
+        {!r.isPublic && <small style={st.badgeGray}>פרטי</small>}
+        {r.hidden && <small style={st.badgeGray}>מוסתר</small>}
+      </div>
+      {r.text ? <p style={{ margin: '6px 0', lineHeight: 1.5 }}>{r.text}</p> : null}
+      {r.photos?.length ? (
+        <div style={st.gallery}>
+          {r.photos.map((u) => (
+            <a key={u} href={u} target="_blank" rel="noreferrer" style={{ ...st.galThumb, backgroundImage: `url(${u})` }} aria-label="תמונה" />
+          ))}
+        </div>
+      ) : null}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
+        <small style={st.muted}>{r.date ? new Date(r.date).toLocaleDateString('he-IL') : ''}{r.email ? ` · ${r.email}` : ''}</small>
+        {r.isPublic && (r.text || r.photos?.length) ? (
+          <button type="button" style={{ ...st.link, marginInlineStart: 'auto' }} onClick={() => toggle(r)}>
+            {r.hidden ? 'להציג שוב' : 'להסתיר'}
+          </button>
+        ) : null}
+      </div>
+    </li>
+  );
   return (
     <section style={st.section}>
-      <p style={st.muted}>המלצות שהמטיילים בחרו לשתף מוצגות לכולם. אפשר להסתיר המלצה לא מתאימה.</p>
-      <ul style={st.list}>
-        {list.map((r) => (
-          <li key={r.id} style={{ ...st.reviewItem, opacity: r.hidden ? 0.55 : 1 }}>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-              <b>{r.name || 'מטייל'}</b>
-              <small style={st.muted}>{places[r.placeId] || r.placeId}</small>
-              {r.rating ? <small style={st.badge}>{r.rating}/5</small> : null}
-              {!r.isPublic && <small style={st.badgeGray}>פרטית</small>}
-              {r.hidden && <small style={st.badgeGray}>מוסתרת</small>}
-            </div>
-            <p style={{ margin: '6px 0', lineHeight: 1.5 }}>{r.text}</p>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <small style={st.muted}>{r.date ? new Date(r.date).toLocaleDateString('he-IL') : ''}{r.email ? ` · ${r.email}` : ''}</small>
-              {r.isPublic && (
-                <button type="button" style={{ ...st.link, marginInlineStart: 'auto' }} onClick={() => toggle(r)}>
-                  {r.hidden ? 'להציג שוב' : 'להסתיר'}
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div style={st.statsRow}>
+        <div style={st.statBox}><b style={st.statN}>{list.length}</b><small style={st.muted}>דירוגים</small></div>
+        <div style={st.statBox}><b style={st.statN}>{avg(rated)}</b><small style={st.muted}>ממוצע</small></div>
+        <div style={st.statBox}><b style={st.statN}>{list.filter((r) => r.photos?.length).length}</b><small style={st.muted}>עם תמונות</small></div>
+      </div>
+      <div style={st.toolbar}>
+        <select value={view} onChange={(e) => setView(e.target.value)} style={{ ...st.input, flex: 1 }} aria-label="תצוגה">
+          <option value="places">לפי מקומות ואזורים</option>
+          <option value="latest">האחרונים</option>
+        </select>
+        <select value={only} onChange={(e) => setOnly(e.target.value)} style={{ ...st.input, flex: 1 }} aria-label="סינון">
+          <option value="all">הכל</option>
+          <option value="text">רק עם טקסט</option>
+          <option value="photos">רק עם תמונות</option>
+        </select>
+      </div>
+      <p style={st.muted}>המלצות ותמונות שהמטיילים בחרו לשתף מוצגות לכולם. אפשר להסתיר מה שלא מתאים.</p>
+      {view === 'latest' ? (
+        <ul style={st.list}>{filtered.map((r) => item(r, true))}</ul>
+      ) : (
+        <div style={{ display: 'grid', gap: 10 }}>
+          {[...REGIONS, 'אחר'].map((region) => {
+            const ids = Object.keys(byPlace).filter((id) => regionOf(id) === region);
+            if (!ids.length) return null;
+            return (
+              <div key={region} style={{ display: 'grid', gap: 6 }}>
+                <h3 style={{ margin: '6px 0 0', fontSize: 15 }}>{region}</h3>
+                {ids
+                  .sort((a, b) => byPlace[b].length - byPlace[a].length)
+                  .map((id) => {
+                    const rs = byPlace[id];
+                    return (
+                      <details key={id} style={st.group}>
+                        <summary style={st.groupSum}>
+                          {places[id]?.name || id} <small style={st.muted}>· ⭐ {avg(rs.filter((r) => r.rating))} · {rs.length} דירוגים</small>
+                        </summary>
+                        <ul style={{ ...st.list, marginTop: 10 }}>{rs.map((r) => item(r, false))}</ul>
+                      </details>
+                    );
+                  })}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
@@ -888,6 +1041,9 @@ const st = {
   num: { width: 24, height: 24, borderRadius: '50%', background: '#F26B1D', color: '#fff', fontWeight: 700, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   group: { background: '#fff', borderRadius: 16, padding: '12px 14px', border: `1px solid ${LINE}` },
   groupSum: { cursor: 'pointer', fontWeight: 700, fontSize: 15 },
+  statsRow: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
+  statBox: { background: '#fff', borderRadius: 16, border: `1px solid ${LINE}`, padding: '10px 6px', display: 'grid', justifyItems: 'center', gap: 2 },
+  statN: { fontSize: 22, fontWeight: 800 },
   reviewItem: { background: '#fff', borderRadius: 16, padding: 12, border: `1px solid ${LINE}`, fontSize: 14 },
   loginBox: { display: 'grid', gap: 12, background: '#fff', borderRadius: 26, padding: 22, boxShadow: '0 10px 30px rgba(20,33,61,.08)', width: '100%', maxWidth: 380, margin: '0 auto', boxSizing: 'border-box' },
   toast: { position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)', background: INK, color: '#fff', borderRadius: 999, padding: '10px 18px', fontSize: 14, zIndex: 5000, boxShadow: '0 8px 20px rgba(0,0,0,.2)' },

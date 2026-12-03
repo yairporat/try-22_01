@@ -23,6 +23,7 @@ export async function POST(request) {
   if (!okEmail(email)) return Response.json({ error: 'כתבו כתובת אימייל תקינה' }, { status: 400 });
   try {
     const account = await getAccount(email);
+    if (account?.blocked) return Response.json({ error: 'החשבון הזה חסום. לפרטים פנו למנהל האתר.', blocked: true }, { status: 403 });
     if (mode === 'login' && !account) return Response.json({ error: 'לא מצאנו חשבון עם האימייל הזה. אפשר להירשם בחינם.', notFound: true }, { status: 404 });
     if (mode === 'signup' && !account && username) {
       if (!USERNAME_RE.test(username)) return Response.json({ error: 'שם משתמש: 3–20 אותיות באנגלית, ספרות, נקודה או קו תחתון', field: 'username' }, { status: 400 });

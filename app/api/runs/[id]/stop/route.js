@@ -19,6 +19,7 @@ export async function POST(request, { params }) {
       verified_at: b.verified_at,
       verified_by: b.verified_by,
       is_public: b.is_public !== false,
+      photos: b.photos,
     });
     await updateRun(id, { current_index: Math.max(run.current_index, index + 1) });
     return Response.json({ ok: true });

@@ -24,6 +24,7 @@ export async function GET(request) {
   try {
     const a = await getAccount(u.email);
     if (!a) return Response.json({ account: null });
+    if (a.blocked) return Response.json({ error: 'החשבון חסום', blocked: true }, { status: 403 });
     return Response.json({ account: { name: a.name, email: a.email, username: a.username || '', profile: a.profile || {}, data: a.data, updatedAt: a.updatedAt } });
   } catch (e) {
     return Response.json({ error: safeError(e) }, { status: 500 });
@@ -38,6 +39,9 @@ export async function POST(request) {
     b = await request.json();
   } catch {}
   if (String(b.email || '').toLowerCase() !== u.email) return Response.json({ error: 'חשבון אחר' }, { status: 403 });
+  try {
+    if ((await getAccount(u.email))?.blocked) return Response.json({ error: 'החשבון חסום', blocked: true }, { status: 403 });
+  } catch {}
   // עדכון פרטי פרופיל (שם, שם משתמש, עיר, תמונה...)
   if (b.info) {
     try {
