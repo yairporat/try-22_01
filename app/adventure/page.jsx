@@ -11,7 +11,6 @@ import FitNotice from '../../components/FitNotice';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
 import { loadProfile } from '../../lib/profile';
-import OriginPicker from '../../components/OriginPicker';
 import Reviews from '../../components/Reviews';
 import { useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
@@ -459,9 +458,10 @@ function AdventurePreview() {
 
       {fitModal}
 
-      <div className="o4">
-        <OriginPicker onChange={() => setOriginVersion((v) => v + 1)} />
-      </div>
+      {/* נקודת היציאה נבחרת לפני ההרפתקה (במסך "הרפתקה חדשה"). כאן רק מוצגת – אי אפשר לשנות */}
+      {originRef.current?.label ? (
+        <p className="o4" style={st.originNote}>📍 יוצאים מ: <b>{originRef.current.label}</b></p>
+      ) : null}
 
       {adventure.styleFallback && (
         <p className="o4" style={st.fallbackNote} role="status">
@@ -677,6 +677,7 @@ const st = {
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
   restore: { flex: '0 0 auto', border: '2px solid #1E6FD9', background: '#fff', color: '#1E6FD9', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   backPill: { border: 0, background: '#fff', color: '#14213D', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit' },
+  originNote: { margin: 0, textAlign: 'center', fontSize: 14, color: '#5B6677' },
   fallbackNote: { margin: 0, background: '#FFF4E5', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#14213D', lineHeight: 1.5 },
   hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#EAF2FE', border: '1px solid #BBD4F7', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#14213D' },
   wayBox: { display: 'grid', gap: 8, background: '#FFF8EE', border: '1px solid #F6D58B', borderRadius: 18, padding: 12 },
