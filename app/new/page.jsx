@@ -69,7 +69,7 @@ function NewAdventure() {
       q.set('duration', duration);
       q.set('style', style);
       if (types.length) q.set('types', types.join(','));
-    }
+    } else if (duration) q.set('duration', duration); // "הפתע אותי" עם משך (לא חובה)
     if (depart) q.set('depart', depart);
     if (newOnly) q.set('newOnly', '1');
     q.set('t', Date.now().toString(36)); // כל לחיצה – הרפתקה חדשה (רענון של העמוד שומר את אותה אחת)
@@ -116,6 +116,27 @@ function NewAdventure() {
           </div>
 
           {mode === 'surprise' && <T k="new.surpriseNote" as="p" className="note" />}
+
+          {mode === 'surprise' && (
+            <div className="panel">
+              <div className="group">
+                <span className="label">משך (לא חובה)</span>
+                <div className="three">
+                  {DURATIONS.map((label) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={`chip${duration === label ? ' on' : ''}`}
+                      aria-pressed={duration === label}
+                      onClick={() => setDuration(duration === label ? '' : label)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {mode === 'custom' && (
             <div className="panel">
