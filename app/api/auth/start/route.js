@@ -2,7 +2,7 @@
 // { email, mode: 'login' | 'signup', username? }
 // אם אין שירות מיילים מוגדר – { codeSent: false } והכניסה עם אימייל בלבד.
 
-import { getAccount, usernameTaken, USERNAME_RE } from '../../../../lib/accounts';
+import { getAccount, maskEmail, resolveLogin, usernameTaken, USERNAME_RE } from '../../../../lib/accounts';
 import { newCode, saveCode } from '../../../../lib/codes';
 import { sendLoginCode } from '../../../../lib/mail';
 import { safeError } from '../../../../lib/db';
@@ -15,8 +15,10 @@ export async function POST(request) {
   try {
     b = await request.json();
   } catch {}
-  const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
   const mode = b.mode === 'signup' ? 'signup' : 'login';
+  // בכניסה ("שכחתי סיסמה") אפשר גם שם משתמש
+  const email = mode === 'login' ? await resolveLogin(b.email).catch(() => '') : String(b.email || '').trim().toLowerCase().slice(0, 120);
+  if (mode === 'login' && !email) return Response.json({ error: 'לא מצאנו חשבון עם האימייל או שם המשתמש הזה.', notFound: true }, { status: 404 });
   const username = String(b.username || '').trim().toLowerCase();
   if (!okEmail(email)) return Response.json({ error: 'כתבו כתובת אימייל תקינה' }, { status: 400 });
   try {
@@ -27,9 +29,9 @@ export async function POST(request) {
       if (await usernameTaken(username, email)) return Response.json({ error: 'שם המשתמש הזה כבר תפוס. נסו שם אחר.', field: 'username' }, { status: 409 });
     }
     const code = newCode();
-    const sent = await sendLoginCode(email, code);
-    await saveCode(email, code, !sent);
-    return Response.json({ codeSent: sent, existing: !!account });
+    const mail = await sendLoginCode(email, code);
+    await saveCode(email, code, !mail.sent);
+    return Response.json({ shownEmail: maskEmail(email), codeSent: mail.sent, mailProblem: mail.sent ? undefined : mail.why, existing: !!account, hasPassword: !!account?.passwordHash });
   } catch (e) {
     console.error('auth/start:', e.message);
     return Response.json({ error: 'משהו השתבש. נסו שוב בעוד רגע.', detail: safeError(e) }, { status: 500 });
