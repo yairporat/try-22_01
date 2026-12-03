@@ -48,6 +48,7 @@ export default function MapPage() {
         <header>
           <p style={st.hi}>המפה שלי</p>
           <h1 style={st.title}>המקומות שהייתי בהם</h1>
+          <a href="/users" style={st.others}>🔍 מפות של אחרים</a>
         </header>
 
         {visited.length > 0 && (
@@ -172,6 +173,7 @@ const st = {
   app: { minHeight: '100dvh', background: '#f7f9fc', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hi: { margin: 0, color: MUTED, fontSize: '0.95rem' },
+  others: { display: 'inline-block', marginTop: 8, padding: '8px 14px', borderRadius: 999, background: '#e6f1f8', color: BLUE, fontWeight: 700, fontSize: 14, textDecoration: 'none' },
   title: { margin: 0, fontSize: '1.7rem', fontWeight: 800, lineHeight: 1.15 },
   stats: { display: 'flex', gap: 10 },
   stat: { flex: 1, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 6px', display: 'grid', justifyItems: 'center', gap: 2 },
