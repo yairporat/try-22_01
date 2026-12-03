@@ -82,14 +82,18 @@ export default function AdventureMap({ stops, route = null, userPos, selected, o
         { color: '#2f80ed', weight: 4, opacity: 0.7, dashArray: '8 8' },
       ).addTo(layer);
     }
+    const seen = [];
     points.forEach(({ s, i }) => {
+      // שתי תחנות כמעט באותה נקודה – מזיזים קצת את הסיכה כדי ששתיהן ייראו
+      const near = seen.filter((q) => Math.abs(q.lat - s.lat) < 0.0015 && Math.abs(q.lng - s.lng) < 0.0015).length;
+      seen.push(s);
       const icon = L.divIcon({
         className: '',
         html: `<div class="thv-pin${i === selected ? ' on' : ''}${focus !== null && i !== focus ? ' dim' : ''}">${i + 1}</div>`,
         iconSize: [36, 36],
-        iconAnchor: [18, 18],
+        iconAnchor: [18 - near * 22, 18],
       });
-      L.marker([s.lat, s.lng], { icon, title: s.name, keyboard: true })
+      L.marker([s.lat, s.lng], { icon, title: s.name, keyboard: true, zIndexOffset: i * 10 })
         .on('click', () => onSelect && onSelect(i))
         .addTo(layer);
     });
@@ -136,10 +140,13 @@ export default function AdventureMap({ stops, route = null, userPos, selected, o
   }
 
   useEffect(drawStops, [stops, route, selected, focus]); // eslint-disable-line react-hooks/exhaustive-deps
-  // מסלול חדש (הוספה / הסרה של תחנה) – מראים את כולו
+  // תחנות שהשתנו (הוספה / הסרה / שינוי סדר) או מסלול חדש – מראים את כל התחנות והמסלול
+  const stopsKey = stops.map((s) => s.id).join(',');
   useEffect(() => {
-    if (route?.length > 1 && focus === null) fitAll();
-  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (focus !== null || !mapRef.current) return;
+    mapRef.current.invalidateSize();
+    fitAll();
+  }, [stopsKey, route]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (focus === null) return;
     drawUser();
