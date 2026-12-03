@@ -12,9 +12,16 @@ export default function WelcomePage() {
   const router = useRouter();
 
   const [checking, setChecking] = useState(true);
+  const [blocked, setBlocked] = useState(false);
 
   // מי שכבר רשום (במכשיר או בעוגייה) – ישר למסך הראשי
   useEffect(() => {
+    // חשבון שהמנהל חסם – לא נכנסים אוטומטית
+    if (new URLSearchParams(window.location.search).get('blocked') === '1') {
+      setBlocked(true);
+      setChecking(false);
+      return;
+    }
     restoreProfile().then((p) => (p ? router.replace('/') : setChecking(false)));
   }, [router]);
 
@@ -32,6 +39,11 @@ export default function WelcomePage() {
         <span style={st.name} dir="ltr">THE HIDDEN VALLEY</span>
       </h1>
       <T k="welcome.sub" as="p" style={st.sub} />
+      {blocked && (
+        <p role="alert" style={{ margin: 0, background: '#FDECEC', color: '#C0392B', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
+          החשבון שלך חסום. לפרטים פנו למנהל האתר.
+        </p>
+      )}
 
       <Landscape />
 

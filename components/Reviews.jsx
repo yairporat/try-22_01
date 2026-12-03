@@ -44,7 +44,14 @@ export default function Reviews({ placeIds, names = {}, limit = 6, title = true 
                 </span>
               ) : null}
             </div>
-            <p style={s.text}>{r.text}</p>
+            {r.text ? <p style={s.text}>{r.text}</p> : null}
+            {r.photos?.length ? (
+              <div style={s.photos}>
+                {r.photos.map((u) => (
+                  <a key={u} href={u} target="_blank" rel="noreferrer" style={{ ...s.photo, backgroundImage: `url(${u})` }} aria-label="תמונה מהמטייל" />
+                ))}
+              </div>
+            ) : null}
             {r.date ? <small style={s.date}>{new Date(r.date).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })}</small> : null}
           </li>
         ))}
@@ -69,5 +76,7 @@ const s = {
   rate: { display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: 600, color: '#B4470F', flex: '0 0 auto' },
   text: { margin: 0, fontSize: 14, lineHeight: 1.55, color: '#3A4658' },
   date: { fontSize: 12, color: '#8A96A8' },
+  photos: { display: 'flex', gap: 6, flexWrap: 'wrap' },
+  photo: { width: 76, height: 76, borderRadius: 12, background: '#EEF1F5 center/cover no-repeat', display: 'block' },
   more: { justifySelf: 'start', background: 'none', border: 0, padding: 0, color: '#1E6FD9', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
 };

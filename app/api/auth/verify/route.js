@@ -2,7 +2,7 @@
 // { email, code, mode, name?, username?, profile?, newPassword? } – newPassword: קובעים סיסמה (הרשמה / שכחתי סיסמה)
 // מחזיר את החשבון: שם, שם משתמש, פרופיל וכל הנתונים (מטבעות, היסטוריה...).
 
-import { cleanProfile, ensureAccount, getAccount, okPassword, resolveLogin, setPassword, updateAccountInfo, usernameTaken, USERNAME_RE } from '../../../../lib/accounts';
+import { cleanProfile, ensureAccount, getAccount, okPassword, resolveLogin, setPassword, touchLogin, updateAccountInfo, usernameTaken, USERNAME_RE } from '../../../../lib/accounts';
 import { sessionResponse } from '../../../../lib/session';
 import { checkCode } from '../../../../lib/codes';
 import { safeError } from '../../../../lib/db';
@@ -27,6 +27,7 @@ export async function POST(request) {
     if (result !== 'ok' && result !== 'ok-nomail') return Response.json({ error: WHY[result], reason: result }, { status: 401 });
 
     let account = await getAccount(email);
+    if (account?.blocked) return Response.json({ error: 'החשבון הזה חסום. לפרטים פנו למנהל האתר.', blocked: true }, { status: 403 });
     // בלי מייל אי אפשר לוודא שזה בעל החשבון – לחשבון עם סיסמה נכנסים רק עם הסיסמה
     if (result === 'ok-nomail' && account?.passwordHash) {
       return Response.json({ error: 'לא הצלחנו לשלוח קוד למייל. היכנסו עם הסיסמה.', reason: 'nomail' }, { status: 401 });
@@ -45,6 +46,7 @@ export async function POST(request) {
       await setPassword(email, b.newPassword);
       account.passwordHash = 'set';
     }
+    await touchLogin(email);
     return sessionResponse({ ...account, email });
   } catch (e) {
     console.error('auth/verify:', e.message);

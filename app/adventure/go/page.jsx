@@ -125,7 +125,7 @@ export default function GoPage() {
   // ---- אחרי שמירת דירוג (או דילוג) לתחנה ----
   async function finishStop(index, ratingData) {
     const s = stops[index];
-    const v = { ...trip.verified[s.id], rating: ratingData?.rating || null, review: ratingData?.review || '', share: ratingData?.share !== false };
+    const v = { ...trip.verified[s.id], rating: ratingData?.rating || null, review: ratingData?.review || '', share: ratingData?.share !== false, photos: ratingData?.photos || [] };
     const next = { ...trip, verified: { ...trip.verified, [s.id]: v } };
     // עוברים אוטומטית לתחנה הבאה שעוד לא הושלמה (בסוף – מסך הסיום בלחיצה ארוכה)
     next.current = nextOpen(next, index);
@@ -134,7 +134,7 @@ export default function GoPage() {
     const runId = await ensureRun(next);
     next.runId = runId;
     if (runId) {
-      post(`/api/runs/${runId}/stop`, { place_id: s.id, rating: v.rating, review: v.review, is_public: v.share, verified_by: v.by, verified_at: new Date(v.at).toISOString() }).catch(() => {});
+      post(`/api/runs/${runId}/stop`, { place_id: s.id, rating: v.rating, review: v.review, photos: v.photos, is_public: v.share, verified_by: v.by, verified_at: new Date(v.at).toISOString() }).catch(() => {});
     }
     update(next);
     window.scrollTo(0, 0);
@@ -593,11 +593,71 @@ function Modal({ children, onClose }) {
   );
 }
 
+// תמונה של מטייל: מקטינים במכשיר (עד 1280 פיקסלים) ומעלים
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('no blob'))), 'image/jpeg', 0.82);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 function RateModal({ stop, onSave, onSkip }) {
+  const [photos, setPhotos] = useState([]); // קישורים לתמונות שהועלו
+  const [uploading, setUploading] = useState(false);
+  const [err, setErr] = useState('');
+  async function add(files) {
+    setErr('');
+    setUploading(true);
+    try {
+      for (const f of [...files].slice(0, 4 - photos.length)) {
+        const fd = new FormData();
+        fd.append('file', new File([await shrinkPhoto(f)], 'photo.jpg', { type: 'image/jpeg' }));
+        const res = await fetch('/api/photos', { method: 'POST', body: fd });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error || 'ההעלאה נכשלה');
+        setPhotos((p) => [...p, j.url].slice(0, 4));
+      }
+    } catch (e) {
+      setErr(e.message || 'ההעלאה נכשלה');
+    }
+    setUploading(false);
+  }
   return (
     <Modal>
       <p style={st.arrived}>✓ הגעת ל{stop.name}!</p>
-      <PhoenixRating share title="איך הייתה התחנה?" onSubmit={onSave} onSkip={onSkip} submitLabel="שמירה והמשך" skipLabel="דלג" />
+      <PhoenixRating
+        share
+        title="איך הייתה התחנה?"
+        onSubmit={(r) => onSave({ ...r, photos })}
+        onSkip={() => (photos.length ? onSave({ photos }) : onSkip())}
+        submitLabel="שמירה והמשך"
+        skipLabel="דלג"
+        busy={uploading}
+      />
+      <div style={st.photoRow}>
+        {photos.map((u) => (
+          <span key={u} style={{ ...st.photoThumb, backgroundImage: `url(${u})` }}>
+            <button type="button" style={st.photoX} onClick={() => setPhotos((p) => p.filter((x) => x !== u))} aria-label="הסרת התמונה">✕</button>
+          </span>
+        ))}
+        {photos.length < 4 && (
+          <label style={{ ...st.photoAdd, opacity: uploading ? 0.6 : 1 }}>
+            📷 {uploading ? 'מעלים...' : photos.length ? 'עוד תמונה' : 'הוספת תמונה'}
+            <input type="file" accept="image/*" multiple disabled={uploading} style={{ display: 'none' }} onChange={(e) => e.target.files?.length && add(e.target.files)} />
+          </label>
+        )}
+      </div>
+      {err ? <p style={{ margin: 0, color: '#C0392B', fontSize: 13, textAlign: 'center' }}>{err}</p> : null}
     </Modal>
   );
 }
@@ -730,7 +790,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
         })}
       </ol>
 
-      <GoBack origin={trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} />
+      <GoBack origin={trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />
 
       <button type="button" style={st.primary} disabled={busy} onClick={async () => { if (!trip.finishSent) await finish(null); onHome(); }}>
         חזרה למסך הבית
@@ -740,9 +800,23 @@ function Summary({ trip, userPos, onDone, onHome }) {
 }
 
 // הדרך חזרה לנקודת היציאה
-function GoBack({ origin, userPos, lastStop }) {
+function GoBack({ origin, userPos, lastStop, skip = [] }) {
   const [drive, setDrive] = useState(null);
+  const [extra, setExtra] = useState(null); // הצעות לעצירה בדרך הביתה
   const from = userPos || (hasCoords(lastStop) ? lastStop : null);
+  // "עוד עצירה בדרך הביתה?" – מקומות קצרים על הדרך, עם בכמה זמן זה מאריך את הדרך
+  useEffect(() => {
+    if (!hasCoords(origin) || !from) return;
+    let alive = true;
+    const q = new URLSearchParams({ lat: from.lat.toFixed(5), lng: from.lng.toFixed(5), olat: origin.lat.toFixed(5), olng: origin.lng.toFixed(5), skip: skip.join(',') });
+    fetch(`/api/way-home?${q}`)
+      .then((r) => r.json())
+      .then((d) => alive && setExtra(d.stops || []))
+      .catch(() => alive && setExtra([]));
+    return () => {
+      alive = false;
+    };
+  }, [origin?.lat, origin?.lng, Math.round((from?.lat || 0) * 100), Math.round((from?.lng || 0) * 100)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!hasCoords(origin) || !from) return;
     let alive = true;
@@ -763,6 +837,25 @@ function GoBack({ origin, userPos, lastStop }) {
         <a href={`https://www.google.com/maps/dir/?api=1&destination=${origin.lat},${origin.lng}`} target="_blank" rel="noreferrer" style={st.navBtn}>Google Maps</a>
         <a href={wazeLink(origin)} target="_blank" rel="noreferrer" style={{ ...st.navBtn, ...st.waze }}>Waze</a>
       </div>
+      {extra?.length ? (
+        <div style={st.homeStops}>
+          <p style={{ margin: 0, fontWeight: 700 }}>🛣️ רוצים לעצור במקום נוסף בדרך הביתה?</p>
+          {extra.map((w) => (
+            <div key={w.id} style={st.homeStop}>
+              <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
+              <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+                <b>{w.name}</b>
+                <small style={{ color: MUTED }}>
+                  {w.type} · מאריך את הדרך הביתה בכ-{formatMinutes(w.extraMinutes)}
+                </small>
+              </div>
+              <a href={wazeLink(w)} target="_blank" rel="noreferrer" style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
+                ניווט
+              </a>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -773,6 +866,13 @@ const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 999, fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
+  homeStops: { display: 'grid', gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${LINE}` },
+  homeStop: { display: 'flex', alignItems: 'center', gap: 10, background: '#F6F9FC', borderRadius: 14, padding: 8 },
+  homeThumb: { width: 46, height: 46, borderRadius: 12, background: '#DCEAFB center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  photoRow: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+  photoThumb: { width: 64, height: 64, borderRadius: 12, background: '#EEF1F5 center/cover no-repeat', position: 'relative' },
+  photoX: { position: 'absolute', top: -6, left: -6, width: 22, height: 22, borderRadius: '50%', border: 0, background: '#14213D', color: '#fff', fontSize: 12, cursor: 'pointer' },
+  photoAdd: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '2px dashed #B9C6D6', background: '#fff', color: '#1E6FD9', fontWeight: 700, fontSize: 14, cursor: 'pointer' },
   page: { minHeight: '100vh', background: '#F6F9FC', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 60px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 },
   empty: { textAlign: 'center', color: MUTED, fontSize: 16, margin: '60px 0 20px' },
   top: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
