@@ -100,6 +100,7 @@ export default function SwipeRow({ children, onRemove, onClick, selected, label,
   return (
     <li
       ref={li}
+      data-noswipe=""
       style={{
         ...s.wrap,
         transform: `translateY(${dragging ? dy : shift}px)${dragging ? ' scale(1.03)' : ''}`,
