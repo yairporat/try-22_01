@@ -22,8 +22,8 @@ export async function POST(request) {
   try {
     const b = await request.json();
     if (b.addCoins !== undefined) {
-      const coins = await addCoins(String(b.email || '').toLowerCase(), b.addCoins, b.reason);
-      return Response.json({ ok: true, coins });
+      const r = await addCoins(String(b.email || '').toLowerCase(), b.addCoins, b.reason);
+      return Response.json({ ok: true, ...r });
     }
     await setBlocked(String(b.email || '').toLowerCase(), !!b.blocked);
     return Response.json({ ok: true });

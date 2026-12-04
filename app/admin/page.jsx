@@ -774,11 +774,11 @@ function UsersTab({ notify }) {
     const n = Math.round(Number(coinAmt));
     if (!n) return notify('כתבו כמה מטבעות (אפשר גם מינוס)');
     try {
-      const { coins } = await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ email: u.email, addCoins: n, reason: coinWhy.trim() }) });
-      setUsers((l) => l.map((x) => (x.email === u.email ? { ...x, coins } : x)));
+      const { pending } = await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ email: u.email, addCoins: n, reason: coinWhy.trim() }) });
+      setUsers((l) => l.map((x) => (x.email === u.email ? { ...x, pendingCoins: pending } : x)));
       setCoinAmt('');
       setCoinWhy('');
-      notify(`${n > 0 ? 'נוספו' : 'הורדו'} ${Math.abs(n)} מטבעות ל${u.name} · עכשיו ${coins} (יופיע אצלו בפעם הבאה שיפתח את האפליקציה)`);
+      notify(`${n > 0 ? 'נשלחו' : 'יורדו'} ${Math.abs(n)} מטבעות ל${u.name} – הוא יקבל הודעה בפעם הבאה שיפתח את האפליקציה`);
     } catch (e) {
       notify(e.message);
     }
@@ -834,7 +834,7 @@ function UsersTab({ notify }) {
                 <div style={{ display: 'grid', gap: 6, marginTop: 10, fontSize: 14 }}>
                   <div>📍 עיר: {u.city || '—'} · גיל: {u.birthYear ? new Date().getFullYear() - u.birthYear : '—'}</div>
                   <div>❤️ אוהב/ת: {u.likes?.length ? u.likes.join(', ') : '—'}</div>
-                  <div>🧭 הרפתקאות: {u.adventures} · מקומות: {u.places} · מטבעות: {u.coins ?? '—'}</div>
+                  <div>🧭 הרפתקאות: {u.adventures} · מקומות: {u.places} · מטבעות: {u.coins ?? '—'}{u.pendingCoins ? ` (+${u.pendingCoins} מחכים לו)` : ''}</div>
                   <div>🗓️ נרשם/ה: {date(u.createdAt)} · כניסה אחרונה: {date(u.lastLogin)} · פעילות אחרונה: {date(u.updatedAt)}</div>
                   <div>🗺️ המפה: {u.mapHidden ? 'מוסתרת' : 'גלויה'}{u.username && !u.mapHidden ? <> · <a href={`/u/${u.username}`} target="_blank" rel="noreferrer" style={st.link}>לצפייה</a></> : null}</div>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', background: '#F6F9FC', borderRadius: 12, padding: 8 }}>
