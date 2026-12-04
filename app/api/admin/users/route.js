@@ -1,6 +1,6 @@
 // למנהל: כל המשתמשים והפרטים שלהם, וחסימה / שחרור של משתמש.
 import { requireAdmin } from '../../../../lib/admin';
-import { listUsers, setBlocked } from '../../../../lib/accounts';
+import { addCoins, listUsers, setBlocked } from '../../../../lib/accounts';
 import { safeError } from '../../../../lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -15,12 +15,16 @@ export async function GET(request) {
   }
 }
 
-// { email, blocked }
+// { email, blocked }  או  { email, addCoins: 50, reason }
 export async function POST(request) {
   const denied = requireAdmin(request);
   if (denied) return denied;
   try {
     const b = await request.json();
+    if (b.addCoins !== undefined) {
+      const r = await addCoins(String(b.email || '').toLowerCase(), b.addCoins, b.reason);
+      return Response.json({ ok: true, ...r });
+    }
     await setBlocked(String(b.email || '').toLowerCase(), !!b.blocked);
     return Response.json({ ok: true });
   } catch (e) {

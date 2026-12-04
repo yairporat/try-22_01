@@ -1,0 +1,91 @@
+'use client';
+
+// דפי הסבר אחרי הרשמה: 5 דפים שמחליקים ביניהם, ורק אחריהם נכנסים לאפליקציה. בלי הסרגל התחתון.
+// הטקסטים ניתנים לעריכה בעמוד המנהל (קבוצה "דפי הסבר").
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useSite } from '../../components/Site';
+
+const SLIDES = [
+  { n: 1, icon: '🦅', bg: '/art/phoenix-nature.jpg' },
+  { n: 2, icon: '🧭' },
+  { n: 3, icon: '📍' },
+  { n: 4, icon: '🪙', bg: '/art/phoenix-desert.jpg' },
+  { n: 5, icon: '🗺️', bg: '/art/phoenix-space.jpg' },
+];
+
+export default function IntroPage() {
+  const router = useRouter();
+  const { t } = useSite();
+  const track = useRef(null);
+  const [i, setI] = useState(0);
+  const [next, setNext] = useState('/');
+
+  useEffect(() => {
+    const n = new URLSearchParams(window.location.search).get('next');
+    if (n?.startsWith('/')) setNext(n);
+  }, []);
+
+  const go = (k) => {
+    const el = track.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    // בעברית (RTL) הגלילה הצידה היא במספרים שליליים
+    el.scrollTo({ left: -k * w, behavior: 'smooth' });
+  };
+  const onScroll = () => {
+    const el = track.current;
+    if (el) setI(Math.min(SLIDES.length - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
+  };
+  const done = () => {
+    try {
+      localStorage.setItem('thv-intro-done', '1');
+    } catch {}
+    router.replace(next);
+  };
+  const last = i === SLIDES.length - 1;
+
+  return (
+    <main dir="rtl" style={st.page}>
+      <button type="button" style={st.skip} onClick={done}>
+        דלג
+      </button>
+      <div ref={track} style={st.track} onScroll={onScroll} data-noswipe="">
+        {SLIDES.map((s) => (
+          <section key={s.n} style={st.slide} aria-roledescription="דף" aria-label={`${s.n} מתוך ${SLIDES.length}`}>
+            <div style={{ ...st.art, ...(s.bg ? { backgroundImage: `linear-gradient(180deg, rgba(20,33,61,0) 40%, rgba(20,33,61,.35)), url(${s.bg})` } : null) }}>
+              <span style={st.icon} aria-hidden="true">{s.icon}</span>
+            </div>
+            <h1 style={st.title}>{t(`intro.${s.n}.title`)}</h1>
+            <p style={st.text}>{t(`intro.${s.n}.text`)}</p>
+          </section>
+        ))}
+      </div>
+      <div style={st.dots} aria-hidden="true">
+        {SLIDES.map((s, k) => (
+          <span key={s.n} style={{ ...st.dot, ...(k === i ? st.dotOn : null) }} />
+        ))}
+      </div>
+      <button type="button" style={st.primary} onClick={() => (last ? done() : go(i + 1))}>
+        {last ? 'יוצאים לדרך 🚀' : 'הבא'}
+      </button>
+    </main>
+  );
+}
+
+const INK = '#14213D';
+const st = {
+  page: { minHeight: '100dvh', background: '#F4F8FC', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif', display: 'flex', flexDirection: 'column', padding: '18px 0 28px', boxSizing: 'border-box', maxWidth: 520, margin: '0 auto', position: 'relative' },
+  skip: { alignSelf: 'flex-start', marginInlineStart: 18, background: 'none', border: 0, color: '#5B6677', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
+  track: { flex: 1, display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' },
+  slide: { flex: '0 0 100%', scrollSnapAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '10px 26px', boxSizing: 'border-box', textAlign: 'center' },
+  art: { width: '100%', maxWidth: 360, aspectRatio: '1 / 1', borderRadius: 32, background: 'linear-gradient(160deg, #DCEAFB, #FFE7D6) center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 16px 36px rgba(20,33,61,.14)' },
+  icon: { fontSize: 84, filter: 'drop-shadow(0 6px 14px rgba(0,0,0,.18))' },
+  title: { margin: '8px 0 0', fontSize: 26, fontWeight: 800, lineHeight: 1.25 },
+  text: { margin: 0, fontSize: 16, lineHeight: 1.6, color: '#3A4658', maxWidth: 380 },
+  dots: { display: 'flex', justifyContent: 'center', gap: 8, margin: '14px 0' },
+  dot: { width: 8, height: 8, borderRadius: 999, background: '#C9D5E3', transition: 'all .2s' },
+  dotOn: { width: 24, background: '#F26B1D' },
+  primary: { margin: '0 22px', border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '15px 0', boxShadow: '0 5px 0 #C2560F', cursor: 'pointer', fontFamily: 'inherit' },
+};

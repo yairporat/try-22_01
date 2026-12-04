@@ -43,8 +43,10 @@ export default function ProfilePage() {
     });
   }, []);
 
-  function signedIn(p) {
+  // נרשמו עכשיו (חשבון חדש) – קודם 5 דפי הסבר על האפליקציה, ורק אז נכנסים
+  function signedIn(p, isNew = false) {
     setProfile(p);
+    if (isNew) return router.replace(`/intro${next ? `?next=${encodeURIComponent(next)}` : ''}`);
     if (next) router.replace(next);
   }
 
@@ -60,7 +62,8 @@ export default function ProfilePage() {
             <SignUp onDone={signedIn} onLogin={() => setMode('login')} />
           ))}
       </main>
-      <TabBar active="profile" />
+      {/* בזמן הרשמה / כניסה – בלי הסרגל התחתון */}
+      {ready && profile && <TabBar active="profile" />}
     </div>
   );
 }
@@ -311,7 +314,7 @@ function SignUp({ onDone, onLogin }) {
       // מודיעים לבעלי האפליקציה על ההרשמה (אימייל). כישלון כאן לא עוצר את ההרשמה.
       fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: r.profile.name, email: r.profile.email }) }).catch(() => {});
     }
-    onDone(r.profile);
+    onDone(r.profile, r.isNew);
     return null;
   }
 

@@ -3,6 +3,7 @@
 // הסרגל התחתון לכל העמודים: בית · מפה · [+ הרפתקאה חדשה] · מועדפים · פרופיל
 // הכפתור העגול באמצע פותח את מסך "הרפתקאה חדשה".
 
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSite } from './Site';
 
@@ -27,9 +28,50 @@ const SIDE_B = [
   { id: 'profile', href: '/profile' },
 ];
 
+// החלקה ימינה / שמאלה על המסך עוברת בין הדפים, לפי הסדר בסרגל: בית → מפה → הרפתקאה חדשה → מועדפים → פרופיל
+const ORDER = [...SIDE_A, { id: 'new', href: '/new' }, ...SIDE_B];
+
+// לא מחליקים בין דפים כשההחלקה התחילה על מפה, שדה טקסט, שורה שמחליקים כדי למחוק, או רשימה שגוללת הצידה
+function blocksSwipe(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (n.matches?.('.leaflet-container, input, textarea, select, [data-noswipe], [role="dialog"]')) return true;
+    const ox = getComputedStyle(n).overflowX;
+    if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
+  }
+  return false;
+}
+
 export default function TabBar({ active }) {
   const router = useRouter();
   const { t } = useSite();
+
+  useEffect(() => {
+    const i = ORDER.findIndex((x) => x.id === active);
+    if (i < 0) return undefined;
+    let start = null;
+    const down = (e) => {
+      const p = e.touches[0];
+      start = blocksSwipe(e.target) ? null : { x: p.clientX, y: p.clientY, t: Date.now() };
+    };
+    const up = (e) => {
+      if (!start) return;
+      const p = e.changedTouches[0];
+      const dx = p.clientX - start.x;
+      const dy = p.clientY - start.y;
+      const quick = Date.now() - start.t < 700;
+      start = null;
+      if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      // אצבע ימינה → הדף הבא (בעברית הסרגל נקרא מימין לשמאל)
+      const next = ORDER[i + (dx > 0 ? 1 : -1)];
+      if (next) router.push(next.href);
+    };
+    window.addEventListener('touchstart', down, { passive: true });
+    window.addEventListener('touchend', up, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', down);
+      window.removeEventListener('touchend', up);
+    };
+  }, [active, router]);
 
   const tab = (x) => {
     const on = x.id === active;

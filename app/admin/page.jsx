@@ -768,6 +768,21 @@ function UsersTab({ notify }) {
       notify(e.message);
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [coinAmt, setCoinAmt] = useState('');
+  const [coinWhy, setCoinWhy] = useState('');
+  async function giveCoins(u) {
+    const n = Math.round(Number(coinAmt));
+    if (!n) return notify('כתבו כמה מטבעות (אפשר גם מינוס)');
+    try {
+      const { pending } = await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ email: u.email, addCoins: n, reason: coinWhy.trim() }) });
+      setUsers((l) => l.map((x) => (x.email === u.email ? { ...x, pendingCoins: pending } : x)));
+      setCoinAmt('');
+      setCoinWhy('');
+      notify(`${n > 0 ? 'נשלחו' : 'יורדו'} ${Math.abs(n)} מטבעות ל${u.name} – הוא יקבל הודעה בפעם הבאה שיפתח את האפליקציה`);
+    } catch (e) {
+      notify(e.message);
+    }
+  }
   async function toggle(u) {
     const blocked = !u.blocked;
     if (blocked && !window.confirm(`לחסום את ${u.name}? הוא לא יוכל להיכנס לאתר.`)) return;
@@ -807,7 +822,7 @@ function UsersTab({ notify }) {
         <ul style={st.list}>
           {shown.map((u) => (
             <li key={u.email} style={{ ...st.reviewItem, opacity: u.blocked ? 0.6 : 1 }}>
-              <button type="button" style={{ ...st.row, border: 0, padding: 0, background: 'none' }} onClick={() => setOpen(open === u.email ? null : u.email)} aria-expanded={open === u.email}>
+              <button type="button" style={{ ...st.row, border: 0, padding: 0, background: 'none' }} onClick={() => { setOpen(open === u.email ? null : u.email); setCoinAmt(''); setCoinWhy(''); }} aria-expanded={open === u.email}>
                 <span style={{ ...st.thumb, width: 44, height: 44, borderRadius: '50%', ...(u.avatar ? { backgroundImage: `url(${u.avatar})` } : null) }}>{u.avatar ? null : (u.name || '?')[0]}</span>
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2, textAlign: 'right' }}>
                   <b>{u.name} {u.username ? <small style={st.muted} dir="ltr">@{u.username}</small> : null}</b>
@@ -819,9 +834,15 @@ function UsersTab({ notify }) {
                 <div style={{ display: 'grid', gap: 6, marginTop: 10, fontSize: 14 }}>
                   <div>📍 עיר: {u.city || '—'} · גיל: {u.birthYear ? new Date().getFullYear() - u.birthYear : '—'}</div>
                   <div>❤️ אוהב/ת: {u.likes?.length ? u.likes.join(', ') : '—'}</div>
-                  <div>🧭 הרפתקאות: {u.adventures} · מקומות: {u.places} · מטבעות: {u.coins ?? '—'}</div>
+                  <div>🧭 הרפתקאות: {u.adventures} · מקומות: {u.places} · מטבעות: {u.coins ?? '—'}{u.pendingCoins ? ` (+${u.pendingCoins} מחכים לו)` : ''}</div>
                   <div>🗓️ נרשם/ה: {date(u.createdAt)} · כניסה אחרונה: {date(u.lastLogin)} · פעילות אחרונה: {date(u.updatedAt)}</div>
                   <div>🗺️ המפה: {u.mapHidden ? 'מוסתרת' : 'גלויה'}{u.username && !u.mapHidden ? <> · <a href={`/u/${u.username}`} target="_blank" rel="noreferrer" style={st.link}>לצפייה</a></> : null}</div>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', background: '#F6F9FC', borderRadius: 12, padding: 8 }}>
+                    <span>🪙 מטבעות:</span>
+                    <input type="number" inputMode="numeric" value={coinAmt} onChange={(e) => setCoinAmt(e.target.value)} placeholder="50" style={{ ...st.input, width: 80 }} aria-label="כמה מטבעות להוסיף" />
+                    <input value={coinWhy} onChange={(e) => setCoinWhy(e.target.value)} placeholder="סיבה (לא חובה)" maxLength={80} style={{ ...st.input, flex: 1, minWidth: 120 }} aria-label="סיבה" />
+                    <button type="button" style={st.saveSm} onClick={() => giveCoins(u)}>הוספה</button>
+                  </div>
                   <button type="button" style={u.blocked ? st.saveSm : { ...st.saveSm, background: '#C0392B' }} onClick={() => toggle(u)}>
                     {u.blocked ? 'לשחרר חסימה' : 'לחסום כניסה לאתר'}
                   </button>
