@@ -647,6 +647,9 @@ function Profile({ profile, onChange }) {
         ))}
       </ul>
 
+      <button type="button" style={st.favLink} onClick={() => router.push('/favorites')}>
+        ❤️ המועדפים שלי{favorites.length ? ` (${favorites.length})` : ''} <span aria-hidden="true">‹</span>
+      </button>
       {favorites.length ? (
         <>
           <h2 style={st.section}>המועדפים שלי</h2>
@@ -786,5 +789,6 @@ const st = {
   cityList: { position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10, listStyle: 'none', margin: '4px 0 0', padding: 4, background: '#fff', border: `2px solid ${LINE}`, borderRadius: 12, boxShadow: '0 10px 24px rgba(20,33,61,.12)' },
   cityHit: { display: 'block', width: '100%', textAlign: 'right', background: 'none', border: 0, padding: '8px 10px', font: 'inherit', fontSize: 14, cursor: 'pointer', color: INK, borderRadius: 8 },
   pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#1f78a8', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 6 },
+  favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#14212b', marginTop: 8 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };

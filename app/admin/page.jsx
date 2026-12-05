@@ -34,6 +34,7 @@ const TABS = [
   { id: 'adventures', label: 'הרפתקאות' },
   { id: 'texts', label: 'טקסטים ותמונות' },
   { id: 'users', label: 'משתמשים' },
+  { id: 'quest', label: 'מסע' },
   { id: 'reviews', label: 'דירוגים' },
   { id: 'tools', label: 'כלי בדיקה' },
 ];
@@ -115,6 +116,7 @@ function Admin() {
       {tab === 'adventures' && <AdventuresTab imported={me.imported} notify={notify} />}
       {tab === 'texts' && <TextsTab notify={notify} />}
       {tab === 'users' && <UsersTab notify={notify} />}
+      {tab === 'quest' && <QuestTab notify={notify} />}
       {tab === 'reviews' && <ReviewsTab notify={notify} />}
       {tab === 'tools' && <ToolsTab notify={notify} />}
 
@@ -699,7 +701,7 @@ function AdventureForm({ adv, places, onCancel, onSaved }) {
 // ---------------- טקסטים ותמונות ----------------
 function TextsTab({ notify }) {
   const { t, overrides, saveText } = useSite();
-  const groups = [...new Set(TEXTS.map((x) => x.group))];
+  const groups = [...new Set(TEXTS.filter((x) => x.kind !== 'hidden').map((x) => x.group))];
   return (
     <section style={st.section}>
       <p style={st.muted}>טיפ: אפשר גם להפעיל "עריכת טקסטים ישירות על המסכים" למעלה, ואז ללחוץ על כל טקסט באתר כדי לשנות אותו.</p>
@@ -755,6 +757,80 @@ function TextRow({ def, current, changed, onSave }) {
 }
 
 // ---------------- המלצות ----------------
+// ---------------- מסע ----------------
+// המקומות במסע (התיבה בסרגל), לפי הסדר. כל מקום נפתח אחרי שמגיעים לקודם; בסוף – תיבת אוצר
+function QuestTab({ notify }) {
+  const { t } = useSite();
+  const [places, setPlaces] = useState([]);
+  const [ids, setIds] = useState(null);
+  const [pick, setPick] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    api('/api/admin/places').then((d) => setPlaces(d.places)).catch(() => {});
+    try {
+      setIds(JSON.parse(t('quest.places') || '[]'));
+    } catch {
+      setIds([]);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (ids === null) return <p style={st.muted}>טוען...</p>;
+  const byId = Object.fromEntries(places.map((p) => [p.id, p]));
+  const move = (i, d) => {
+    const n = [...ids];
+    [n[i], n[i + d]] = [n[i + d], n[i]];
+    setIds(n);
+  };
+  async function save() {
+    setSaving(true);
+    try {
+      await api('/api/admin/texts', { method: 'POST', body: JSON.stringify({ key: 'quest.places', value: JSON.stringify(ids) }) });
+      notify('המסע נשמר');
+    } catch (e) {
+      notify(e.message);
+    }
+    setSaving(false);
+  }
+  return (
+    <section style={st.section}>
+      <p style={st.muted}>בחרו את המקומות של המסע לפי הסדר (מומלץ להתחיל ב-4). המשתמש צריך להגיע לכל מקום כדי לפתוח את הבא, ובסוף מחכה לו תיבת אוצר. את הכותרת והטקסטים משנים בלשונית "טקסטים ותמונות" → "מסע".</p>
+      <ol style={{ ...st.list, listStyle: 'none' }}>
+        {ids.map((id, i) => (
+          <li key={id} style={{ ...st.reviewItem, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <b style={{ width: 24, textAlign: 'center' }}>{i + 1}</b>
+            <span style={{ flex: 1 }}>
+              {byId[id]?.name || id} <small style={st.muted}>{byId[id]?.region}</small>
+              {byId[id] && typeof byId[id].lat !== 'number' ? <span style={st.badgeWarn}>אין מיקום</span> : null}
+            </span>
+            <button type="button" style={st.link} disabled={i === 0} onClick={() => move(i, -1)} aria-label="למעלה">▲</button>
+            <button type="button" style={st.link} disabled={i === ids.length - 1} onClick={() => move(i, 1)} aria-label="למטה">▼</button>
+            <button type="button" style={{ ...st.link, color: '#C0392B' }} onClick={() => setIds(ids.filter((x) => x !== id))} aria-label="הסרה">✕</button>
+          </li>
+        ))}
+        <li style={{ ...st.reviewItem, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <b style={{ width: 24, textAlign: 'center' }}>🎁</b>
+          <span style={st.muted}>תיבת האוצר (תמיד בסוף)</span>
+        </li>
+      </ol>
+      <div style={st.toolbar}>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} style={{ ...st.input, flex: 1 }} aria-label="מקום להוספה">
+          <option value="">+ הוספת מקום למסע</option>
+          {REGIONS.map((r) => (
+            <optgroup key={r} label={r}>
+              {places
+                .filter((p) => p.region === r && !ids.includes(p.id))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+        <button type="button" style={st.saveSm} disabled={!pick} onClick={() => { setIds([...ids, pick]); setPick(''); }}>הוספה</button>
+      </div>
+      <button type="button" style={st.save} disabled={saving} onClick={save}>{saving ? 'שומרים...' : 'שמירת המסע'}</button>
+    </section>
+  );
+}
+
 // ---------------- משתמשים ----------------
 // כל המשתמשים והפרטים שלהם, וחסימה: משתמש חסום לא יכול להיכנס לאתר (וגם מנותק מהחשבון)
 function UsersTab({ notify }) {

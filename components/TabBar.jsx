@@ -1,6 +1,6 @@
 'use client';
 
-// הסרגל התחתון לכל העמודים: בית · מפה · [+ הרפתקאה חדשה] · מועדפים · פרופיל
+// הסרגל התחתון לכל העמודים: בית · מפה · [+ הרפתקאה חדשה] · מסע (התיבה) · פרופיל. המועדפים – דרך הפרופיל
 // הכפתור העגול באמצע פותח את מסך "הרפתקאה חדשה".
 
 import { useEffect } from 'react';
@@ -11,6 +11,15 @@ const ICONS = {
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z" />,
   map: <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />,
   favorites: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  // תיבת אוצר
+  quest: (
+    <>
+      <path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z" />
+      <path d="M4 10V8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2" />
+      <path d="M4 13h16" />
+      <rect x="10.5" y="11.5" width="3" height="4" rx="1" />
+    </>
+  ),
   profile: (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -24,7 +33,7 @@ const SIDE_A = [
   { id: 'map', href: '/map' },
 ];
 const SIDE_B = [
-  { id: 'favorites', href: '/favorites' },
+  { id: 'quest', href: '/quest' },
   { id: 'profile', href: '/profile' },
 ];
 

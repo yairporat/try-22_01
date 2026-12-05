@@ -1,0 +1,318 @@
+'use client';
+
+// המסע (התיבה בסרגל): שביל של מקומות שהמנהל בחר. כל מקום נעול עד שמגיעים לקודם.
+// הציפור עומדת על התחנה הנוכחית; כשמאמתים שהגעתם (לפי המיקום, ואפשר גם להוסיף תמונה) – היא עפה לתחנה הבאה.
+// בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import TabBar from '../../components/TabBar';
+import { useSite } from '../../components/Site';
+import { airKm, hasCoords, wazeLink } from '../../lib/travel';
+import { recordVisit } from '../../lib/visited';
+
+const KEY = 'thv-quest';
+const NODE = 92; // גודל עיגול
+const GAP = 150; // מרחק בין תחנות (גובה)
+const XS = [0.3, 0.68, 0.36, 0.7, 0.32, 0.66]; // איפה כל תחנה לרוחב (זיגזג)
+
+const loadQuest = () => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) || { done: {} };
+  } catch {
+    return { done: {} };
+  }
+};
+
+export default function QuestPage() {
+  const { t } = useSite();
+  const [places, setPlaces] = useState(null);
+  const [quest, setQuest] = useState({ done: {} });
+  const [open, setOpen] = useState(null); // התחנה שנפתחה
+  const [finished, setFinished] = useState(false);
+  const [width, setWidth] = useState(360);
+  const box = useRef(null);
+
+  const ids = useMemo(() => {
+    try {
+      return JSON.parse(t('quest.places') || '[]');
+    } catch {
+      return [];
+    }
+  }, [t]);
+
+  useEffect(() => setQuest(loadQuest()), []);
+  // רוחב הלוח (אחרי שהמקומות נטענו והלוח מוצג)
+  useEffect(() => {
+    const w = () => box.current && setWidth(box.current.clientWidth);
+    w();
+    window.addEventListener('resize', w);
+    return () => window.removeEventListener('resize', w);
+  }, [places]);
+
+  useEffect(() => {
+    if (!ids.length) return setPlaces([]);
+    fetch(`/api/places?ids=${ids.join(',')}`)
+      .then((r) => r.json())
+      .then(setPlaces)
+      .catch(() => setPlaces([]));
+  }, [ids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = (q) => {
+    setQuest(q);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(q));
+    } catch {}
+  };
+
+  if (places === null) return <main dir="rtl" style={st.page} />;
+
+  const n = places.length;
+  const current = places.findIndex((p) => !quest.done[p.id]); // -1 = הכל הושלם
+  const allDone = n > 0 && current === -1;
+  // מיקום כל תחנה על המסך: התחנה הראשונה למטה, והשביל עולה למעלה. התיבה בראש
+  const H = (n + 1) * GAP + 60;
+  const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - 70 - i * GAP }); // i === n → התיבה
+  const birdAt = pos(allDone ? n : Math.max(0, current));
+  const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
+  const d = path.reduce((acc, p, i) => {
+    if (!i) return `M ${p.x} ${p.y}`;
+    const a = path[i - 1];
+    const my = (a.y + p.y) / 2;
+    return `${acc} C ${a.x} ${my}, ${p.x} ${my}, ${p.x} ${p.y}`;
+  }, '');
+
+  return (
+    <div dir="rtl" style={st.app}>
+      <main style={st.page} className="thv-page">
+        <header style={{ display: 'grid', gap: 4, padding: '0 4px' }}>
+          <h1 style={st.title}>{t('quest.title')}</h1>
+          <p style={st.sub}>{t('quest.sub')}</p>
+          {n ? (
+            <div style={st.progress} aria-label={`התקדמות: ${Object.keys(quest.done).filter((id) => ids.includes(id)).length} מתוך ${n}`}>
+              <div style={{ ...st.progressFill, width: `${(places.filter((p) => quest.done[p.id]).length / n) * 100}%` }} />
+            </div>
+          ) : null}
+        </header>
+
+        {!n ? (
+          <p style={st.sub}>המסע עוד לא מוכן. בקרוב! 🦅</p>
+        ) : (
+          <div ref={box} style={{ ...st.board, height: H }}>
+            <svg width={width} height={H} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
+              <path d={d} fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="12 12" strokeLinecap="round" opacity="0.85" />
+            </svg>
+            {places.map((p, i) => {
+              const { x, y } = pos(i);
+              const done = !!quest.done[p.id];
+              const isCur = i === current;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setOpen(i)}
+                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? st.nodeDone : isCur ? st.nodeCur : st.nodeLocked) }}
+                  aria-label={`${i + 1}. ${done || isCur ? p.name : 'נעול'}${done ? ' – הושלם' : isCur ? ' – התחנה הבאה' : ''}`}
+                >
+                  <span style={{ fontSize: 26 }} aria-hidden="true">{done ? '✓' : isCur ? '📍' : '🔒'}</span>
+                  <small style={st.nodeLabel}>{done || isCur ? p.name : `תחנה ${i + 1}`}</small>
+                </button>
+              );
+            })}
+            {/* תיבת האוצר */}
+            {(() => {
+              const { x, y } = pos(n);
+              return (
+                <button
+                  type="button"
+                  onClick={() => allDone && setFinished(true)}
+                  style={{ ...st.node, ...st.chest, left: x - 50, top: y - 50, ...(allDone ? st.chestOpen : null) }}
+                  aria-label={allDone ? 'תיבת האוצר – פתוחה' : 'תיבת האוצר – נעולה'}
+                >
+                  <span style={{ fontSize: 44 }} aria-hidden="true">{allDone ? '🎁' : '🧰'}</span>
+                </button>
+              );
+            })()}
+            {/* הציפור – על התחנה הנוכחית, ועפה לבאה */}
+            <img
+              src="/phoenix-pin.png"
+              alt=""
+              aria-hidden="true"
+              style={{ ...st.bird, left: birdAt.x - 4, top: birdAt.y - NODE / 2 - 56 }}
+            />
+          </div>
+        )}
+      </main>
+
+      {open !== null && places[open] && (
+        <StopSheet
+          place={places[open]}
+          index={open}
+          state={quest.done[places[open].id] ? 'done' : open === current ? 'current' : 'locked'}
+          prevName={open > 0 ? places[open - 1].name : ''}
+          doneInfo={quest.done[places[open].id]}
+          onClose={() => setOpen(null)}
+          onVerified={(info) => {
+            const p = places[open];
+            const q = { ...quest, done: { ...quest.done, [p.id]: info } };
+            save(q);
+            try {
+              recordVisit(p, t('quest.title'));
+            } catch {}
+            setOpen(null);
+            if (places.every((x) => q.done[x.id])) setTimeout(() => setFinished(true), 1200);
+          }}
+        />
+      )}
+
+      {finished && (
+        <div role="dialog" aria-modal="true" aria-label="סיימת את המסע" style={st.overlay} onClick={() => setFinished(false)}>
+          <div style={st.modal} onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontSize: 72 }} aria-hidden="true">🏆</div>
+            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{t('quest.done')}</h2>
+            <p style={st.sub}>הגעת לכל {n} המקומות במסע.</p>
+            <button type="button" style={st.primary} onClick={() => setFinished(false)} autoFocus>
+              יש!
+            </button>
+          </div>
+        </div>
+      )}
+
+      <TabBar active="quest" />
+    </div>
+  );
+}
+
+// חלון של תחנה: פרטים, ניווט, אימות לפי מיקום ותמונה
+function StopSheet({ place, index, state, prevName, doneInfo, onClose, onVerified }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [photo, setPhoto] = useState(doneInfo?.photo || '');
+  const [here, setHere] = useState(false); // המיקום אומת
+  const target = hasCoords({ lat: place.spotLat, lng: place.spotLng }) ? { lat: place.spotLat, lng: place.spotLng } : place;
+
+  function verify() {
+    if (!hasCoords(target)) return setMsg('למקום הזה עוד אין מיקום מדויק.');
+    if (!navigator.geolocation) return setMsg('הטלפון לא מאפשר לבדוק מיקום.');
+    setBusy(true);
+    setMsg('בודקים איפה אתם...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setBusy(false);
+        const me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const m = Math.round(airKm(me, target) * 1000);
+        const radius = Math.max(place.radius || 0, 500);
+        if (m <= radius) {
+          setHere(true);
+          setMsg('✓ אתם במקום! אפשר להוסיף תמונה, ואז להתקדם.');
+        } else setMsg(`אתם עוד לא שם – בערך ${m >= 1000 ? `${(m / 1000).toFixed(1)} ק"מ` : `${m} מטר`} מהמקום.`);
+      },
+      () => {
+        setBusy(false);
+        setMsg('לא הצלחנו לקבל את המיקום. אשרו לאתר גישה למיקום ונסו שוב.');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  }
+
+  async function addPhoto(file) {
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/photos', { method: 'POST', body: fd });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error);
+      setPhoto(j.url);
+    } catch (e) {
+      setMsg(e.message || 'ההעלאה נכשלה');
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={place.name} style={st.overlay} onClick={onClose}>
+      <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
+        {state === 'locked' ? (
+          <>
+            <div style={{ fontSize: 48, textAlign: 'center' }} aria-hidden="true">🔒</div>
+            <h2 style={st.sheetTitle}>תחנה {index + 1} נעולה</h2>
+            <p style={{ ...st.sub, textAlign: 'center' }}>כדי לפתוח אותה, הגיעו קודם ל{prevName}.</p>
+          </>
+        ) : (
+          <>
+            {place.image ? <div style={{ ...st.sheetImg, backgroundImage: `url(${place.image})` }} /> : null}
+            <h2 style={st.sheetTitle}>
+              {index + 1}. {place.name}
+            </h2>
+            <p style={{ ...st.sub, margin: 0 }}>
+              {place.type} · {place.region}
+            </p>
+            {place.description ? <p style={{ margin: 0, lineHeight: 1.6 }}>{place.description}</p> : null}
+            {state === 'done' ? (
+              <>
+                <p style={{ margin: 0, color: '#1C8B5A', fontWeight: 700 }}>✓ הגעת לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}</p>
+                {doneInfo?.photo ? <img src={doneInfo.photo} alt={`תמונה מ${place.name}`} style={{ width: '100%', borderRadius: 16 }} /> : null}
+              </>
+            ) : (
+              <>
+                {hasCoords(target) ? (
+                  <a href={wazeLink(target)} target="_blank" rel="noreferrer" style={st.navBtn}>
+                    🚗 ניווט ב-Waze
+                  </a>
+                ) : null}
+                {!here ? (
+                  <button type="button" style={st.primary} disabled={busy} onClick={verify}>
+                    {busy ? 'בודקים...' : '📍 הגעתי – אימות מיקום'}
+                  </button>
+                ) : (
+                  <>
+                    {photo ? <img src={photo} alt="התמונה שלך" style={{ width: '100%', borderRadius: 16 }} /> : null}
+                    <label style={st.photoBtn}>
+                      📷 {photo ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)'}
+                      <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={busy} onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
+                    </label>
+                    <button type="button" style={st.primary} disabled={busy} onClick={() => onVerified({ at: Date.now(), photo })}>
+                      להתקדם לתחנה הבאה 🦅
+                    </button>
+                  </>
+                )}
+                {msg ? <p style={{ margin: 0, textAlign: 'center', color: here ? '#1C8B5A' : '#5B6677' }} role="status">{msg}</p> : null}
+              </>
+            )}
+          </>
+        )}
+        <button type="button" style={st.close} onClick={onClose}>
+          סגירה
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const INK = '#14213D';
+const st = {
+  app: { minHeight: '100dvh', background: '#F4F8FC', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
+  page: { maxWidth: 480, margin: '0 auto', padding: '22px 14px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
+  title: { margin: 0, fontSize: 28, fontWeight: 800 },
+  sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
+  progress: { height: 10, borderRadius: 999, background: '#DDE7F2', overflow: 'hidden', marginTop: 6 },
+  progressFill: { height: '100%', background: '#F26B1D', borderRadius: 999, transition: 'width .6s' },
+  board: { position: 'relative', borderRadius: 32, background: 'linear-gradient(180deg, #1FA57F, #13906D)', overflow: 'hidden', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.08)' },
+  node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '46% 54% 52% 48% / 52% 46% 54% 48%', border: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', fontFamily: 'inherit', color: '#fff', boxShadow: '0 8px 0 rgba(0,0,0,.15), 0 12px 24px rgba(0,0,0,.18)', padding: 6 },
+  nodeLocked: { background: '#2BC79A' },
+  nodeCur: { background: '#FFB21E', transform: 'scale(1.08)' },
+  nodeDone: { background: '#0E7A5C' },
+  nodeLabel: { fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', maxWidth: NODE - 10, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+  chest: { width: 100, height: 100, borderRadius: 28, background: '#7A5BD8' },
+  chestOpen: { background: '#FFB21E', animation: 'none' },
+  bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },
+  overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
+  sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '20px 18px calc(20px + env(safe-area-inset-bottom))', display: 'grid', gap: 10, boxSizing: 'border-box' },
+  sheetImg: { height: 170, borderRadius: 18, background: '#EEF1F5 center/cover no-repeat' },
+  sheetTitle: { margin: 0, fontSize: 22, fontWeight: 800 },
+  navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
+  photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#1E6FD9', fontWeight: 700, cursor: 'pointer' },
+  primary: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #C2560F', cursor: 'pointer', fontFamily: 'inherit' },
+  close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
+  modal: { background: '#fff', borderRadius: 28, padding: '26px 22px', margin: 'auto 20px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10 },
+};
