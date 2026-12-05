@@ -1,64 +1,81 @@
 'use client';
 
-// מסך "הצצה" להרפתקה, לפני שמקבלים אותה: מפה עם עיגול על אזור ההרפתקה וסימן שאלה (בלי תחנות ובלי מסלול),
+// מסך "הצצה" להרפתקה, לפני שמקבלים אותה: מפה עם עיגול וסימן שאלה על האזור של כל תחנה (בלי שמות ובלי מסלול),
 // ומתחת הפרטים הכלליים: כמה תחנות, כמה זמן, נסיעה לתחנה הראשונה, מרחק, ושעת סיום משוערת.
 // כפתור "לקבל את ההרפתקה" פותח את ההרפתקה המלאה (כרגע בחינם – בהמשך אפשר במטבעות).
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { formatMinutes, hasCoords } from '../lib/travel';
 
-const R = 6371;
-const kmBetween = (a, b) => {
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(x));
-};
-
-// עיגול שמכסה את כל התחנות. המרכז מוזז קצת (קבוע לכל הרפתקה) כדי שלא יהיה אפשר לנחש את המקום המדויק
-function areaOf(stops) {
-  const pts = stops.filter(hasCoords);
-  if (!pts.length) return null;
-  const c = { lat: pts.reduce((n, p) => n + p.lat, 0) / pts.length, lng: pts.reduce((n, p) => n + p.lng, 0) / pts.length };
-  const seed = pts.reduce((n, p) => n + Math.round(p.lat * 1000) + Math.round(p.lng * 1000), 0);
-  const ang = (seed % 360) * (Math.PI / 180);
-  const shiftKm = 1.5;
-  const center = { lat: c.lat + (Math.sin(ang) * shiftKm) / 111, lng: c.lng + (Math.cos(ang) * shiftKm) / (111 * Math.cos((c.lat * Math.PI) / 180)) };
-  const radiusKm = Math.max(4, ...pts.map((p) => kmBetween(center, p))) + 2;
-  return { center, radiusKm };
+// עיגול לכל תחנה (בערך – המרכז מוזז כמה ק"מ, קבוע לכל תחנה), כדי שלא יהיה אפשר לדעת את המקום המדויק
+function areasOf(stops) {
+  return stops.filter(hasCoords).map((p, i) => {
+    const seed = Math.abs(Math.round(p.lat * 10000) * 7 + Math.round(p.lng * 10000) * 13 + i * 97);
+    const ang = (seed % 360) * (Math.PI / 180);
+    const shiftKm = 0.6 + (seed % 9) / 10; // 0.6–1.4 ק"מ
+    return {
+      center: { lat: p.lat + (Math.sin(ang) * shiftKm) / 111, lng: p.lng + (Math.cos(ang) * shiftKm) / (111 * Math.cos((p.lat * Math.PI) / 180)) },
+      radiusKm: 2.2,
+    };
+  });
 }
 
 function TeaserMap({ stops, origin }) {
   const box = useRef(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const area = areaOf(stops);
-    if (!area || !box.current) return undefined;
+    const areas = areasOf(stops);
+    if (!areas.length || !box.current) {
+      setFailed(true);
+      return undefined;
+    }
     let map = null;
     let alive = true;
-    import('leaflet').then((mod) => {
-      if (!alive || !box.current) return;
-      const L = mod.default || mod;
-      map = L.map(box.current, { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
-      const circle = L.circle([area.center.lat, area.center.lng], { radius: area.radiusKm * 1000, color: '#F26B1D', weight: 3, fillColor: '#F26B1D', fillOpacity: 0.18, dashArray: '8 6' }).addTo(map);
-      L.marker([area.center.lat, area.center.lng], {
-        icon: L.divIcon({ className: '', html: '<div style="width:54px;height:54px;border-radius:50%;background:#F26B1D;color:#fff;font:800 30px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:4px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.25)">?</div>', iconSize: [54, 54], iconAnchor: [27, 27] }),
-        interactive: false,
-      }).addTo(map);
-      const bounds = circle.getBounds();
-      if (hasCoords(origin)) {
-        L.circleMarker([origin.lat, origin.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#14213D', fillOpacity: 1 }).bindTooltip('יציאה').addTo(map);
-        bounds.extend([origin.lat, origin.lng]);
-      }
-      map.fitBounds(bounds, { padding: [24, 24] });
-    });
+    import('leaflet')
+      .then((mod) => {
+        if (!alive || !box.current) return;
+        const L = mod.default || mod;
+        map = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+        const pts = [];
+        // עיגול וסימן שאלה על האזור של כל תחנה – בלי מסלול
+        areas.forEach((a) => {
+          const r = a.radiusKm * 1000;
+          L.circle([a.center.lat, a.center.lng], { radius: r, color: '#F26B1D', weight: 3, fillColor: '#F26B1D', fillOpacity: 0.2, dashArray: '8 6' }).addTo(map);
+          L.marker([a.center.lat, a.center.lng], {
+            icon: L.divIcon({ className: '', html: '<div style="width:40px;height:40px;border-radius:50%;background:#F26B1D;color:#fff;font:800 24px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 5px 14px rgba(0,0,0,.25)">?</div>', iconSize: [40, 40], iconAnchor: [20, 20] }),
+            interactive: false,
+          }).addTo(map);
+          const dLat = a.radiusKm / 111;
+          const dLng = a.radiusKm / (111 * Math.cos((a.center.lat * Math.PI) / 180));
+          pts.push([a.center.lat - dLat, a.center.lng - dLng], [a.center.lat + dLat, a.center.lng + dLng]);
+        });
+        if (hasCoords(origin)) {
+          L.circleMarker([origin.lat, origin.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#14213D', fillOpacity: 1 }).bindTooltip('יציאה').addTo(map);
+          pts.push([origin.lat, origin.lng]);
+        }
+        map.fitBounds(pts, { padding: [24, 24] });
+        // אם המפה נוצרה לפני שהמסך סיים להיבנות – מסדרים את הגודל
+        setTimeout(() => {
+          if (!alive || !map) return;
+          map.invalidateSize();
+          map.fitBounds(pts, { padding: [24, 24] });
+        }, 300);
+      })
+      .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
       map?.remove();
     };
   }, [stops.map((s) => s.id).join(','), origin?.lat, origin?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div ref={box} className="thv-map-box" style={{ height: 260, borderRadius: 22, overflow: 'hidden', background: '#DCEAFB' }} aria-label="מפה: האזור של ההרפתקה (התחנות מוסתרות)" role="img" />;
+  if (failed)
+    return (
+      <div style={{ height: 200, borderRadius: 22, background: 'linear-gradient(160deg, #DCEAFB, #FFE7D6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64 }} aria-hidden="true">
+        ❓
+      </div>
+    );
+  return <div ref={box} style={{ width: '100%', height: 280, borderRadius: 22, overflow: 'hidden', background: '#DCEAFB', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" />;
 }
 
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
