@@ -1,7 +1,7 @@
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS } from '../../../lib/adventure';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureDate } from '../../../lib/traffic';
-import { findWayStops, routeThrough } from '../../../lib/waystops';
+import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
 import { hasCoords } from '../../../lib/travel';
 
 // קו המסלול בכבישים (מנקודת היציאה ודרך כל התחנות) – לציור על המפה. עד ~400 נקודות
@@ -51,7 +51,19 @@ export async function GET(request) {
     if (origin && stops.length && q.get('noWay') !== '1') {
       try {
         const removed = (q.get('removed') || '').split(',').filter(Boolean);
-        wayStops = await findWayStops(places, { origin, stops, skip: [...stops.map((s) => s.id), ...exclude, ...removed] });
+        const skip = [...stops.map((s) => s.id), ...exclude, ...removed];
+        wayStops = await findWayStops(places, { origin, stops, skip });
+        // נסיעה של יותר משעה וחצי – ממליצים על עצירה באמצע הדרך
+        const plan = adv.plan || {};
+        const legs = [
+          { leg: plan.toStart, from: origin, to: stops[0], insertAt: 0, kind: 'to' },
+          ...(plan.between || []).map((l, i) => ({ leg: l, from: stops[i], to: stops[i + 1], insertAt: i + 1, kind: 'between' })),
+          { leg: plan.back, from: stops[stops.length - 1], to: origin, insertAt: stops.length, kind: 'back' },
+        ].filter((x) => x.leg?.minutes > LONG_DRIVE_MIN);
+        for (const l of legs.slice(0, 2)) {
+          const b = await findBreakStop(places, { from: l.from, to: l.to, skip: [...skip, ...wayStops.map((w) => w.id)] });
+          if (b) wayStops.push({ ...b, insertAt: l.insertAt, breakLeg: l.kind, legMinutes: l.leg.minutes });
+        }
       } catch {}
     }
     const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
