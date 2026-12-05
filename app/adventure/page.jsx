@@ -381,7 +381,8 @@ function AdventurePreview() {
   }
 
   // קודם "הצצה": מפה עם עיגול וסימן שאלה ופרטים כלליים. רק אחרי "לקבל את ההרפתקה" – ההרפתקה המלאה (ונשמר שקיבלו אותה)
-  if (!adventure.purchased) {
+  // (הרפתקה מומלצת שהמנהל בנה – נפתחת ישר, בלי הצצה)
+  if (!adventure.purchased && !adventure.curatedId && !params.get('curated')) {
     return (
       <>
         <AdventureTeaser
