@@ -49,7 +49,7 @@ export default function FavoritesPage() {
           </button>
         </div>
       )}
-      <TabBar active="favorites" />
+      <TabBar active="profile" />
     </main>
   );
 }
