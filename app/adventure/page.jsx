@@ -195,7 +195,7 @@ function AdventurePreview() {
       // תחנות שהיו "בדרך" נשארות מסומנות כך
       const wayIds = new Set([...(adventure.wayStops || []).map((w) => w.id), ...adventure.stops.filter((x) => x.onTheWay).map((x) => x.id)]);
       const stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || wayIds.has(x.id) }));
-      setAdventure({ ...data, purchased: true, stops, wayStops: adventure.wayStops || [], fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+      setAdventure({ ...data, purchased: true, swapped: adventure.swapped, stops, wayStops: adventure.wayStops || [], fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
       setRemoved(removedNext);
       setSelected(null);
       setFav(false);
@@ -219,7 +219,7 @@ function AdventurePreview() {
       if (!res.ok || data.error) notify(data.error || 'לא מצאנו עוד תחנה');
       else {
         const added = data.stops.find((x) => !adventure.stops.some((y) => y.id === x.id));
-        setAdventure({ ...data, purchased: true, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: false, addedOne: true, styleFallback: adventure.styleFallback }); // מוסיפים תחנה רק פעם אחת
+        setAdventure({ ...data, purchased: true, swapped: adventure.swapped, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: false, addedOne: true, styleFallback: adventure.styleFallback }); // מוסיפים תחנה רק פעם אחת
         setFav(false);
         notify(added ? `נוספה תחנה: ${added.name}` : 'נוספה תחנה');
       }
@@ -299,19 +299,21 @@ function AdventurePreview() {
       region: adventure.region || '',
     });
     triedRef.current = [...new Set([...triedRef.current, adventure.stops[i].id])];
-    q.set('tried', triedRef.current.join(','));
+    // לא מחליפים לאחד המקומות שכבר מוצעים כ"עצירה בדרך"
+    q.set('tried', [...triedRef.current, ...(adventure.wayStops || []).map((w) => w.id)].join(','));
     if (onlyRegion) q.set('onlyRegion', '1');
     q.set('noWay', '1');
     commonParams(q);
     try {
       const res = await fetch(`/api/find-adventure?${q.toString()}`);
       const data = await res.json();
-      if (!res.ok || data.error) notify(data.error || 'לא מצאנו תחנה אחרת');
+      if (!res.ok || data.error) notify('אין אפשרות להחליף את התחנה הזו – לא מצאנו תחנה אחרת מתאימה');
       else {
         data.stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || adventure.stops.some((y) => y.id === x.id && y.onTheWay) }));
         const old = adventure.stops[i].name;
         const added = data.stops.find((s) => !adventure.stops.some((x) => x.id === s.id));
-        setAdventure({ ...data, purchased: true, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+        // אפשר להחליף רק פעם אחת בהרפתקה
+        setAdventure({ ...data, purchased: true, swapped: true, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
         setSelected(null);
         setFav(false);
         notify(added ? `${old} הוחלף ב${added.name}` : 'התחנה הוחלפה');
@@ -528,7 +530,7 @@ function AdventurePreview() {
                 {s.onTheWay ? <span style={st.onWay}>תחנה בדרך</span> : null}
               </small>
             </span>
-            {!locked && !s.onTheWay && (
+            {!locked && !s.onTheWay && !adventure.swapped && (
               <button
                 type="button"
                 style={st.swap}
