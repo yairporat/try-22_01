@@ -735,12 +735,15 @@ function Summary({ trip, userPos, onDone, onHome }) {
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 40 }}>
       <section style={st.doneHead}>
         <div style={{ fontSize: 52 }} aria-hidden="true">{complete ? '🏆' : '🏁'}</div>
-        <h1 style={{ ...st.h1, textAlign: 'center' }}>{complete ? 'ההרפתקה הושלמה!' : 'סיימת את ההרפתקה'}</h1>
+        <h1 style={{ ...st.h1, textAlign: 'center' }}>{complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה נעצרה'}</h1>
         <p style={st.progressText}>{trip.adventure.title} · {done} מתוך {stops.length} תחנות</p>
         {complete ? (
           <div style={st.reward} role="status"><img src="/coin.png" alt="" style={st.coin} /><b><bdi dir="ltr">+{ADVENTURE_REWARD}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
         ) : (
-          <p style={st.small}>המטבעות ניתנים רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' (דילגת על חלק מהן)' : ''}.</p>
+          <p style={st.small}>
+            הרפתקה נחשבת שהושלמה (ומקבלים מטבעות) רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.
+            {done ? ` ${done === 1 ? 'המקום שהיית בו נשמר' : `${done} המקומות שהיית בהם נשמרו`} במפה שלך.` : ''}
+          </p>
         )}
         {trip.achievements?.length ? (
           <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 6 }} aria-label="הישגים חדשים">
