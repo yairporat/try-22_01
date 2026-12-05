@@ -7,6 +7,7 @@ import TypeIcon from '../../components/TypeIcon';
 import GalleryModal from '../../components/GalleryModal';
 import { isFavorite, toggleFavorite } from '../../lib/favorites';
 import Timeline from '../../components/Timeline';
+import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
@@ -194,7 +195,7 @@ function AdventurePreview() {
       // תחנות שהיו "בדרך" נשארות מסומנות כך
       const wayIds = new Set([...(adventure.wayStops || []).map((w) => w.id), ...adventure.stops.filter((x) => x.onTheWay).map((x) => x.id)]);
       const stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || wayIds.has(x.id) }));
-      setAdventure({ ...data, stops, wayStops: adventure.wayStops || [], fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+      setAdventure({ ...data, purchased: true, stops, wayStops: adventure.wayStops || [], fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
       setRemoved(removedNext);
       setSelected(null);
       setFav(false);
@@ -218,7 +219,7 @@ function AdventurePreview() {
       if (!res.ok || data.error) notify(data.error || 'לא מצאנו עוד תחנה');
       else {
         const added = data.stops.find((x) => !adventure.stops.some((y) => y.id === x.id));
-        setAdventure({ ...data, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: false, addedOne: true, styleFallback: adventure.styleFallback }); // מוסיפים תחנה רק פעם אחת
+        setAdventure({ ...data, purchased: true, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: false, addedOne: true, styleFallback: adventure.styleFallback }); // מוסיפים תחנה רק פעם אחת
         setFav(false);
         notify(added ? `נוספה תחנה: ${added.name}` : 'נוספה תחנה');
       }
@@ -309,7 +310,7 @@ function AdventurePreview() {
         data.stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || adventure.stops.some((y) => y.id === x.id && y.onTheWay) }));
         const old = adventure.stops[i].name;
         const added = data.stops.find((s) => !adventure.stops.some((x) => x.id === s.id));
-        setAdventure({ ...data, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+        setAdventure({ ...data, purchased: true, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
         setSelected(null);
         setFav(false);
         notify(added ? `${old} הוחלף ב${added.name}` : 'התחנה הוחלפה');
@@ -376,6 +377,24 @@ function AdventurePreview() {
         <button type="button" style={st.start} onClick={chooseOther}>בחירה אחרת</button>
         {fitModal}
       </main>
+    );
+  }
+
+  // קודם "הצצה": מפה עם עיגול וסימן שאלה ופרטים כלליים. רק אחרי "לקבל את ההרפתקה" – ההרפתקה המלאה (ונשמר שקיבלו אותה)
+  if (!adventure.purchased) {
+    return (
+      <>
+        <AdventureTeaser
+          adventure={adventure}
+          onUnlock={() => {
+            setAdventure({ ...adventure, purchased: true });
+            window.scrollTo(0, 0);
+          }}
+          onBack={goBack}
+          onOther={chooseOther}
+        />
+        {fitModal}
+      </>
     );
   }
 
