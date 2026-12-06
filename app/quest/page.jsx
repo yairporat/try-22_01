@@ -9,6 +9,10 @@ import TabBar from '../../components/TabBar';
 import { useSite } from '../../components/Site';
 import { airKm, hasCoords, wazeLink } from '../../lib/travel';
 import { recordVisit } from '../../lib/visited';
+import { loadProfile } from '../../lib/profile';
+import PhoenixRating from '../../components/PhoenixRating';
+
+const postJson = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 
 const KEY = 'thv-quest';
 const NODE = 92; // גודל עיגול
@@ -87,6 +91,19 @@ export default function QuestPage() {
         <header style={{ display: 'grid', gap: 4, padding: '0 4px' }}>
           <h1 style={st.title}>{t('quest.title')}</h1>
           <p style={st.sub}>{t('quest.sub')}</p>
+          {admin && n ? (
+            <button
+              type="button"
+              style={st.adminBtn}
+              onClick={() => {
+                if (!window.confirm('לאפס את המסע? ההתקדמות תימחק (מסעות שסיימת נשארים שמורים).')) return;
+                save({ ...quest, done: {}, runId: null });
+              }}
+            >
+              🛡️ איפוס המסע (מנהל)
+            </button>
+          ) : null}
+          {quest.completed?.length ? <p style={{ ...st.sub, fontWeight: 700, color: '#0E7A5C' }}>🏆 סיימת את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
           {n ? (
             <div style={st.progress} aria-label={`התקדמות: ${Object.keys(quest.done).filter((id) => ids.includes(id)).length} מתוך ${n}`}>
               <div style={{ ...st.progressFill, width: `${(places.filter((p) => quest.done[p.id]).length / n) * 100}%` }} />
@@ -157,15 +174,30 @@ export default function QuestPage() {
           admin={admin}
           doneInfo={quest.done[places[open].id]}
           onClose={() => setOpen(null)}
-          onVerified={(info) => {
+          onVerified={async (info) => {
             const p = places[open];
-            const q = { ...quest, done: { ...quest.done, [p.id]: info } };
+            const { rating, review, share, ...rest } = info;
+            let q = { ...quest, done: { ...quest.done, [p.id]: { ...rest, rating: rating || null } } };
+            // סיימו את כל התחנות – נשמר בחשבון ("סיימתי את המסע")
+            if (places.every((x) => q.done[x.id])) q = { ...q, completed: [...(q.completed || []), { at: Date.now(), title: t('quest.title'), places: places.length }] };
             save(q);
             try {
               recordVisit(p, t('quest.title'));
             } catch {}
             setOpen(null);
-            if (places.every((x) => q.done[x.id])) setTimeout(() => setFinished(true), 1200);
+            if (q.completed?.length !== quest.completed?.length) setTimeout(() => setFinished(true), 1200);
+            // הדירוג והתמונה נשמרים כמו בהרפתקה (מופיעים בעמוד המקום ובדירוגים אצל המנהל)
+            try {
+              let runId = q.runId;
+              if (!runId) {
+                const me = loadProfile() || {};
+                runId = (await postJson('/api/runs', { adventure_title: t('quest.title'), adventure_ref: 'quest', stop_ids: places.map((x) => x.id), user_name: me.name, user_email: me.email })).id;
+                if (runId) save({ ...q, runId });
+              }
+              if (runId) {
+                await postJson(`/api/runs/${runId}/stop`, { place_id: p.id, rating: rating || null, review: review || '', photos: rest.photo ? [rest.photo] : [], is_public: share !== false, verified_by: rest.by === 'admin' ? 'admin' : 'gps', verified_at: new Date(rest.at).toISOString() });
+              }
+            } catch {}
           }}
         />
       )}
@@ -269,7 +301,10 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
             {place.description ? <p style={{ margin: 0, lineHeight: 1.6 }}>{place.description}</p> : null}
             {state === 'done' ? (
               <>
-                <p style={{ margin: 0, color: '#1C8B5A', fontWeight: 700 }}>✓ הגעת לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}</p>
+                <p style={{ margin: 0, color: '#1C8B5A', fontWeight: 700 }}>
+                  ✓ הגעת לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}
+                  {doneInfo?.rating ? ` · דירגת ${doneInfo.rating}/5` : ''}
+                </p>
                 {doneInfo?.photo ? <img src={doneInfo.photo} alt={`תמונה מ${place.name}`} style={{ width: '100%', borderRadius: 16 }} /> : null}
               </>
             ) : (
@@ -307,9 +342,16 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                       <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={busy} onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
                     </label>
                     <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>🎉 הגעת ל{place.name}!</p>
-                    <button type="button" style={st.primary} disabled={busy} onClick={() => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps' })}>
-                      להתקדם לתחנה הבאה 🦅
-                    </button>
+                    {/* דירוג המקום, ואז מתקדמים */}
+                    <PhoenixRating
+                      share
+                      title="איך היה במקום?"
+                      submitLabel="שמירה והתקדמות 🦅"
+                      skipLabel="דלג והתקדם"
+                      busy={busy}
+                      onSubmit={(r) => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps', ...r })}
+                      onSkip={() => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps' })}
+                    />
                   </>
                 )}
                 {msg ? <p style={{ margin: 0, textAlign: 'center', color: here ? '#1C8B5A' : '#5B6677' }} role="status">{msg}</p> : null}

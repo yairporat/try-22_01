@@ -528,6 +528,12 @@ function Profile({ profile, onChange }) {
   const [confirmOut, setConfirmOut] = useState(false);
 
   const [achievements, setAchievements] = useState([]);
+  const [quests, setQuests] = useState([]); // מסעות שסיימתי
+  useEffect(() => {
+    try {
+      setQuests(JSON.parse(localStorage.getItem('thv-quest'))?.completed || []);
+    } catch {}
+  }, []);
   const [favorites, setFavorites] = useState([]);
 
   useEffect(() => {
@@ -624,6 +630,22 @@ function Profile({ profile, onChange }) {
         <Stat n={`${regions}/7`} label="אזורים" />
       </div>
 
+      {quests.length ? (
+        <>
+          <h2 style={st.section}>מסעות שסיימתי 🏆</h2>
+          <ul style={st.list} aria-label="מסעות שסיימתי">
+            {quests.map((q) => (
+              <li key={q.at} style={st.item}>
+                <span style={{ fontSize: 26 }} aria-hidden="true">🎁</span>
+                <span style={{ display: 'grid', gap: 2 }}>
+                  <b style={st.itemTitle}>{q.title}</b>
+                  <span style={st.itemDate}>{new Date(q.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })} · {q.places} מקומות</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <h2 style={st.section}>הישגים</h2>
       <ul style={st.list} aria-label="הישגים">
         {achievements.map((a) => (

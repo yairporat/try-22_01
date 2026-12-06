@@ -910,7 +910,7 @@ function UsersTab({ notify }) {
                 <div style={{ display: 'grid', gap: 6, marginTop: 10, fontSize: 14 }}>
                   <div>📍 עיר: {u.city || '—'} · גיל: {u.birthYear ? new Date().getFullYear() - u.birthYear : '—'}</div>
                   <div>❤️ אוהב/ת: {u.likes?.length ? u.likes.join(', ') : '—'}</div>
-                  <div>🧭 הרפתקאות: {u.adventures} · מקומות: {u.places} · מטבעות: {u.coins ?? '—'}{u.pendingCoins ? ` (+${u.pendingCoins} מחכים לו)` : ''}</div>
+                  <div>🧭 הרפתקאות: {u.adventures} · מקומות: {u.places} · מסעות שסיים: {u.quests || 0} · מטבעות: {u.coins ?? '—'}{u.pendingCoins ? ` (+${u.pendingCoins} מחכים לו)` : ''}</div>
                   <div>🗓️ נרשם/ה: {date(u.createdAt)} · כניסה אחרונה: {date(u.lastLogin)} · פעילות אחרונה: {date(u.updatedAt)}</div>
                   <div>🗺️ המפה: {u.mapHidden ? 'מוסתרת' : 'גלויה'}{u.username && !u.mapHidden ? <> · <a href={`/u/${u.username}`} target="_blank" rel="noreferrer" style={st.link}>לצפייה</a></> : null}</div>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', background: '#F6F9FC', borderRadius: 12, padding: 8 }}>
