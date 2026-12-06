@@ -24,7 +24,7 @@ const loadQuest = () => {
 };
 
 export default function QuestPage() {
-  const { t } = useSite();
+  const { t, admin } = useSite();
   const [places, setPlaces] = useState(null);
   const [quest, setQuest] = useState({ done: {} });
   const [open, setOpen] = useState(null); // התחנה שנפתחה
@@ -99,7 +99,8 @@ export default function QuestPage() {
         ) : (
           <div ref={box} style={{ ...st.board, height: H }}>
             <svg width={width} height={H} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
-              <path d={d} fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="12 12" strokeLinecap="round" opacity="0.85" />
+              <path d={d} fill="none" stroke="rgba(20,33,61,.35)" strokeWidth="9" strokeDasharray="12 12" strokeLinecap="round" />
+              <path d={d} fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="12 12" strokeLinecap="round" />
             </svg>
             {places.map((p, i) => {
               const { x, y } = pos(i);
@@ -111,10 +112,11 @@ export default function QuestPage() {
                   type="button"
                   onClick={() => setOpen(i)}
                   style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? st.nodeDone : isCur ? st.nodeCur : st.nodeLocked) }}
-                  aria-label={`${i + 1}. ${done || isCur ? p.name : 'נעול'}${done ? ' – הושלם' : isCur ? ' – התחנה הבאה' : ''}`}
+                  aria-label={`${i + 1}. ${done ? p.name : isCur ? 'התחנה הבאה' : 'נעול'}${done ? ' – הושלם' : ''}`}
                 >
-                  <span style={{ fontSize: 26 }} aria-hidden="true">{done ? '✓' : isCur ? '📍' : '🔒'}</span>
-                  <small style={st.nodeLabel}>{done || isCur ? p.name : `תחנה ${i + 1}`}</small>
+                  <span style={{ fontSize: 26 }} aria-hidden="true">{done ? '✓' : isCur ? '❓' : '🔒'}</span>
+                  {/* השם נחשף רק אחרי שמגיעים למקום */}
+                  <small style={st.nodeLabel}>{done ? p.name : `תחנה ${i + 1}`}</small>
                 </button>
               );
             })}
@@ -148,7 +150,8 @@ export default function QuestPage() {
           place={places[open]}
           index={open}
           state={quest.done[places[open].id] ? 'done' : open === current ? 'current' : 'locked'}
-          prevName={open > 0 ? places[open - 1].name : ''}
+          prevName={open > 0 ? (quest.done[places[open - 1].id] ? places[open - 1].name : `תחנה ${open}`) : ''}
+          admin={admin}
           doneInfo={quest.done[places[open].id]}
           onClose={() => setOpen(null)}
           onVerified={(info) => {
@@ -183,7 +186,7 @@ export default function QuestPage() {
 }
 
 // חלון של תחנה: פרטים, ניווט, אימות לפי מיקום ותמונה
-function StopSheet({ place, index, state, prevName, doneInfo, onClose, onVerified }) {
+function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onClose, onVerified }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [photo, setPhoto] = useState(doneInfo?.photo || '');
@@ -241,11 +244,11 @@ function StopSheet({ place, index, state, prevName, doneInfo, onClose, onVerifie
         ) : (
           <>
             {place.image ? <div style={{ ...st.sheetImg, backgroundImage: `url(${place.image})` }} /> : null}
-            <h2 style={st.sheetTitle}>
-              {index + 1}. {place.name}
-            </h2>
+            {/* השם נחשף רק אחרי שמגיעים. עד אז – המידע על המקום והניווט */}
+            <h2 style={st.sheetTitle}>{state === 'done' ? `${index + 1}. ${place.name}` : `תחנה ${index + 1} – לאן הולכים?`}</h2>
             <p style={{ ...st.sub, margin: 0 }}>
               {place.type} · {place.region}
+              {state !== 'done' && place.visitMinutes ? ` · כ-${place.visitMinutes} דק' במקום` : ''}
             </p>
             {place.description ? <p style={{ margin: 0, lineHeight: 1.6 }}>{place.description}</p> : null}
             {state === 'done' ? (
@@ -261,9 +264,25 @@ function StopSheet({ place, index, state, prevName, doneInfo, onClose, onVerifie
                   </a>
                 ) : null}
                 {!here ? (
-                  <button type="button" style={st.primary} disabled={busy} onClick={verify}>
-                    {busy ? 'בודקים...' : '📍 הגעתי – אימות מיקום'}
-                  </button>
+                  <>
+                    <button type="button" style={st.primary} disabled={busy} onClick={verify}>
+                      {busy ? 'בודקים...' : '📍 הגעתי – אימות מיקום'}
+                    </button>
+                    {/* מנהל: אימות בלי לבדוק מיקום (לבדיקות) */}
+                    {admin ? (
+                      <button
+                        type="button"
+                        style={st.adminBtn}
+                        disabled={busy}
+                        onClick={() => {
+                          setHere(true);
+                          setMsg('✓ אומת על ידי מנהל');
+                        }}
+                      >
+                        🛡️ אימות מנהל (בלי מיקום)
+                      </button>
+                    ) : null}
+                  </>
                 ) : (
                   <>
                     {photo ? <img src={photo} alt="התמונה שלך" style={{ width: '100%', borderRadius: 16 }} /> : null}
@@ -271,7 +290,8 @@ function StopSheet({ place, index, state, prevName, doneInfo, onClose, onVerifie
                       📷 {photo ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)'}
                       <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={busy} onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
                     </label>
-                    <button type="button" style={st.primary} disabled={busy} onClick={() => onVerified({ at: Date.now(), photo })}>
+                    <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>🎉 הגעת ל{place.name}!</p>
+                    <button type="button" style={st.primary} disabled={busy} onClick={() => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps' })}>
                       להתקדם לתחנה הבאה 🦅
                     </button>
                   </>
@@ -297,9 +317,9 @@ const st = {
   sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
   progress: { height: 10, borderRadius: 999, background: '#DDE7F2', overflow: 'hidden', marginTop: 6 },
   progressFill: { height: '100%', background: '#F26B1D', borderRadius: 999, transition: 'width .6s' },
-  board: { position: 'relative', borderRadius: 32, background: 'linear-gradient(180deg, #1FA57F, #13906D)', overflow: 'hidden', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.08)' },
-  node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '46% 54% 52% 48% / 52% 46% 54% 48%', border: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', fontFamily: 'inherit', color: '#fff', boxShadow: '0 8px 0 rgba(0,0,0,.15), 0 12px 24px rgba(0,0,0,.18)', padding: 6 },
-  nodeLocked: { background: '#2BC79A' },
+  board: { position: 'relative', borderRadius: 32, background: '#2E8BD8 url(/art/quest-bg.jpg) center bottom / cover no-repeat', overflow: 'hidden', boxShadow: '0 10px 30px rgba(20,33,61,.18)' },
+  node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '46% 54% 52% 48% / 52% 46% 54% 48%', border: '4px solid #fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', boxShadow: '0 8px 0 rgba(0,0,0,.15), 0 12px 24px rgba(0,0,0,.18)', padding: 6 },
+  nodeLocked: { background: '#5E8F6E', opacity: 0.92 },
   nodeCur: { background: '#FFB21E', transform: 'scale(1.08)' },
   nodeDone: { background: '#0E7A5C' },
   nodeLabel: { fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', maxWidth: NODE - 10, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
@@ -313,6 +333,7 @@ const st = {
   navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
   photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#1E6FD9', fontWeight: 700, cursor: 'pointer' },
   primary: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #C2560F', cursor: 'pointer', fontFamily: 'inherit' },
+  adminBtn: { border: '2px dashed #8A63D2', borderRadius: 999, background: '#F4EEFF', color: '#5B3FA8', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
   modal: { background: '#fff', borderRadius: 28, padding: '26px 22px', margin: 'auto 20px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10 },
 };
