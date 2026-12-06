@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { canVibrate, haptic } from '../lib/haptics';
 
 // לחיצה ארוכה לסיום: מחזיקים 1.5 שניות, הכפתור מתמלא ואז מאשר
 export default function HoldButton({ onConfirm, label = 'החזק כדי לסיים את ההרפתקה', holdingLabel = 'ממשיכים להחזיק...', ms = 1500, style, disabled = false }) {
@@ -8,15 +9,14 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
   const raf = useRef(null);
   const t0 = useRef(0);
   const done = useRef(false);
+  const buzzed = useRef(false);
   function tick(now) {
     const v = Math.min(1, (now - t0.current) / ms);
     setP(v);
     if (v >= 1) {
       if (!done.current) {
         done.current = true;
-        try {
-          navigator.vibrate && navigator.vibrate(40);
-        } catch {}
+        if (canVibrate()) haptic(60); // אנדרואיד – רטט ברגע שהלחיצה הארוכה הושלמה
         onConfirm();
       }
       return;
@@ -26,12 +26,18 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
   function start(e) {
     e.preventDefault();
     if (done.current || disabled) return;
+    if (!canVibrate()) haptic(); // אייפון – רטט כשמתחילים להחזיק
     t0.current = performance.now();
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(tick);
   }
-  function stop() {
+  function stop(e) {
     cancelAnimationFrame(raf.current);
+    // אייפון – רטט כשעוזבים אחרי שהלחיצה הארוכה הושלמה (חייב להיות בתוך הלחיצה עצמה)
+    if (done.current && !canVibrate() && e?.type === 'pointerup' && !buzzed.current) {
+      buzzed.current = true;
+      haptic();
+    }
     if (!done.current) setP(0);
   }
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
