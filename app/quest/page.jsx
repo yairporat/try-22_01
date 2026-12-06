@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TabBar from '../../components/TabBar';
 import { useSite } from '../../components/Site';
-import { airKm, hasCoords, wazeLink } from '../../lib/travel';
+import { airKm, estimateDrive, formatMinutes, hasCoords, osrmDrive } from '../../lib/travel';
 import { recordVisit } from '../../lib/visited';
 import { loadProfile } from '../../lib/profile';
 import PhoenixRating from '../../components/PhoenixRating';
@@ -97,8 +97,9 @@ export default function QuestPage() {
               type="button"
               style={st.adminBtn}
               onClick={() => {
-                if (!window.confirm('לאפס את המסע? ההתקדמות תימחק (מסעות שסיימת נשארים שמורים).')) return;
-                save({ ...quest, done: {}, runId: null });
+                if (!window.confirm('לאפס את המסע? הכל יימחק – ההתקדמות וגם "סיימת את המסע".')) return;
+                save({ ...quest, done: {}, runId: null, completed: [] });
+                setFinished(false);
               }}
             >
               🛡️ איפוס המסע (מנהל)
@@ -242,6 +243,27 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
   const [photo, setPhoto] = useState(doneInfo?.photo || '');
   const [here, setHere] = useState(false); // המיקום אומת
   const target = hasCoords({ lat: place.spotLat, lng: place.spotLng }) ? { lat: place.spotLat, lng: place.spotLng } : place;
+  const [drive, setDrive] = useState(null); // זמן נסיעה מהמקום שלך
+
+  useEffect(() => {
+    if (state === 'done' || !hasCoords(place) || !navigator.geolocation) return;
+    let off = false;
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        let d = estimateDrive(me, place);
+        try {
+          d = await osrmDrive(me, place);
+        } catch {}
+        if (!off) setDrive(d);
+      },
+      () => {},
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+    );
+    return () => {
+      off = true;
+    };
+  }, [place, state]);
 
   function verify() {
     if (!hasCoords(target)) return setMsg('למקום הזה עוד אין מיקום מדויק.');
@@ -298,7 +320,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
             <h2 style={st.sheetTitle}>{`${index + 1}. ${place.name}`}</h2>
             <p style={{ ...st.sub, margin: 0 }}>
               {place.type} · {place.region}
-              {state !== 'done' && place.visitMinutes ? ` · כ-${place.visitMinutes} דק' במקום` : ''}
+              {state !== 'done' && drive ? ` · 🚗 ${drive.minutes <= 3 ? 'אתם כמעט שם' : `כ-${formatMinutes(drive.minutes)} נסיעה`}` : ''}
             </p>
             {/* כל הפרטים – כמו בתחנה בהרפתקה רגילה */}
             <PlaceInfo place={place} showSpot />
