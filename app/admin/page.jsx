@@ -491,7 +491,7 @@ function PlaceForm({ place, onCancel, onSaved }) {
         )}
       </div>
       <label style={st.check}><input type="checkbox" checked={!!p.recommended} onChange={set('recommended')} /> מומלץ</label>
-      <label style={st.check}><input type="checkbox" checked={!!p.hidden} onChange={set('hidden')} /> להסתיר מהמשתמשים (נשמר, אבל לא מופיע בהרפתקאות)</label>
+      <label style={st.check}><input type="checkbox" checked={!!p.hidden} onChange={set('hidden')} /> להסתיר מהמשתמשים (לא מופיע בהרפתקאות – אבל אפשר להוסיף אותו למסע, כמקום סודי)</label>
       {error && <p style={st.err}>{error}</p>}
       <div style={st.formActions}>
         <button type="button" style={st.primary} disabled={busy} onClick={save}>{busy ? 'שומרים...' : 'שמירה'}</button>
@@ -792,6 +792,7 @@ function QuestTab({ notify }) {
   }
   return (
     <section style={st.section}>
+      <p style={st.muted}>אפשר להוסיף גם מקומות סודיים: מקום שמסומן "להסתיר מהמשתמשים" (בלשונית המקומות) לא מופיע בהרפתקאות הרגילות, אבל כן במסע.</p>
       <p style={st.muted}>בחרו את המקומות של המסע לפי הסדר (מומלץ להתחיל ב-4). המשתמש צריך להגיע לכל מקום כדי לפתוח את הבא, ובסוף מחכה לו תיבת אוצר. את הכותרת והטקסטים משנים בלשונית "טקסטים ותמונות" → "מסע".</p>
       <ol style={{ ...st.list, listStyle: 'none' }}>
         {ids.map((id, i) => (
@@ -800,6 +801,7 @@ function QuestTab({ notify }) {
             <span style={{ flex: 1 }}>
               {byId[id]?.name || id} <small style={st.muted}>{byId[id]?.region}</small>
               {byId[id] && typeof byId[id].lat !== 'number' ? <span style={st.badgeWarn}>אין מיקום</span> : null}
+              {byId[id]?.hidden ? <span style={st.badgeGray}>מוסתר – רק במסע</span> : null}
             </span>
             <button type="button" style={st.link} disabled={i === 0} onClick={() => move(i, -1)} aria-label="למעלה">▲</button>
             <button type="button" style={st.link} disabled={i === ids.length - 1} onClick={() => move(i, 1)} aria-label="למטה">▼</button>
@@ -819,7 +821,7 @@ function QuestTab({ notify }) {
               {places
                 .filter((p) => p.region === r && !ids.includes(p.id))
                 .map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
+                  <option key={p.id} value={p.id}>{p.name}{p.hidden ? ' (מוסתר – רק במסע)' : ''}</option>
                 ))}
             </optgroup>
           ))}
