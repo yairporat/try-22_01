@@ -584,11 +584,6 @@ function AdventurePreview() {
                   {w.image ? null : <TypeIcon type={w.type} size={20} />}
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
-                  {w.breakStop ? (
-                    <small style={{ color: '#C2560F', fontWeight: 700, fontSize: 12 }}>
-                      🚗 נסיעה של {formatMinutes(w.legMinutes)} {w.breakLeg === 'back' ? 'הביתה' : w.breakLeg === 'to' ? 'לתחנה הראשונה' : 'בין התחנות'} – מומלץ לעצור באמצע
-                    </small>
-                  ) : null}
                   <b style={{ fontSize: 15 }}>{w.name}</b>
                   <small style={{ color: MUTED, fontSize: 12 }}>
                     {w.type} · {w.region} · {w.breakLeg === 'back' || w.insertAt >= adventure.stops.length ? 'בדרך הביתה' : w.insertAt ? `לפני תחנה ${w.insertAt + 1}` : 'בדרך לתחנה הראשונה'} · בערך {formatMinutes(w.extraMinutes)} נוספות{w.roads ? ` · ${w.roads}` : ''}
