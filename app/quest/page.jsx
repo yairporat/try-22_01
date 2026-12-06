@@ -294,8 +294,8 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
         ) : (
           <>
             {place.image ? <div style={{ ...st.sheetImg, backgroundImage: `url(${place.image})` }} /> : null}
-            {/* השם נחשף רק אחרי שמגיעים. עד אז – המידע על המקום והניווט */}
-            <h2 style={st.sheetTitle}>{state === 'done' ? `${index + 1}. ${place.name}` : `תחנה ${index + 1} – לאן הולכים?`}</h2>
+            {/* בכרטיס התחנה – השם המלא. על המפה – רק "תחנה N" עד שמסיימים */}
+            <h2 style={st.sheetTitle}>{`${index + 1}. ${place.name}`}</h2>
             <p style={{ ...st.sub, margin: 0 }}>
               {place.type} · {place.region}
               {state !== 'done' && place.visitMinutes ? ` · כ-${place.visitMinutes} דק' במקום` : ''}
