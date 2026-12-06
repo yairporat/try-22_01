@@ -847,7 +847,6 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
             <div key={w.id} style={st.homeStop}>
               <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
               <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
-                {w.breakStop ? <small style={{ color: '#C2560F', fontWeight: 700 }}>🚗 נסיעה של {formatMinutes(w.legMinutes)} – מומלץ לעצור באמצע</small> : null}
                 <b>{w.name}</b>
                 <small style={{ color: MUTED }}>
                   {w.type} · מאריך את הדרך הביתה בכ-{formatMinutes(w.extraMinutes)}
