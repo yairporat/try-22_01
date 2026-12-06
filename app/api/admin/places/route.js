@@ -5,6 +5,7 @@ import * as content from '../../../../lib/content';
 import { subregionNames } from '../../../../lib/subregions';
 import { validatePlaces } from '../../../../lib/adventure';
 import { parseLatLng, resolveShortLink, isUrl } from '../../../../lib/sheet';
+import { cleanScores } from '../../../../lib/scores';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
   const denied = requireAdmin(request);
   if (denied) return denied;
-  return Response.json({ places: await loadPlaces({ includeHidden: true }), imported: !!(await loadAdminPlaces()) });
+  return Response.json({ places: await loadPlaces({ includeHidden: true, withScores: true }), imported: !!(await loadAdminPlaces()) });
 }
 
 const str = (v, max = 4000) => String(v ?? '').trim().slice(0, max);
@@ -55,6 +56,7 @@ export async function POST(request) {
     subregion: subregionNames.includes(b.subregion) ? b.subregion : '',
     needsMore: !!b.needsMore,
     roads: str(b.roads, 200),
+    scores: cleanScores(b.scores),
   };
   const radius = Math.round(Number(b.radius));
   if (radius > 0) place.radius = radius;
