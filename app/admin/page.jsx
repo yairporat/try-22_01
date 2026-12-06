@@ -398,7 +398,7 @@ function ScoresField({ value, onChange }) {
   const avg = scoreAverage(value);
   return (
     <fieldset style={st.scores}>
-      <legend style={{ fontWeight: 800, padding: '0 6px' }}>דירוג המקום (רק אתה רואה){avg ? ` · ממוצע ${avg.toFixed(1)}` : ''}</legend>
+      <legend style={{ fontWeight: 800, padding: '0 6px' }}>דירוג המקום (רק אתה רואה · 5 = הכי טוב){avg ? ` · ממוצע ${avg.toFixed(1)}` : ''}</legend>
       {SCORE_CRITERIA.map(({ key, label }) => (
         <div key={key} style={st.scoreRow}>
           <span style={{ flex: 1, fontSize: 14 }}>{label}</span>
