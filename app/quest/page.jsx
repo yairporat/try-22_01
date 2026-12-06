@@ -98,6 +98,7 @@ export default function QuestPage() {
           <p style={st.sub}>המסע עוד לא מוכן. בקרוב! 🦅</p>
         ) : (
           <div ref={box} style={{ ...st.board, height: H }}>
+            <style>{CHEST_CSS}</style>
             <svg width={width} height={H} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
               <path d={d} fill="none" stroke="rgba(20,33,61,.35)" strokeWidth="9" strokeDasharray="12 12" strokeLinecap="round" />
               <path d={d} fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="12 12" strokeLinecap="round" />
@@ -127,10 +128,12 @@ export default function QuestPage() {
                 <button
                   type="button"
                   onClick={() => allDone && setFinished(true)}
-                  style={{ ...st.node, ...st.chest, left: x - 50, top: y - 50, ...(allDone ? st.chestOpen : null) }}
-                  aria-label={allDone ? 'תיבת האוצר – פתוחה' : 'תיבת האוצר – נעולה'}
+                  className={allDone ? 'thv-chest-ready' : ''}
+                  style={{ ...st.chestBtn, left: x - 60, top: y - 62 }}
+                  aria-label={allDone ? 'תיבת האוצר – לחצו לפתיחה' : 'תיבת האוצר – נעולה'}
                 >
-                  <span style={{ fontSize: 44 }} aria-hidden="true">{allDone ? '🎁' : '🧰'}</span>
+                  <img src="/art/chest.png" alt="" style={{ ...st.chestImg, ...(allDone ? null : st.chestLocked) }} />
+                  {allDone ? null : <span style={st.chestLock} aria-hidden="true">🔒</span>}
                 </button>
               );
             })()}
@@ -167,13 +170,26 @@ export default function QuestPage() {
         />
       )}
 
+      {/* סיום: התיבה גדלה, רועדת, המכסה נפתח עם אור – ואז ההודעה */}
       {finished && (
-        <div role="dialog" aria-modal="true" aria-label="סיימת את המסע" style={st.overlay} onClick={() => setFinished(false)}>
-          <div style={st.modal} onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontSize: 72 }} aria-hidden="true">🏆</div>
+        <div role="dialog" aria-modal="true" aria-label="סיימת את המסע" style={st.celebrate}>
+          <style>{CHEST_CSS}</style>
+          <div className="thv-burst" aria-hidden="true" />
+          <div className="thv-chest-anim" aria-hidden="true">
+            <div className="thv-chest-shake">
+              <img src="/art/chest.png" alt="" className="thv-chest-body" />
+              <img src="/art/chest.png" alt="" className="thv-chest-lid" />
+            </div>
+            {['✨', '🪙', '⭐', '🪙', '✨', '💎', '🪙', '⭐'].map((e, i) => (
+              <span key={i} className="thv-spark" style={{ '--a': `${i * 45 - 160}deg`, animationDelay: `${1.55 + (i % 4) * 0.06}s` }}>
+                {e}
+              </span>
+            ))}
+          </div>
+          <div className="thv-done-card" style={st.modal}>
             <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{t('quest.done')}</h2>
             <p style={st.sub}>הגעת לכל {n} המקומות במסע.</p>
-            <button type="button" style={st.primary} onClick={() => setFinished(false)} autoFocus>
+            <button type="button" style={st.primary} onClick={() => setFinished(false)}>
               יש!
             </button>
           </div>
@@ -309,8 +325,34 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
   );
 }
 
+// אנימציית פתיחת התיבה. המכסה = החלק העליון של אותה תמונה (עד ~46% מהגובה), הגוף = החלק התחתון
+const CHEST_CSS = `
+@keyframes thvGrow { 0% { transform: scale(.25); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes thvShake { 0%,100% { transform: rotate(0) } 20% { transform: rotate(-6deg) } 40% { transform: rotate(6deg) } 60% { transform: rotate(-4deg) } 80% { transform: rotate(4deg) } }
+@keyframes thvLid { 0% { transform: translateY(0) rotate(0) } 100% { transform: translateY(-12%) rotate(-12deg) } }
+@keyframes thvBurst { 0% { opacity: 0; transform: scale(.3) } 100% { opacity: 1; transform: scale(1) } }
+@keyframes thvSpark { 0% { opacity: 0; transform: translate(-50%, 0) scale(.4) } 30% { opacity: 1 } 100% { opacity: 0; transform: translate(-50%, 0) rotate(var(--a)) translateY(-170px) scale(1.2) } }
+@keyframes thvCard { 0% { opacity: 0; transform: translateY(30px) } 100% { opacity: 1; transform: translateY(0) } }
+@keyframes thvGlow { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,200,60,.6)) } 50% { filter: drop-shadow(0 0 18px rgba(255,200,60,1)) } }
+.thv-chest-anim { position: relative; width: min(70vw, 300px); aspect-ratio: 475 / 520; animation: thvGrow .9s cubic-bezier(.2,1.4,.4,1) both; }
+.thv-chest-shake { position: absolute; inset: 0; animation: thvShake .5s ease-in-out .9s 1 both; transform-origin: 50% 90%; }
+.thv-chest-body, .thv-chest-lid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.thv-chest-body { clip-path: inset(46% 0 0 0); }
+.thv-chest-lid { clip-path: inset(0 0 54% 0); transform-origin: 15% 46%; animation: thvLid .55s cubic-bezier(.3,1.6,.5,1) 1.45s both; }
+.thv-burst { position: absolute; width: 520px; height: 520px; left: 50%; top: 42%; margin: -260px 0 0 -260px; border-radius: 50%; background: radial-gradient(circle, rgba(255,230,120,.95) 0%, rgba(255,190,60,.45) 35%, rgba(255,190,60,0) 70%); animation: thvBurst .6s ease-out 1.45s both; pointer-events: none; }
+.thv-spark { position: absolute; left: 50%; top: 40%; font-size: 30px; opacity: 0; animation: thvSpark 1.1s ease-out both; }
+.thv-done-card { animation: thvCard .5s ease-out 2.2s both; }
+.thv-chest-ready img { animation: thvGlow 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .thv-chest-anim, .thv-chest-shake, .thv-chest-lid, .thv-burst, .thv-spark, .thv-done-card { animation-duration: .01s !important; animation-delay: 0s !important; } }
+`;
+
 const INK = '#14213D';
 const st = {
+  chestBtn: { position: 'absolute', width: 120, height: 124, border: 0, background: 'none', padding: 0, cursor: 'pointer' },
+  chestImg: { width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
+  chestLocked: { filter: 'grayscale(.55) brightness(.85) drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
+  chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 16, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
+  celebrate: { position: 'fixed', inset: 0, zIndex: 2100, background: 'rgba(14,22,44,.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, overflow: 'hidden' },
   app: { minHeight: '100dvh', background: '#F4F8FC', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 14px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
   title: { margin: 0, fontSize: 28, fontWeight: 800 },
@@ -323,8 +365,6 @@ const st = {
   nodeCur: { background: '#FFB21E', transform: 'scale(1.08)' },
   nodeDone: { background: '#0E7A5C' },
   nodeLabel: { fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', maxWidth: NODE - 10, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
-  chest: { width: 100, height: 100, borderRadius: 28, background: '#7A5BD8' },
-  chestOpen: { background: '#FFB21E', animation: 'none' },
   bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },
   overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '20px 18px calc(20px + env(safe-area-inset-bottom))', display: 'grid', gap: 10, boxSizing: 'border-box' },
@@ -335,5 +375,5 @@ const st = {
   primary: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #C2560F', cursor: 'pointer', fontFamily: 'inherit' },
   adminBtn: { border: '2px dashed #8A63D2', borderRadius: 999, background: '#F4EEFF', color: '#5B3FA8', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
-  modal: { background: '#fff', borderRadius: 28, padding: '26px 22px', margin: 'auto 20px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10 },
+  modal: { background: '#fff', borderRadius: 28, padding: '22px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10, position: 'relative', zIndex: 1, boxSizing: 'border-box' },
 };
