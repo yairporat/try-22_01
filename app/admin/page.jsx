@@ -9,6 +9,7 @@ import { TEXTS } from '../../lib/texts';
 import { useSite } from '../../components/Site';
 import { adjustCoins, loadWallet } from '../../lib/profile';
 import { SUBREGIONS, subregionOf } from '../../lib/subregions';
+import { SCORE_CRITERIA, scoreAverage } from '../../lib/scores';
 
 export default function AdminPage() {
   return (
@@ -375,6 +376,7 @@ function PlacesTab({ imported, notify }) {
                 </span>
                 {p.hidden && <span style={st.badgeGray}>מוסתר</span>}
                 {p.recommended && <span style={st.badge}>מומלץ</span>}
+                {scoreAverage(p.scores) ? <span style={st.badgeGray}>⭐ {scoreAverage(p.scores).toFixed(1)}</span> : null}
                 {p.wayStop && <span style={st.badge}>🛣️ בדרך</span>}
                 {p.needsMore && <span style={st.badgeGray}>+ עוד תחנה</span>}
                 {typeof p.lat !== 'number' && <span style={st.badgeWarn} title="אין מיקום מדויק">אין מיקום</span>}
@@ -388,6 +390,41 @@ function PlacesTab({ imported, notify }) {
         </div>
       )}
     </section>
+  );
+}
+
+// דירוג פנימי (רק למנהל): 10 קריטריונים, 1–5. לחיצה על אותו מספר שוב – מבטלת
+function ScoresField({ value, onChange }) {
+  const avg = scoreAverage(value);
+  return (
+    <fieldset style={st.scores}>
+      <legend style={{ fontWeight: 800, padding: '0 6px' }}>דירוג המקום (רק אתה רואה · 5 = הכי טוב){avg ? ` · ממוצע ${avg.toFixed(1)}` : ''}</legend>
+      {SCORE_CRITERIA.map(({ key, label }) => (
+        <div key={key} style={st.scoreRow}>
+          <span style={{ flex: 1, fontSize: 14 }}>{label}</span>
+          <div role="radiogroup" aria-label={label} style={{ display: 'flex', gap: 4 }}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={value[key] === n}
+                aria-label={`${label}: ${n}`}
+                onClick={() => {
+                  const next = { ...value };
+                  if (next[key] === n) delete next[key];
+                  else next[key] = n;
+                  onChange(next);
+                }}
+                style={{ ...st.scoreBtn, ...(value[key] >= n ? st.scoreOn : null) }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </fieldset>
   );
 }
 
@@ -490,6 +527,7 @@ function PlaceForm({ place, onCancel, onSaved }) {
           </Field>
         )}
       </div>
+      <ScoresField value={p.scores || {}} onChange={(scores) => setP((x) => ({ ...x, scores }))} />
       <label style={st.check}><input type="checkbox" checked={!!p.recommended} onChange={set('recommended')} /> מומלץ</label>
       <label style={st.check}><input type="checkbox" checked={!!p.hidden} onChange={set('hidden')} /> להסתיר מהמשתמשים (לא מופיע בהרפתקאות – אבל אפשר להוסיף אותו למסע, כמקום סודי)</label>
       {error && <p style={st.err}>{error}</p>}
@@ -1114,6 +1152,10 @@ const st = {
   grid3: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 },
   wayBox: { display: 'grid', gap: 6, background: '#F6F9FC', borderRadius: 14, padding: 10, border: `1px solid ${LINE}` },
   check: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 },
+  scores: { border: '1px solid #E3E7EE', borderRadius: 14, padding: '8px 12px 12px', display: 'grid', gap: 8, margin: 0 },
+  scoreRow: { display: 'flex', alignItems: 'center', gap: 8 },
+  scoreBtn: { width: 34, height: 34, borderRadius: 10, border: '1px solid #D5DBE5', background: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#555' },
+  scoreOn: { background: '#FFB21E', borderColor: '#E09A00', color: '#fff' },
   formActions: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 },
   primary: { ...btn, background: '#F26B1D', color: '#fff', padding: '13px 0', fontSize: 16, boxShadow: '0 4px 0 #C2520F' },
   ghost: { ...btn, background: '#fff', color: INK, border: '1px solid #D5DFEB', padding: '12px 0', fontSize: 15, fontWeight: 600 },
