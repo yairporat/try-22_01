@@ -11,6 +11,7 @@ import { airKm, hasCoords, wazeLink } from '../../lib/travel';
 import { recordVisit } from '../../lib/visited';
 import { loadProfile } from '../../lib/profile';
 import PhoenixRating from '../../components/PhoenixRating';
+import PlaceInfo from '../../components/PlaceInfo';
 
 const postJson = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 
@@ -129,6 +130,7 @@ export default function QuestPage() {
                   key={p.id}
                   type="button"
                   onClick={() => setOpen(i)}
+                  className={isCur ? 'thv-node-cur' : ''}
                   style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? st.nodeDone : isCur ? st.nodeCur : st.nodeLocked) }}
                   aria-label={`${i + 1}. ${done ? p.name : isCur ? 'התחנה הבאה' : 'נעול'}${done ? ' – הושלם' : ''}`}
                 >
@@ -298,7 +300,8 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
               {place.type} · {place.region}
               {state !== 'done' && place.visitMinutes ? ` · כ-${place.visitMinutes} דק' במקום` : ''}
             </p>
-            {place.description ? <p style={{ margin: 0, lineHeight: 1.6 }}>{place.description}</p> : null}
+            {/* כל הפרטים – כמו בתחנה בהרפתקה רגילה */}
+            <PlaceInfo place={place} showSpot />
             {state === 'done' ? (
               <>
                 <p style={{ margin: 0, color: '#1C8B5A', fontWeight: 700 }}>
@@ -309,11 +312,6 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
               </>
             ) : (
               <>
-                {hasCoords(target) ? (
-                  <a href={wazeLink(target)} target="_blank" rel="noreferrer" style={st.navBtn}>
-                    🚗 ניווט ב-Waze
-                  </a>
-                ) : null}
                 {!here ? (
                   <>
                     <button type="button" style={st.primary} disabled={busy} onClick={verify}>
@@ -385,6 +383,8 @@ const CHEST_CSS = `
 .thv-spark { position: absolute; left: 50%; top: 40%; font-size: 30px; opacity: 0; animation: thvSpark 1.1s ease-out both; }
 .thv-done-card { animation: thvCard .5s ease-out 2.2s both; }
 .thv-chest-ready img { animation: thvGlow 1.6s ease-in-out infinite; }
+@keyframes thvPulse { 0%,100% { box-shadow: 0 0 0 6px rgba(255,214,90,.55), 0 0 22px 6px rgba(255,200,40,.8), 0 8px 0 rgba(0,0,0,.15) } 50% { box-shadow: 0 0 0 10px rgba(255,214,90,.35), 0 0 40px 14px rgba(255,200,40,1), 0 8px 0 rgba(0,0,0,.15) } }
+.thv-node-cur { animation: thvPulse 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .thv-chest-anim, .thv-chest-shake, .thv-chest-lid, .thv-burst, .thv-spark, .thv-done-card { animation-duration: .01s !important; animation-delay: 0s !important; } }
 `;
 
@@ -403,8 +403,9 @@ const st = {
   progressFill: { height: '100%', background: '#F26B1D', borderRadius: 999, transition: 'width .6s' },
   board: { position: 'relative', borderRadius: 32, background: '#2E8BD8 url(/art/quest-bg.jpg) center bottom / cover no-repeat', overflow: 'hidden', boxShadow: '0 10px 30px rgba(20,33,61,.18)' },
   node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '46% 54% 52% 48% / 52% 46% 54% 48%', border: '4px solid #fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', boxShadow: '0 8px 0 rgba(0,0,0,.15), 0 12px 24px rgba(0,0,0,.18)', padding: 6 },
-  nodeLocked: { background: '#5E8F6E', opacity: 0.92 },
-  nodeCur: { background: '#FFB21E', transform: 'scale(1.08)' },
+  // כל התחנות צהובות. התחנה הנוכחית – גדולה ובוהקת. תחנה שהושלמה – ירוקה
+  nodeLocked: { background: '#FFC93C', color: '#7A5200' },
+  nodeCur: { background: '#FFB21E', transform: 'scale(1.22)', zIndex: 2, boxShadow: '0 0 0 6px rgba(255,214,90,.55), 0 0 28px 8px rgba(255,200,40,.9), 0 8px 0 rgba(0,0,0,.15)' },
   nodeDone: { background: '#0E7A5C' },
   nodeLabel: { fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', maxWidth: NODE - 10, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
   bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },

@@ -1,4 +1,5 @@
 import { loadPlaces } from '../../../lib/places';
+import { loadTextOverrides } from '../../../lib/content';
 import { mapsLinkFor } from '../../../lib/sheet';
 
 export const dynamic = 'force-dynamic';
@@ -14,15 +15,44 @@ export async function GET(request) {
       if (!p) return Response.json({ error: 'המקום הזה כבר לא זמין' }, { status: 404 });
       return Response.json({ ...p, mapsLink: mapsLinkFor(p) });
     }
-    // ?ids=a,b,c – פרטים של כמה מקומות (למסע): מיקום, רדיוס, תיאור, תמונה
+    // ?ids=a,b,c – פרטים מלאים של מקומות המסע. כולל מקומות מוסתרים – אבל רק אם הם במסע
     const ids = request.nextUrl.searchParams.get('ids');
     if (ids) {
       const want = ids.split(',').slice(0, 30);
+      let questIds = [];
+      try {
+        questIds = JSON.parse((await loadTextOverrides())['quest.places'] || '[]');
+      } catch {}
+      const all = await loadPlaces({ includeHidden: true });
       return Response.json(
         want
-          .map((id) => places.find((p) => p.id === id))
+          .map((id) => (places.find((p) => p.id === id) || (questIds.includes(id) ? all.find((p) => p.id === id) : null)))
           .filter(Boolean)
-          .map((p) => ({ id: p.id, name: p.name, region: p.region, type: p.type, image: p.image || '', description: p.description || '', lat: p.lat, lng: p.lng, spotLat: p.spotLat, spotLng: p.spotLng, radius: p.radius || null, visitMinutes: p.visitMinutes })),
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            region: p.region,
+            type: p.type,
+            difficulty: p.difficulty,
+            image: p.image || '',
+            gallery: p.gallery || [],
+            description: p.description || '',
+            directions: p.directions || '',
+            parking: p.parking || '',
+            equipment: p.equipment || '',
+            season: p.season || '',
+            hours: p.hours || '',
+            tips: p.tips || '',
+            notes: p.notes || '',
+            lat: p.lat,
+            lng: p.lng,
+            spotLat: p.spotLat,
+            spotLng: p.spotLng,
+            spotLink: p.spotLink || '',
+            mapsLink: mapsLinkFor(p),
+            radius: p.radius || null,
+            visitMinutes: p.visitMinutes,
+          })),
       );
     }
     if (request.nextUrl.searchParams.get('all')) {
