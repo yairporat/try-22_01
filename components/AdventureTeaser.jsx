@@ -21,7 +21,7 @@ function areasOf(stops) {
   });
 }
 
-function TeaserMap({ stops, origin }) {
+export function TeaserMap({ stops, origin, height = 280 }) {
   const box = useRef(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -71,11 +71,11 @@ function TeaserMap({ stops, origin }) {
   }, [stops.map((s) => s.id).join(','), origin?.lat, origin?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   if (failed)
     return (
-      <div style={{ height: 200, borderRadius: 22, background: 'linear-gradient(160deg, #DCEAFB, #FFE7D6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64 }} aria-hidden="true">
+      <div style={{ height: Math.min(200, height), borderRadius: 22, background: 'linear-gradient(160deg, #DCEAFB, #FFE7D6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64 }} aria-hidden="true">
         ❓
       </div>
     );
-  return <div ref={box} style={{ width: '100%', height: 280, borderRadius: 22, overflow: 'hidden', background: '#DCEAFB', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" />;
+  return <div ref={box} style={{ width: '100%', height, borderRadius: 22, overflow: 'hidden', background: '#DCEAFB', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" />;
 }
 
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });

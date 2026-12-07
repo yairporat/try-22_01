@@ -73,7 +73,8 @@ function NewAdventure() {
     if (depart) q.set('depart', depart);
     if (newOnly) q.set('newOnly', '1');
     q.set('t', Date.now().toString(36)); // כל לחיצה – הרפתקה חדשה (רענון של העמוד שומר את אותה אחת)
-    router.push(`/adventure?${q.toString()}`);
+    // "בחר את ההרפתקה שלך": קודם 3 אפשרויות לבחירה. "הפתע אותי" – ישר להרפתקה
+    router.push(`/${mode === 'custom' ? 'choose' : 'adventure'}?${q.toString()}`);
   }
 
   const chips = (list, value, set) =>
