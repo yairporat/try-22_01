@@ -4,6 +4,7 @@ import { departureDate } from '../../../lib/traffic';
 import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
 import { hasCoords } from '../../../lib/travel';
 import { SCORE_CRITERIA } from '../../../lib/scores';
+import { getPublicRatings } from '../../../lib/runs';
 
 // קו המסלול בכבישים (מנקודת היציאה ודרך כל התחנות) – לציור על המפה. עד ~400 נקודות
 async function routeLine(origin, stops) {
@@ -70,16 +71,20 @@ export async function GET(request) {
     // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
     wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
     const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
-    // הדירוג של ההרפתקה: ממוצע המדדים שהמנהל נתן לתחנות (וואו, שווה את המאמץ, נסתרות)
+    // הדירוג של ההרפתקה: ממוצע של המדדים שהמנהל נתן לתחנות (וואו, שווה את המאמץ, נסתרות)
+    // ושל הדירוג הממוצע שהמשתמשים נתנו לתחנות. נשלח רק המספר הסופי
     let scores = null;
     try {
-      const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
-      const per = {};
-      for (const { key: k } of SCORE_CRITERIA) {
-        const vals = stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
-        if (vals.length) per[k] = Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10;
+      const [scored, users] = await Promise.all([
+        loadPlaces({ withScores: true }).then((ps) => new Map(ps.map((p) => [p.id, p.scores || {}]))),
+        getPublicRatings().catch(() => ({ places: {} })),
+      ]);
+      const vals = [];
+      for (const s of stops) {
+        for (const { key: k } of SCORE_CRITERIA) if (typeof scored.get(s.id)?.[k] === 'number') vals.push(scored.get(s.id)[k]);
+        const u = users.places?.[s.id];
+        if (u?.count && Number.isFinite(u.avg)) vals.push(u.avg);
       }
-      const vals = Object.values(per);
       if (vals.length) scores = { average: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 };
     } catch {}
     return Response.json({ ...adv, stops, wayStops, route, scores });
