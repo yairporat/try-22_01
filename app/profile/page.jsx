@@ -25,6 +25,7 @@ import { saveCustomOrigin } from '../../lib/origin';
 import { formatDate, loadVisited } from '../../lib/visited';
 import { ACHIEVEMENT_REWARD, achievementStatus, checkAchievements } from '../../lib/achievements';
 import { loadFavorites, toggleFavorite } from '../../lib/favorites';
+import { loadSaved, removeSaved } from '../../lib/savedAdventures';
 
 export default function ProfilePage() {
   const [ready, setReady] = useState(false);
@@ -535,6 +536,8 @@ function Profile({ profile, onChange }) {
     } catch {}
   }, []);
   const [favorites, setFavorites] = useState([]);
+  const [saved, setSaved] = useState([]); // הרפתקאות שבחרתי ועוד לא יצאתי אליהן
+  useEffect(() => setSaved(loadSaved()), []);
 
   useEffect(() => {
     try {
@@ -668,6 +671,33 @@ function Profile({ profile, onChange }) {
           </li>
         ))}
       </ul>
+
+      {saved.length ? (
+        <>
+          <h2 style={st.section}>ההרפתקאות שלי 🎒</h2>
+          <ul style={st.list} aria-label="ההרפתקאות שלי">
+            {saved.map((a) => (
+              <li key={a.key} style={st.item}>
+                <button type="button" style={st.favOpen} onClick={() => router.push(a.href)}>
+                  <b style={st.itemTitle}>{a.title}</b>
+                  <span style={st.itemDate}>{[a.region, a.stops ? `${a.stops} תחנות` : ''].filter(Boolean).join(' · ')}</span>
+                </button>
+                <button
+                  type="button"
+                  style={st.favX}
+                  aria-label={`מחיקת ${a.title} מההרפתקאות שלי`}
+                  onClick={() => {
+                    removeSaved(a.key);
+                    setSaved(loadSaved());
+                  }}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       <button type="button" style={st.favLink} onClick={() => router.push('/favorites')}>
         ❤️ המועדפים שלי{favorites.length ? ` (${favorites.length})` : ''} <span aria-hidden="true">‹</span>
