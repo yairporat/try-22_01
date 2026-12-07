@@ -527,6 +527,7 @@ function Profile({ profile, onChange }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
   const [confirmOut, setConfirmOut] = useState(false);
+  const [tab, setTab] = useState('adv');
 
   const [achievements, setAchievements] = useState([]);
   const [quests, setQuests] = useState([]); // מסעות שסיימתי
@@ -553,30 +554,39 @@ function Profile({ profile, onChange }) {
   const trips = wallet.history.filter((h) => h.tripId);
   const adventures = trips.length;
 
+  const TABS = [
+    ['adv', '🎒 הרפתקאות'],
+    ['fav', `❤️ מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
+    ['ach', '🏅 הישגים'],
+    ['me', '⚙️ פרטים'],
+  ];
+
   return (
     <>
-      <section style={st.head}>
-        <label
-          htmlFor="pfAvatar"
-          style={{ ...st.avatar, cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${profile.avatar})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
-          title="החלפת תמונה"
-        >
-          {profile.avatar ? null : <img src="/phoenix-pin.png" alt="" style={st.avatarImg} />}
-        </label>
-        <input
-          id="pfAvatar"
-          type="file"
-          accept="image/*"
-          style={st.srOnly}
-          aria-label="החלפת תמונת פרופיל"
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            const avatar = await resizeImage(f).catch(() => '');
-            if (avatar) onChange(updateProfile({ avatar }));
-          }}
-        />
-        <div style={{ minWidth: 0, flex: 1 }}>
+      {/* כרטיס עליון בסגנון משחק: תמונה, שם, ומונים */}
+      <section style={st.heroCard}>
+        <div style={st.heroTop}>
+          <label
+            htmlFor="pfAvatar"
+            style={{ ...st.avatar, boxShadow: '0 0 0 3px rgba(255,255,255,.7)', cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${profile.avatar})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
+            title="החלפת תמונה"
+          >
+            {profile.avatar ? null : <img src="/phoenix-pin.png" alt="" style={st.avatarImg} />}
+          </label>
+          <input
+            id="pfAvatar"
+            type="file"
+            accept="image/*"
+            style={st.srOnly}
+            aria-label="החלפת תמונת פרופיל"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              const avatar = await resizeImage(f).catch(() => '');
+              if (avatar) onChange(updateProfile({ avatar }));
+            }}
+          />
+          <div style={{ minWidth: 0, flex: 1 }}>
           {editing ? (
             <form
               style={{ display: 'flex', gap: 6 }}
@@ -594,82 +604,43 @@ function Profile({ profile, onChange }) {
           ) : (
             <h1 style={st.name}>
               {profile.name}{' '}
-              <button type="button" style={st.link} onClick={() => setEditing(true)}>עריכה</button>
+              <button type="button" style={{ ...st.link, color: '#fff', textDecoration: 'underline' }} onClick={() => setEditing(true)}>עריכה</button>
             </h1>
           )}
-          {profile.username ? <p style={{ ...st.email, color: '#1f78a8', fontWeight: 700 }} dir="ltr">@{profile.username}</p> : null}
-          <p style={st.email} dir="ltr">{profile.email}</p>
-          {(profile.city?.name || profile.birthYear) && (
-            <p style={st.since}>
-              {[profile.city?.name ? `📍 ${profile.city.name}` : '', profile.birthYear ? `גיל ${ageFrom(profile.birthYear)}` : ''].filter(Boolean).join(' · ')}
-            </p>
-          )}
-          {profile.likes?.length ? <p style={st.since}>אוהב/ת: {profile.likes.join(', ')}</p> : null}
-          <label style={{ ...st.since, display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, cursor: 'pointer' }}>
-            <input type="checkbox" checked={!profile.mapHidden} onChange={(e) => onChange(updateProfile({ mapHidden: !e.target.checked }))} />
-            המפה שלי גלויה לכולם
-            {profile.username && !profile.mapHidden ? (
-              <a href={`/u/${profile.username}`} style={{ color: '#1f78a8', fontWeight: 700 }}>
-                (לצפייה)
-              </a>
-            ) : null}
-          </label>
-          <p style={st.since}>חבר/ה מאז {formatDate(profile.createdAt)}</p>
+            {profile.username ? <p style={st.handle} dir="ltr">@{profile.username}</p> : null}
+            {profile.city?.name ? <p style={st.heroSmall}>📍 {profile.city.name}</p> : null}
+          </div>
+        </div>
+        <div style={st.heroStats}>
+          <div style={st.heroStat}>
+            <img src="/coin.png" alt="" style={{ width: 26, height: 26 }} />
+            <b style={st.heroNum}>{wallet.coins}</b>
+            <small style={st.heroLabel}>מטבעות</small>
+          </div>
+          <div style={st.heroStat}>
+            <span style={{ fontSize: 22 }} aria-hidden="true">🧭</span>
+            <b style={st.heroNum}>{adventures}</b>
+            <small style={st.heroLabel}>הרפתקאות</small>
+          </div>
+          <div style={st.heroStat}>
+            <span style={{ fontSize: 22 }} aria-hidden="true">📍</span>
+            <b style={st.heroNum}>{places.length}</b>
+            <small style={st.heroLabel}>מקומות</small>
+          </div>
         </div>
       </section>
 
-      <section style={st.coins}>
-        <img src="/coin.png" alt="" style={st.coinBig} />
-        <div>
-          <b style={st.coinNum}>{wallet.coins}</b>
-          <p style={st.coinLabel}>מטבעות · {ADVENTURE_REWARD} על כל הרפתקה שמסיימים</p>
-        </div>
-      </section>
-
-      <div style={st.stats}>
-        <Stat n={adventures} label="הרפתקאות" />
-        <Stat n={places.length} label="מקומות" />
+      {/* לשוניות */}
+      <div role="tablist" aria-label="העמוד האישי" style={st.tabs}>
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} style={{ ...st.tab, ...(tab === id ? st.tabOn : null) }} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      {quests.length ? (
+      {tab === 'adv' ? (
         <>
-          <h2 style={st.section}>מסעות שסיימתי 🏆</h2>
-          <ul style={st.list} aria-label="מסעות שסיימתי">
-            {quests.map((q) => (
-              <li key={q.at} style={st.item}>
-                <span style={{ fontSize: 26 }} aria-hidden="true">🎁</span>
-                <span style={{ display: 'grid', gap: 2 }}>
-                  <b style={st.itemTitle}>{q.title}</b>
-                  <span style={st.itemDate}>{new Date(q.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })} · {q.places} מקומות</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <h2 style={st.section}>הישגים</h2>
-      <ul style={st.list} aria-label="הישגים">
-        {achievements.map((a) => (
-          <li key={a.id} style={{ ...st.item, opacity: a.earnedAt ? 1 : 0.92 }}>
-            <span style={{ ...st.badge, filter: a.earnedAt ? 'none' : 'grayscale(1)', opacity: a.earnedAt ? 1 : 0.55 }} aria-hidden="true">{a.earnedAt ? a.icon : '🔒'}</span>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <b style={st.itemTitle}>{a.title}</b>
-              {a.earnedAt ? (
-                <span style={st.itemDate}>הושג ב-{formatDate(a.earnedAt)}</span>
-              ) : (
-                <>
-                  <span style={st.itemDate}>{a.desc} · <bdi dir="ltr">{a.value}/{a.goal}</bdi></span>
-                  <div style={st.bar} role="progressbar" aria-valuemin={0} aria-valuemax={a.goal} aria-valuenow={a.value} aria-label={a.title}>
-                    <div style={{ ...st.barFill, width: `${(a.value / a.goal) * 100}%` }} />
-                  </div>
-                </>
-              )}
-            </div>
-            <span style={{ ...st.plus, opacity: a.earnedAt ? 1 : 0.5 }} dir="ltr">+{ACHIEVEMENT_REWARD}</span>
-          </li>
-        ))}
-      </ul>
-
       {saved.length ? (
         <>
           <h2 style={st.section}>ההרפתקאות שלי 🎒</h2>
@@ -697,9 +668,48 @@ function Profile({ profile, onChange }) {
         </>
       ) : null}
 
-      <button type="button" style={st.favLink} onClick={() => router.push('/favorites')}>
-        ❤️ המועדפים שלי{favorites.length ? ` (${favorites.length})` : ''} <span aria-hidden="true">‹</span>
-      </button>
+      {quests.length ? (
+        <>
+          <h2 style={st.section}>מסעות שסיימתי 🏆</h2>
+          <ul style={st.list} aria-label="מסעות שסיימתי">
+            {quests.map((q) => (
+              <li key={q.at} style={st.item}>
+                <span style={{ fontSize: 26 }} aria-hidden="true">🎁</span>
+                <span style={{ display: 'grid', gap: 2 }}>
+                  <b style={st.itemTitle}>{q.title}</b>
+                  <span style={st.itemDate}>{new Date(q.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })} · {q.places} מקומות</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <h2 style={st.section}>הרפתקאות שסיימתי</h2>
+      {trips.length ? (
+        <ul style={st.list}>
+          {trips.map((h) => (
+            <li key={h.tripId || h.date} style={st.item}>
+              <div style={{ minWidth: 0 }}>
+                <b style={st.itemTitle}>{h.reason}</b>
+                <span style={st.itemDate}>{formatDate(h.date)}</span>
+              </div>
+              <span style={st.plus} dir="ltr">+{h.amount}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div style={st.card}>
+          <p style={{ margin: 0, color: '#6b7b88' }}>עוד לא סיימתם הרפתקה. כל הרפתקה שתסיימו תוסיף {ADVENTURE_REWARD} מטבעות.</p>
+          <button type="button" style={st.primary} onClick={() => router.push('/new')}>יוצאים להרפתקה</button>
+        </div>
+      )}
+
+        </>
+      ) : null}
+
+      {tab === 'fav' ? (
+        favorites.length ? (
+          <>
       {favorites.length ? (
         <>
           <h2 style={st.section}>המועדפים שלי</h2>
@@ -727,26 +737,58 @@ function Profile({ profile, onChange }) {
         </>
       ) : null}
 
-      <h2 style={st.section}>הרפתקאות שסיימתי</h2>
-      {trips.length ? (
-        <ul style={st.list}>
-          {trips.map((h) => (
-            <li key={h.tripId || h.date} style={st.item}>
-              <div style={{ minWidth: 0 }}>
-                <b style={st.itemTitle}>{h.reason}</b>
-                <span style={st.itemDate}>{formatDate(h.date)}</span>
-              </div>
-              <span style={st.plus} dir="ltr">+{h.amount}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div style={st.card}>
-          <p style={{ margin: 0, color: '#6b7b88' }}>עוד לא סיימתם הרפתקה. כל הרפתקה שתסיימו תוסיף {ADVENTURE_REWARD} מטבעות.</p>
-          <button type="button" style={st.primary} onClick={() => router.push('/new')}>יוצאים להרפתקה</button>
-        </div>
-      )}
+          </>
+        ) : (
+          <div style={st.card}>
+            <p style={{ margin: 0, color: '#6b7b88' }}>עוד אין מועדפים. לוחצים על ♥ בהרפתקה או במקום – והם יופיעו כאן.</p>
+          </div>
+        )
+      ) : null}
 
+      {tab === 'ach' ? (
+        <>
+          <p style={st.heroSmall}>כל הישג שווה {ACHIEVEMENT_REWARD} מטבעות 🪙</p>
+      <h2 style={st.section}>הישגים</h2>
+      <ul style={st.list} aria-label="הישגים">
+        {achievements.map((a) => (
+          <li key={a.id} style={{ ...st.item, opacity: a.earnedAt ? 1 : 0.92 }}>
+            <span style={{ ...st.badge, filter: a.earnedAt ? 'none' : 'grayscale(1)', opacity: a.earnedAt ? 1 : 0.55 }} aria-hidden="true">{a.earnedAt ? a.icon : '🔒'}</span>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <b style={st.itemTitle}>{a.title}</b>
+              {a.earnedAt ? (
+                <span style={st.itemDate}>הושג ב-{formatDate(a.earnedAt)}</span>
+              ) : (
+                <>
+                  <span style={st.itemDate}>{a.desc} · <bdi dir="ltr">{a.value}/{a.goal}</bdi></span>
+                  <div style={st.bar} role="progressbar" aria-valuemin={0} aria-valuemax={a.goal} aria-valuenow={a.value} aria-label={a.title}>
+                    <div style={{ ...st.barFill, width: `${(a.value / a.goal) * 100}%` }} />
+                  </div>
+                </>
+              )}
+            </div>
+            <span style={{ ...st.plus, opacity: a.earnedAt ? 1 : 0.5 }} dir="ltr">+{ACHIEVEMENT_REWARD}</span>
+          </li>
+        ))}
+      </ul>
+
+        </>
+      ) : null}
+
+      {tab === 'me' ? (
+        <div style={st.card}>
+          <p style={st.email} dir="ltr">{profile.email}</p>
+          {profile.birthYear ? <p style={st.since}>גיל {ageFrom(profile.birthYear)}</p> : null}
+          {profile.likes?.length ? <p style={st.since}>אוהב/ת: {profile.likes.join(', ')}</p> : null}
+          <label style={{ ...st.since, display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, cursor: 'pointer' }}>
+            <input type="checkbox" checked={!profile.mapHidden} onChange={(e) => onChange(updateProfile({ mapHidden: !e.target.checked }))} />
+            המפה שלי גלויה לכולם
+            {profile.username && !profile.mapHidden ? (
+              <a href={`/u/${profile.username}`} style={{ color: '#1f78a8', fontWeight: 700 }}>
+                (לצפייה)
+              </a>
+            ) : null}
+          </label>
+          <p style={st.since}>חבר/ה מאז {formatDate(profile.createdAt)}</p>
       {confirmOut ? (
         <div style={st.confirm}>
           <span>להתנתק? המטבעות והמקומות נשארים במכשיר.</span>
@@ -761,6 +803,8 @@ function Profile({ profile, onChange }) {
         <button type="button" style={st.logout} onClick={() => setConfirmOut(true)}>התנתקות</button>
       )}
       <a href="/admin" style={st.adminLink}>כניסת מנהל</a>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -780,6 +824,17 @@ const LINE = '#e3e9ef';
 const card = { background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 20 };
 
 const st = {
+  heroCard: { borderRadius: 26, padding: '18px 16px 14px', background: 'linear-gradient(135deg, #F26B1D 0%, #FF9A3C 55%, #FFC93C 100%)', color: '#fff', display: 'grid', gap: 14, boxShadow: '0 10px 24px rgba(242,107,29,.30)', borderBottom: '5px solid #C2520F' },
+  heroTop: { display: 'flex', alignItems: 'center', gap: 14 },
+  handle: { margin: '2px 0 0', color: 'rgba(255,255,255,.9)', fontWeight: 700, fontSize: '0.9rem', textAlign: 'right' },
+  heroSmall: { margin: '2px 0 0', fontSize: '0.85rem', opacity: 0.9 },
+  heroStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
+  heroStat: { background: 'rgba(255,255,255,.95)', color: '#14212b', borderRadius: 16, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 0 },
+  heroNum: { fontSize: '1.35rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 },
+  heroLabel: { color: '#6b7b88', fontSize: 12, fontWeight: 600 },
+  tabs: { display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0', scrollbarWidth: 'none' },
+  tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#14212b', whiteSpace: 'nowrap' },
+  tabOn: { background: '#14212b', borderColor: '#14212b', color: '#fff' },
   switchLink: { background: 'none', border: 0, padding: 8, color: '#1E6FD9', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF6E5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
   bar: { height: 6, borderRadius: 999, background: '#E3EAF3', marginTop: 6, overflow: 'hidden' },
