@@ -3,6 +3,7 @@ import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureDate } from '../../../lib/traffic';
 import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
 import { hasCoords } from '../../../lib/travel';
+import { SCORE_CRITERIA } from '../../../lib/scores';
 
 // קו המסלול בכבישים (מנקודת היציאה ודרך כל התחנות) – לציור על המפה. עד ~400 נקודות
 async function routeLine(origin, stops) {
@@ -94,6 +95,77 @@ export async function GET(request) {
     if (!next) return Response.json({ error: 'לא מצאנו מקום אחר שמתאים להרפתקה הזו באזור.' }, { status: 404 });
     const a = buildCurated(places, { id: `custom-${next.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: next }, origin, departAt);
     return withWay({ ...a, region: region || a.region, curatedId: null });
+  }
+
+  // 3 אפשרויות לבחירה (?options=1): בונים כמה הרפתקאות שונות ומחזירים את 3 הטובות לפי הדירוג (וואו, שווה את המאמץ, נסתרות).
+  // בלי לחשוף את התחנות: רק פרטים כלליים, ומיקום בערך (לסימן שאלה על המפה)
+  if (q.get('options') === '1') {
+    const choice = {
+      mode: q.get('mode'),
+      region: q.get('region'),
+      duration: q.get('duration'),
+      level: q.get('level'),
+      style: q.get('style'),
+      types: typesParam,
+      origin,
+      departAt,
+      exclude,
+      noSuggestion: true,
+    };
+    const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
+    const seen = new Set();
+    const found = [];
+    for (let i = 0; i < 20 && found.length < 8; i++) {
+      const a = findAdventure(places, choice);
+      if (!a.stops?.length || !a.fit?.fits) continue;
+      const key = a.stops.map((s) => s.id).sort().join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      // ממוצע של כל מדד על פני התחנות שדורגו
+      const scores = {};
+      for (const { key: k } of SCORE_CRITERIA) {
+        const vals = a.stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
+        scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
+      }
+      const known = Object.values(scores).filter((v) => v !== null);
+      const rank = known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3;
+      found.push({ a, scores, rank });
+    }
+    found.sort((x, y) => y.rank - x.rank);
+    const options = found.slice(0, 3).map(({ a, scores }) => ({
+      ids: a.stops.map((s) => s.id),
+      title: a.title,
+      region: a.region,
+      duration: a.duration,
+      style: a.style,
+      styleFallback: a.styleFallback || null,
+      stopCount: a.stops.length,
+      types: [...new Set(a.stops.map((s) => s.type))],
+      totalMinutes: a.plan?.origin ? a.plan.totalMinutes : a.totalMinutes,
+      driveMinutes: a.plan?.toStart?.minutes || null,
+      areaMinutes: a.totalMinutes,
+      scores,
+      // רק קואורדינטות (המפה מזיזה ומטשטשת אותן) – בלי שמות
+      spots: a.stops.filter(hasCoords).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })),
+    }));
+    return Response.json({ options, origin });
+  }
+
+  // נבחרה אחת מ-3 האפשרויות (?pick=a,b,c): בונים אותה, ופותחים ישר (בלי ההצצה – כבר ראו אותה)
+  const pick = q.get('pick');
+  if (pick) {
+    const ids = pick.split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
+    if (!ids.length) return Response.json({ error: 'ההרפתקה הזו כבר לא זמינה.' }, { status: 404 });
+    const a = buildCurated(places, { id: `pick-${ids.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: ids }, origin, departAt);
+    return withWay({
+      ...a,
+      curatedId: null,
+      purchased: true,
+      region: region || a.region,
+      style: q.get('style') || a.difficulty,
+      duration: q.get('duration') || a.duration,
+      fit: { fits: true, reason: 'time', overMinutes: 0, totalMinutes: a.plan.totalMinutes, suggestion: null },
+    });
   }
 
   // הרפתקה שמורה (מהמועדפים): אותן תחנות באותו סדר
