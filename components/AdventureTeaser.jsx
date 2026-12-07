@@ -115,15 +115,6 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
-            {[['wow', '🤩 וואו'], ['worth', '💪 שווה את המאמץ'], ['secret', '🕵️ נסתרות']].map(([k, label]) =>
-              adventure.scores[k] ? (
-                <span key={k}>
-                  {label} <b>{adventure.scores[k]}</b>
-                </span>
-              ) : null,
-            )}
-          </div>
         </section>
       ) : null}
 

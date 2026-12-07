@@ -80,7 +80,7 @@ export async function GET(request) {
         if (vals.length) per[k] = Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10;
       }
       const vals = Object.values(per);
-      if (vals.length) scores = { ...per, average: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 };
+      if (vals.length) scores = { average: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 };
     } catch {}
     return Response.json({ ...adv, stops, wayStops, route, scores });
   };
