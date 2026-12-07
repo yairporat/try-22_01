@@ -550,7 +550,6 @@ function Profile({ profile, onChange }) {
   }, []);
 
   const places = Object.values(visited);
-  const regions = new Set(places.map((p) => p.region)).size;
   const trips = wallet.history.filter((h) => h.tripId);
   const adventures = trips.length;
 
@@ -630,7 +629,6 @@ function Profile({ profile, onChange }) {
       <div style={st.stats}>
         <Stat n={adventures} label="הרפתקאות" />
         <Stat n={places.length} label="מקומות" />
-        <Stat n={`${regions}/7`} label="אזורים" />
       </div>
 
       {quests.length ? (
