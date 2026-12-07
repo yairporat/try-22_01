@@ -104,6 +104,29 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
 
       <TeaserMap stops={adventure.stops} origin={plan.origin} />
 
+      {adventure.scores?.average ? (
+        <section style={s.rating} aria-label={`דירוג ההרפתקה: ${adventure.scores.average} מתוך 5`}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 30 }} aria-hidden="true">⭐</span>
+            <div>
+              <small style={s.muted}>דירוג ההרפתקה</small>
+              <div style={{ fontSize: 24, fontWeight: 800 }}>
+                {adventure.scores.average} <small style={s.muted}>/ 5</small>
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
+            {[['wow', '🤩 וואו'], ['worth', '💪 שווה את המאמץ'], ['secret', '🕵️ נסתרות']].map(([k, label]) =>
+              adventure.scores[k] ? (
+                <span key={k}>
+                  {label} <b>{adventure.scores[k]}</b>
+                </span>
+              ) : null,
+            )}
+          </div>
+        </section>
+      ) : null}
+
       <div style={s.grid}>
         {facts.map(([icon, label, value]) => (
           <div key={label} style={s.fact}>
@@ -146,6 +169,7 @@ function Row({ label, value, strong = false }) {
 
 const INK = '#14213D';
 const s = {
+  rating: { background: '#FFF8E8', border: '1px solid #FFE1A6', borderRadius: 20, padding: '12px 16px', display: 'grid', gap: 8 },
   page: { minHeight: '100dvh', maxWidth: 480, margin: '0 auto', padding: '20px 18px 150px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start', background: '#F4F8FC', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   back: { justifySelf: 'start', border: 0, background: '#fff', borderRadius: 999, padding: '8px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK, boxShadow: '0 2px 8px rgba(20,33,61,.08)' },
   kicker: { color: '#F26B1D', fontWeight: 800, fontSize: 13 },

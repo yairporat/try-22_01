@@ -70,7 +70,19 @@ export async function GET(request) {
     // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
     wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
     const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
-    return Response.json({ ...adv, stops, wayStops, route });
+    // הדירוג של ההרפתקה: ממוצע המדדים שהמנהל נתן לתחנות (וואו, שווה את המאמץ, נסתרות)
+    let scores = null;
+    try {
+      const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
+      const per = {};
+      for (const { key: k } of SCORE_CRITERIA) {
+        const vals = stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
+        if (vals.length) per[k] = Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10;
+      }
+      const vals = Object.values(per);
+      if (vals.length) scores = { ...per, average: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 };
+    } catch {}
+    return Response.json({ ...adv, stops, wayStops, route, scores });
   };
 
   const typesParam = (q.get('types') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4);
