@@ -67,6 +67,8 @@ export async function GET(request) {
         }
       } catch {}
     }
+    // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
+    wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
     const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
     return Response.json({ ...adv, stops, wayStops, route });
   };
@@ -136,15 +138,11 @@ export async function GET(request) {
       return out.sort((x, y) => y.rank - x.rank);
     };
     const fits = (a) => a.fit?.fits;
+    const STY = ['ברגוע', 'קצת מזיעים', 'באים לעבוד'];
     let notice = null;
-    // 1. בדיוק לפי מה שביקשו
-    let found = collect(choice, fits);
-    // 2. אין – הכי קרוב בזמן: חורגות בקצת (עד 45 דק'), הכי פחות חריגה קודם
-    if (!found.length && choice.region) {
-      found = collect(choice, (a) => a.fit?.reason === 'over').sort((x, y) => x.a.fit.overMinutes - y.a.fit.overMinutes);
-      if (found.length) notice = 'לא מצאנו הרפתקה שנכנסת בדיוק בזמן שבחרתם – הנה הכי קרובות (חורגות בקצת).';
-    }
-    // 3. אין – הכי קרוב במקום: אזורים קרובים (שנכנסים בזמן, כולל הנסיעה). אף פעם לא נסיעה ארוכה בשביל מעט
+    // 1. בדיוק לפי מה שביקשו (אם הסגנון ירד – אחרי אלה שבסגנון המבוקש)
+    let found = collect(choice, fits).sort((x, y) => !!x.a.styleFallback - !!y.a.styleFallback);
+    // 2. אין – אוספים את הכי קרובות למה שביקשו, ומדרגים לפי כל הנתונים יחד: זמן, סגנון, מיקום וסוגי מקומות
     if (!found.length && choice.region) {
       const center = (r) => {
         const ps = places.filter((p) => p.region === r && hasCoords(p));
@@ -157,16 +155,47 @@ export async function GET(request) {
         .filter((x) => x.c && from)
         .sort((x, y) => km(from, x.c) - km(from, y.c))
         .slice(0, 3);
-      for (const { r } of near) found.push(...collect({ ...choice, region: r }, fits, 10).slice(0, 2));
-      found.sort((x, y) => (x.a.plan?.toStart?.minutes || 0) - (y.a.plan?.toStart?.minutes || 0));
-      if (found.length) notice = `ב${choice.region} לא מצאנו הרפתקה שמתאימה לזמן שבחרתם – הנה הכי קרובות, באזורים קרובים.`;
+      const pool = [
+        ...collect(choice, (a) => a.fit?.reason === 'over'), // חורגות בקצת בזמן
+        ...near.flatMap(({ r }) => collect({ ...choice, region: r }, fits, 10).slice(0, 3)), // אזור קרוב
+        ...(choice.types?.length ? collect({ ...choice, types: [] }, fits, 10) : []), // סוגי מקומות אחרים
+      ];
+      const wantStyle = STY.indexOf(choice.style);
+      const seenKeys = new Set();
+      found = pool
+        .filter(({ a }) => {
+          const k = a.stops.map((s) => s.id).sort().join(',');
+          return !seenKeys.has(k) && seenKeys.add(k);
+        })
+        .map((o) => {
+          const { a } = o;
+          const diffs = [];
+          let penalty = 0;
+          if (!a.fit?.fits && a.fit?.overMinutes) {
+            diffs.push(`ארוכה ב-${a.fit.overMinutes} דק' מהזמן שבחרתם`);
+            penalty += a.fit.overMinutes / 15;
+          }
+          const sd = wantStyle >= 0 ? Math.abs(STY.indexOf(a.style) - wantStyle) : 0;
+          if (sd > 0) {
+            diffs.push(`בסגנון "${a.style}"`);
+            penalty += sd * 2;
+          }
+          if (a.region !== choice.region) {
+            diffs.push(`ב${a.region} (אזור קרוב)`);
+            const c = center(a.region);
+            penalty += 2 + (from && c ? km(from, c) / 30 : 2);
+          }
+          if (choice.types?.length && a.stops.some((s) => !choice.types.includes(s.type))) {
+            diffs.push('עם סוגי מקומות אחרים');
+            penalty += 2;
+          }
+          return { ...o, diffs, penalty };
+        })
+        .sort((x, y) => x.penalty - y.penalty || y.rank - x.rank);
+      if (found.length) notice = 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם – הנה הכי קרובות, מהכי מתאימה ומטה.';
     }
-    // 4. אין – בלי הסינון של סוגי המקומות
-    if (!found.length && choice.types?.length) {
-      found = collect({ ...choice, types: [] }, fits);
-      if (found.length) notice = 'לא מצאנו הרפתקה עם סוגי המקומות שבחרתם – הנה הכי קרובות, עם מקומות אחרים.';
-    }
-    const options = found.slice(0, 3).map(({ a, scores }) => ({
+    const options = found.slice(0, 3).map(({ a, scores, diffs }) => ({
+      diffs: diffs || [],
       ids: a.stops.map((s) => s.id),
       title: a.title,
       region: a.region,

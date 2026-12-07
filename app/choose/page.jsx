@@ -99,6 +99,7 @@ function Choose() {
             </div>
           </div>
 
+          {o.diffs?.length ? <p style={st.diff}>שונה ממה שביקשתם: {o.diffs.join(' · ')}</p> : null}
           <TeaserMap stops={o.spots} origin={data.origin} height={170} />
 
           <div style={st.facts}>
@@ -165,6 +166,7 @@ const st = {
   h1: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: '-8px 0 0', color: '#5B6475' },
   notice: { margin: 0, background: '#FFF4E5', border: '1px solid #FFD8A8', borderRadius: 16, padding: '10px 14px', fontWeight: 600, lineHeight: 1.5 },
+  diff: { margin: 0, fontSize: 13, color: '#9A5B00', background: '#FFF4E5', borderRadius: 10, padding: '6px 10px' },
   status: { textAlign: 'center', color: '#5B6475', padding: '40px 0' },
   card: { background: '#fff', borderRadius: 24, padding: 14, display: 'grid', gap: 12, boxShadow: '0 8px 24px rgba(20,33,61,.10)' },
   cardHead: { display: 'flex', alignItems: 'center', gap: 10 },
