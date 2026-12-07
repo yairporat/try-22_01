@@ -6,6 +6,7 @@ import AdventureMap from '../../components/AdventureMap';
 import TypeIcon from '../../components/TypeIcon';
 import GalleryModal from '../../components/GalleryModal';
 import { isFavorite, toggleFavorite } from '../../lib/favorites';
+import { saveAdventure } from '../../lib/savedAdventures';
 import Timeline from '../../components/Timeline';
 import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
@@ -158,7 +159,21 @@ function AdventurePreview() {
   };
 
   // חזרה אחורה (או למסך הבית, אם נכנסו ישר לעמוד)
-  const goBack = () => navBack(router);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const savedKeyRef = useRef(null);
+  // הרפתקה שבחרו ("קנו") – נשמרת ב"ההרפתקאות שלי" (בפרופיל), כדי שאפשר יהיה לחזור אליה
+  const ownAdventure = !!adventure?.purchased && !adventure?.curatedId && !params.get('curated');
+  const stopIdsKey = adventure?.stops?.map((s) => s.id).join(',') || '';
+  useEffect(() => {
+    if (!ownAdventure || !stopIdsKey) return;
+    const key = `stops:${stopIdsKey}`;
+    const q = new URLSearchParams({ pick: stopIdsKey, title: adventure.title || 'ההרפתקה שלי' });
+    for (const k of ['region', 'style', 'duration']) if (adventure[k]) q.set(k, adventure[k]);
+    saveAdventure({ key, title: adventure.title, href: `/adventure?${q.toString()}`, region: adventure.region, stops: adventure.stops.length }, savedKeyRef.current);
+    savedKeyRef.current = key;
+  }, [ownAdventure, stopIdsKey, adventure?.title]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "חזרה" מהרפתקה שבחרו – קודם שואלים אם לצאת (ההרפתקה נשמרת)
+  const goBack = () => (ownAdventure ? setConfirmExit(true) : navBack(router));
 
   const notify = (msg) => {
     setToast(msg);
@@ -418,8 +433,21 @@ function AdventurePreview() {
   const locked = !!adventure.curatedId || !!params.get('curated');
   const isFav = fav || (typeof window !== 'undefined' && isFavorite(advKey));
 
+  const exitModal = confirmExit ? (
+    <div role="dialog" aria-modal="true" aria-label="לצאת מההרפתקה?" style={st.exitBack} onClick={() => setConfirmExit(false)}>
+      <div style={st.exitBox} onClick={(e) => e.stopPropagation()}>
+        <div style={{ fontSize: 42 }} aria-hidden="true">🎒</div>
+        <h2 style={{ margin: 0, fontSize: 22 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
+        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>אל דאגה – ההרפתקה שמורה אצלך ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.</p>
+        <button type="button" style={st.exitYes} onClick={() => navBack(router)}>כן, לצאת</button>
+        <button type="button" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <main dir="rtl" style={st.page} className="thv-adv">
+      {exitModal}
       <div style={st.topbar} className="thv-top">
         <button type="button" style={st.backPill} onClick={goBack} aria-label="חזרה אחורה">
           → חזרה
@@ -664,6 +692,10 @@ const INK = '#14213D';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  exitBack: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  exitBox: { background: '#fff', borderRadius: 26, padding: '22px 20px', maxWidth: 380, width: '100%', display: 'grid', gap: 12, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)' },
+  exitYes: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  exitNo: { border: '2px solid #D5DBE5', borderRadius: 999, background: '#fff', color: '#14213D', fontWeight: 700, fontSize: 16, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   page: { minHeight: '100vh', background: '#F6F9FC', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 120px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16 },
   topbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   circle: { width: 42, height: 42, borderRadius: '50%', border: '1px solid #E3EAF3', background: '#fff', fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#14213D', boxShadow: '0 2px 8px rgba(20,33,61,.06)' },

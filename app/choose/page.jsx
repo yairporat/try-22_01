@@ -1,6 +1,6 @@
 'use client';
 
-// 3 אפשרויות להרפתקה (אחרי "בחר את ההרפתקה שלך"): הכי טובות לפי הדירוג – וואו, שווה את המאמץ, נסתרות.
+// עד 3 אפשרויות להרפתקה (אחרי "בחר את ההרפתקה שלך"): הכי טובות לפי הדירוג – וואו, שווה את המאמץ, נסתרות.
 // לכל אחת: זמנים, כמה תחנות, מה מחכה, ומפה עם סימן שאלה. התחנות עצמן לא נחשפות עד שבוחרים.
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -8,7 +8,7 @@ import { TeaserMap } from '../../components/AdventureTeaser';
 import { resolveOrigin } from '../../lib/origin';
 import { loadVisited } from '../../lib/visited';
 import { formatMinutes } from '../../lib/travel';
-import { navBack } from '../../lib/nav';
+import { dropCurrentNav, navBack } from '../../lib/nav';
 
 const INDICES = [
   { key: 'wow', icon: '🤩', label: 'מדד הוואו' },
@@ -30,7 +30,6 @@ function Choose() {
   const query = params.toString();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [round, setRound] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -63,7 +62,7 @@ function Choose() {
     return () => {
       alive = false;
     };
-  }, [query, round, router]);
+  }, [query, router]);
 
   function pick(o) {
     const q = new URLSearchParams(query);
@@ -71,14 +70,17 @@ function Choose() {
     q.set('title', o.title);
     if (o.style) q.set('style', o.style);
     q.set('t', Date.now().toString(36));
-    router.push(`/adventure?${q.toString()}`);
+    dropCurrentNav(); // "חזרה" מההרפתקה – למסך הבחירה הראשי, לא לכאן
+    router.replace(`/adventure?${q.toString()}`);
   }
 
   return (
     <main dir="rtl" style={st.page} className="thv-page">
       <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה אחורה">→ חזרה</button>
-      <h1 style={st.h1}>3 הרפתקאות בשבילך</h1>
-      <p style={st.sub}>בחרו את מה שהכי מתאים. המקומות עצמם נחשפים רק אחרי שבוחרים 🤫</p>
+      <h1 style={st.h1}>
+        {!data ? 'מחפשים הרפתקאות...' : data.options.length === 1 ? 'נמצאה הרפתקה אחת מתאימה' : `נמצאו ${data.options.length} הרפתקאות מתאימות`}
+      </h1>
+      <p style={st.sub}>{data?.options.length === 1 ? 'זו ההרפתקה שמצאנו.' : 'בחרו את מה שהכי מתאים.'} המקומות עצמם נחשפים רק אחרי שבוחרים 🤫</p>
 
       {error ? <p style={st.status}>{error}</p> : null}
       {!data && !error ? <p style={st.status}>מחפשים את ההרפתקאות הכי טובות...</p> : null}
@@ -125,11 +127,6 @@ function Choose() {
         </article>
       ))}
 
-      {data ? (
-        <button type="button" style={st.more} onClick={() => setRound((r) => r + 1)}>
-          🔄 אפשרויות אחרות
-        </button>
-      ) : null}
     </main>
   );
 }
@@ -177,5 +174,4 @@ const st = {
   scoreRow: { display: 'flex', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: '50%', display: 'inline-block' },
   pick: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #C2520F' },
-  more: { border: '2px solid #F26B1D', background: '#fff', color: '#F26B1D', borderRadius: 999, fontWeight: 800, fontSize: 16, padding: '12px 0', cursor: 'pointer', fontFamily: 'inherit' },
 };

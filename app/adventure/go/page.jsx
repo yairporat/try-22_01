@@ -21,6 +21,7 @@ import { ADVENTURE_REWARD, awardAdventure, loadProfile } from '../../../lib/prof
 import { useSite } from '../../../components/Site';
 import HoldButton from '../../../components/HoldButton';
 import { recordDoneAdventure } from '../../../lib/history';
+import { removeSaved } from '../../../lib/savedAdventures';
 
 const STORAGE_KEY = 'thv-trip';
 const DEFAULT_RADIUS = 400; // מטרים, כשלמקום לא הוגדר רדיוס
@@ -161,6 +162,7 @@ export default function GoPage() {
 
   function finishAll() {
     update({ ...trip, ended: { status: 'completed', at: Date.now() } });
+    removeSaved(`stops:${stops.map((x) => x.id).join(',')}`); // סיימו – כבר לא צריך לשמור אותה ב"ההרפתקאות שלי"
     window.scrollTo(0, 0);
   }
 
