@@ -113,25 +113,59 @@ export async function GET(request) {
       noSuggestion: true,
     };
     const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
-    const seen = new Set();
-    const found = [];
-    for (let i = 0; i < 20 && found.length < 8; i++) {
-      const a = findAdventure(places, choice);
-      if (!a.stops?.length || !a.fit?.fits) continue;
-      const key = a.stops.map((s) => s.id).sort().join(',');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      // ממוצע של כל מדד על פני התחנות שדורגו
-      const scores = {};
-      for (const { key: k } of SCORE_CRITERIA) {
-        const vals = a.stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
-        scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
+    // בונים כמה הרפתקאות שונות לפי הבחירה, ומשאירים את אלה ש-accept מאשר
+    const collect = (ch, accept, tries = 20) => {
+      const seen = new Set();
+      const out = [];
+      for (let i = 0; i < tries && out.length < 8; i++) {
+        const a = findAdventure(places, ch);
+        if (!a.stops?.length || !accept(a)) continue;
+        const key = a.stops.map((s) => s.id).sort().join(',');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        // ממוצע של כל מדד על פני התחנות שדורגו
+        const scores = {};
+        for (const { key: k } of SCORE_CRITERIA) {
+          const vals = a.stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
+          scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
+        }
+        const known = Object.values(scores).filter((v) => v !== null);
+        const rank = known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3;
+        out.push({ a, scores, rank });
       }
-      const known = Object.values(scores).filter((v) => v !== null);
-      const rank = known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3;
-      found.push({ a, scores, rank });
+      return out.sort((x, y) => y.rank - x.rank);
+    };
+    const fits = (a) => a.fit?.fits;
+    let notice = null;
+    // 1. בדיוק לפי מה שביקשו
+    let found = collect(choice, fits);
+    // 2. אין – הכי קרוב בזמן: חורגות בקצת (עד 45 דק'), הכי פחות חריגה קודם
+    if (!found.length && choice.region) {
+      found = collect(choice, (a) => a.fit?.reason === 'over').sort((x, y) => x.a.fit.overMinutes - y.a.fit.overMinutes);
+      if (found.length) notice = 'לא מצאנו הרפתקה שנכנסת בדיוק בזמן שבחרתם – הנה הכי קרובות (חורגות בקצת).';
     }
-    found.sort((x, y) => y.rank - x.rank);
+    // 3. אין – הכי קרוב במקום: אזורים קרובים (שנכנסים בזמן, כולל הנסיעה). אף פעם לא נסיעה ארוכה בשביל מעט
+    if (!found.length && choice.region) {
+      const center = (r) => {
+        const ps = places.filter((p) => p.region === r && hasCoords(p));
+        return ps.length ? { lat: ps.reduce((n, p) => n + p.lat, 0) / ps.length, lng: ps.reduce((n, p) => n + p.lng, 0) / ps.length } : null;
+      };
+      const from = origin || center(choice.region);
+      const km = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * 0.85) * 111;
+      const near = REGIONS.filter((r) => r !== choice.region)
+        .map((r) => ({ r, c: center(r) }))
+        .filter((x) => x.c && from)
+        .sort((x, y) => km(from, x.c) - km(from, y.c))
+        .slice(0, 3);
+      for (const { r } of near) found.push(...collect({ ...choice, region: r }, fits, 10).slice(0, 2));
+      found.sort((x, y) => (x.a.plan?.toStart?.minutes || 0) - (y.a.plan?.toStart?.minutes || 0));
+      if (found.length) notice = `ב${choice.region} לא מצאנו הרפתקה שמתאימה לזמן שבחרתם – הנה הכי קרובות, באזורים קרובים.`;
+    }
+    // 4. אין – בלי הסינון של סוגי המקומות
+    if (!found.length && choice.types?.length) {
+      found = collect({ ...choice, types: [] }, fits);
+      if (found.length) notice = 'לא מצאנו הרפתקה עם סוגי המקומות שבחרתם – הנה הכי קרובות, עם מקומות אחרים.';
+    }
     const options = found.slice(0, 3).map(({ a, scores }) => ({
       ids: a.stops.map((s) => s.id),
       title: a.title,
@@ -148,7 +182,7 @@ export async function GET(request) {
       // רק קואורדינטות (המפה מזיזה ומטשטשת אותן) – בלי שמות
       spots: a.stops.filter(hasCoords).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })),
     }));
-    return Response.json({ options, origin });
+    return Response.json({ options, origin, notice });
   }
 
   // נבחרה אחת מ-3 האפשרויות (?pick=a,b,c): בונים אותה, ופותחים ישר (בלי ההצצה – כבר ראו אותה)
