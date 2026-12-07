@@ -254,6 +254,8 @@ export async function GET(request) {
     const ids = stopsParam.split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
     if (!ids.length) return Response.json({ error: 'ההרפתקה הזו כבר לא זמינה.' }, { status: 404 });
     const a = buildCurated(places, { id: `saved-${ids.join('-')}`, name: q.get('title') || 'ההרפתקה השמורה שלי', stops: ids }, origin, departAt);
+    // המלצה (כשלא נמצאה הרפתקה מתאימה): נפתחת כמו הרפתקה רגילה – קודם הצצה, בלי לחשוף את התחנות
+    if (q.get('teaser') === '1') return withWay({ ...a, curatedId: null, region: region || a.region, style: q.get('style') || a.difficulty, duration: q.get('duration') || a.duration });
     return withWay(region ? { ...a, region } : a);
   }
 
