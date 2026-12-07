@@ -69,6 +69,7 @@ function Choose() {
     q.set('pick', o.ids.join(','));
     q.set('title', o.title);
     if (o.style) q.set('style', o.style);
+    if (o.region) q.set('region', o.region); // אפשרות מאזור קרוב – זה האזור שלה
     q.set('t', Date.now().toString(36));
     dropCurrentNav(); // "חזרה" מההרפתקה – למסך הבחירה הראשי, לא לכאן
     router.replace(`/adventure?${q.toString()}`);
@@ -78,10 +79,11 @@ function Choose() {
     <main dir="rtl" style={st.page} className="thv-page">
       <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה אחורה">→ חזרה</button>
       <h1 style={st.h1}>
-        {!data ? 'מחפשים הרפתקאות...' : data.options.length === 1 ? 'נמצאה הרפתקה אחת מתאימה' : `נמצאו ${data.options.length} הרפתקאות מתאימות`}
+        {!data ? 'מחפשים הרפתקאות...' : data.notice ? (data.options.length === 1 ? 'ההרפתקה הכי קרובה למה שביקשתם' : `${data.options.length} ההרפתקאות הכי קרובות למה שביקשתם`) : data.options.length === 1 ? 'נמצאה הרפתקה אחת מתאימה' : `נמצאו ${data.options.length} הרפתקאות מתאימות`}
       </h1>
       <p style={st.sub}>{data?.options.length === 1 ? 'זו ההרפתקה שמצאנו.' : 'בחרו את מה שהכי מתאים.'} המקומות עצמם נחשפים רק אחרי שבוחרים 🤫</p>
 
+      {data?.notice ? <p style={st.notice}>💡 {data.notice}</p> : null}
       {error ? <p style={st.status}>{error}</p> : null}
       {!data && !error ? <p style={st.status}>מחפשים את ההרפתקאות הכי טובות...</p> : null}
 
@@ -97,6 +99,7 @@ function Choose() {
             </div>
           </div>
 
+          {o.diffs?.length ? <p style={st.diff}>שונה ממה שביקשתם: {o.diffs.join(' · ')}</p> : null}
           <TeaserMap stops={o.spots} origin={data.origin} height={170} />
 
           <div style={st.facts}>
@@ -162,6 +165,8 @@ const st = {
   back: { justifySelf: 'start', border: 0, background: '#fff', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit', color: 'inherit' },
   h1: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: '-8px 0 0', color: '#5B6475' },
+  notice: { margin: 0, background: '#FFF4E5', border: '1px solid #FFD8A8', borderRadius: 16, padding: '10px 14px', fontWeight: 600, lineHeight: 1.5 },
+  diff: { margin: 0, fontSize: 13, color: '#9A5B00', background: '#FFF4E5', borderRadius: 10, padding: '6px 10px' },
   status: { textAlign: 'center', color: '#5B6475', padding: '40px 0' },
   card: { background: '#fff', borderRadius: 24, padding: 14, display: 'grid', gap: 12, boxShadow: '0 8px 24px rgba(20,33,61,.10)' },
   cardHead: { display: 'flex', alignItems: 'center', gap: 10 },

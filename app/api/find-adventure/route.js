@@ -67,6 +67,8 @@ export async function GET(request) {
         }
       } catch {}
     }
+    // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
+    wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
     const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
     return Response.json({ ...adv, stops, wayStops, route });
   };
@@ -113,26 +115,87 @@ export async function GET(request) {
       noSuggestion: true,
     };
     const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
-    const seen = new Set();
-    const found = [];
-    for (let i = 0; i < 20 && found.length < 8; i++) {
-      const a = findAdventure(places, choice);
-      if (!a.stops?.length || !a.fit?.fits) continue;
-      const key = a.stops.map((s) => s.id).sort().join(',');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      // ממוצע של כל מדד על פני התחנות שדורגו
-      const scores = {};
-      for (const { key: k } of SCORE_CRITERIA) {
-        const vals = a.stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
-        scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
+    // בונים כמה הרפתקאות שונות לפי הבחירה, ומשאירים את אלה ש-accept מאשר
+    const collect = (ch, accept, tries = 20) => {
+      const seen = new Set();
+      const out = [];
+      for (let i = 0; i < tries && out.length < 8; i++) {
+        const a = findAdventure(places, ch);
+        if (!a.stops?.length || !accept(a)) continue;
+        const key = a.stops.map((s) => s.id).sort().join(',');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        // ממוצע של כל מדד על פני התחנות שדורגו
+        const scores = {};
+        for (const { key: k } of SCORE_CRITERIA) {
+          const vals = a.stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
+          scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
+        }
+        const known = Object.values(scores).filter((v) => v !== null);
+        const rank = known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3;
+        out.push({ a, scores, rank });
       }
-      const known = Object.values(scores).filter((v) => v !== null);
-      const rank = known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3;
-      found.push({ a, scores, rank });
+      return out.sort((x, y) => y.rank - x.rank);
+    };
+    const fits = (a) => a.fit?.fits;
+    const STY = ['ברגוע', 'קצת מזיעים', 'באים לעבוד'];
+    let notice = null;
+    // 1. בדיוק לפי מה שביקשו (אם הסגנון ירד – אחרי אלה שבסגנון המבוקש)
+    let found = collect(choice, fits).sort((x, y) => !!x.a.styleFallback - !!y.a.styleFallback);
+    // 2. אין – אוספים את הכי קרובות למה שביקשו, ומדרגים לפי כל הנתונים יחד: זמן, סגנון, מיקום וסוגי מקומות
+    if (!found.length && choice.region) {
+      const center = (r) => {
+        const ps = places.filter((p) => p.region === r && hasCoords(p));
+        return ps.length ? { lat: ps.reduce((n, p) => n + p.lat, 0) / ps.length, lng: ps.reduce((n, p) => n + p.lng, 0) / ps.length } : null;
+      };
+      const from = origin || center(choice.region);
+      const km = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * 0.85) * 111;
+      const near = REGIONS.filter((r) => r !== choice.region)
+        .map((r) => ({ r, c: center(r) }))
+        .filter((x) => x.c && from)
+        .sort((x, y) => km(from, x.c) - km(from, y.c))
+        .slice(0, 3);
+      const pool = [
+        ...collect(choice, (a) => a.fit?.reason === 'over'), // חורגות בקצת בזמן
+        ...near.flatMap(({ r }) => collect({ ...choice, region: r }, fits, 10).slice(0, 3)), // אזור קרוב
+        ...(choice.types?.length ? collect({ ...choice, types: [] }, fits, 10) : []), // סוגי מקומות אחרים
+      ];
+      const wantStyle = STY.indexOf(choice.style);
+      const seenKeys = new Set();
+      found = pool
+        .filter(({ a }) => {
+          const k = a.stops.map((s) => s.id).sort().join(',');
+          return !seenKeys.has(k) && seenKeys.add(k);
+        })
+        .map((o) => {
+          const { a } = o;
+          const diffs = [];
+          let penalty = 0;
+          if (!a.fit?.fits && a.fit?.overMinutes) {
+            diffs.push(`ארוכה ב-${a.fit.overMinutes} דק' מהזמן שבחרתם`);
+            penalty += a.fit.overMinutes / 15;
+          }
+          const sd = wantStyle >= 0 ? Math.abs(STY.indexOf(a.style) - wantStyle) : 0;
+          if (sd > 0) {
+            diffs.push(`בסגנון "${a.style}"`);
+            penalty += sd * 2;
+          }
+          if (a.region !== choice.region) {
+            diffs.push(`ב${a.region} (אזור קרוב)`);
+            const c = center(a.region);
+            penalty += 2 + (from && c ? km(from, c) / 30 : 2);
+          }
+          if (choice.types?.length && a.stops.some((s) => !choice.types.includes(s.type))) {
+            diffs.push('עם סוגי מקומות אחרים');
+            penalty += 2;
+          }
+          return { ...o, diffs, penalty };
+        })
+        .sort((x, y) => x.penalty - y.penalty || y.rank - x.rank);
+      if (found.length) notice = 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם – הנה הכי קרובות, מהכי מתאימה ומטה.';
     }
-    found.sort((x, y) => y.rank - x.rank);
-    const options = found.slice(0, 3).map(({ a, scores }) => ({
+    const options = found.slice(0, 3).map(({ a, scores, diffs }) => ({
+      diffs: diffs || [],
       ids: a.stops.map((s) => s.id),
       title: a.title,
       region: a.region,
@@ -148,7 +211,7 @@ export async function GET(request) {
       // רק קואורדינטות (המפה מזיזה ומטשטשת אותן) – בלי שמות
       spots: a.stops.filter(hasCoords).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })),
     }));
-    return Response.json({ options, origin });
+    return Response.json({ options, origin, notice });
   }
 
   // נבחרה אחת מ-3 האפשרויות (?pick=a,b,c): בונים אותה, ופותחים ישר (בלי ההצצה – כבר ראו אותה)
