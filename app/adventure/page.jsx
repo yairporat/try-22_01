@@ -354,6 +354,7 @@ function AdventurePreview() {
     // עוברים בדיוק להרפתקה שהוצעה (אותן תחנות)
     if (sug.stopIds?.length) {
       const q = new URLSearchParams({ stops: sug.stopIds.join(','), title: sug.title || '', region: sug.region || '' });
+      q.set('teaser', '1'); // ההמלצה נפתחת קודם בהצצה – בלי לחשוף את התחנות
       if (sug.canAddMore) q.set('hint', '1'); // "אפשר להוסיף תחנה נוספת"
       if (sug.style) q.set('style', sug.style);
       if (sug.duration) q.set('duration', sug.duration);

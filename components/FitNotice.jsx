@@ -83,7 +83,6 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
               {what} · {s.stops} {s.stops === 1 ? 'תחנה' : 'תחנות'}
               {s.totalMinutes ? ` · כ-${formatMinutes(s.totalMinutes)} כולל נסיעות` : ''}
             </p>
-            {s.names?.length ? <p style={st.suggNames}>{s.names.join(' ← ')}</p> : null}
           </div>
         ) : (
           <p style={st.text}>אפשר להחליף את ההרפתקה ולבחור אזור או זמן אחר.</p>
