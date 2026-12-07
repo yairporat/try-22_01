@@ -71,6 +71,15 @@ export async function GET(request) {
     // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
     wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
     const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
+    // "מומלץ לעצירה": ההצעה שהכי משלימה את ההרפתקה – מעיין+תצפית או מסלול+תצפית – והכי קרובה (הכי מעט דקות נוספות)
+    if (wayStops.length) {
+      const have = new Set(stops.map((s) => s.type));
+      const completes = (t) => !have.has(t) && ((t === 'תצפית' && (have.has('מעיין') || have.has('מסלול'))) || ((t === 'מעיין' || t === 'מסלול') && have.has('תצפית')));
+      const score = (w) => (completes(w.type) ? 3 : have.has(w.type) ? 0 : 1) - (w.extraMinutes || 0) / 10;
+      const best = [...wayStops].sort((a, b) => score(b) - score(a))[0];
+      wayStops = [{ ...best, recommended: true }, ...wayStops.filter((w) => w !== best)];
+    }
+
     // הדירוג של ההרפתקה: ממוצע של המדדים שהמנהל נתן לתחנות (וואו, שווה את המאמץ, נסתרות)
     // ושל הדירוג הממוצע שהמשתמשים נתנו לתחנות. נשלח רק המספר הסופי
     let scores = null;

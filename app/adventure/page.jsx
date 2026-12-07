@@ -608,12 +608,15 @@ function AdventurePreview() {
           {adventure.wayStops
             .filter((w) => !adventure.stops.some((s) => s.id === w.id))
             .map((w) => (
-              <div key={w.id} style={{ ...st.wayItem, ...(w.breakStop ? { border: '2px solid #F26B1D' } : null) }}>
+              <div key={w.id} style={{ ...st.wayItem, ...(w.breakStop || w.recommended ? { border: '2px solid #F26B1D' } : null) }}>
                 <span style={{ ...st.thumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">
                   {w.image ? null : <TypeIcon type={w.type} size={20} />}
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
-                  <b style={{ fontSize: 15 }}>{w.name}</b>
+                  <b style={{ fontSize: 15 }}>
+                    {w.name}
+                    {w.recommended ? <span style={st.recBadge}>⭐ מומלץ לעצירה</span> : null}
+                  </b>
                   <small style={{ color: MUTED, fontSize: 12 }}>
                     {w.type} · {w.region} · {w.breakLeg === 'back' || w.insertAt >= adventure.stops.length ? 'בדרך הביתה' : w.insertAt ? `לפני תחנה ${w.insertAt + 1}` : 'בדרך לתחנה הראשונה'} · בערך {formatMinutes(w.extraMinutes)} נוספות{w.roads ? ` · ${w.roads}` : ''}
                   </small>
@@ -693,6 +696,7 @@ const INK = '#14213D';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   exitBack: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
   exitBox: { background: '#fff', borderRadius: 26, padding: '22px 20px', maxWidth: 380, width: '100%', display: 'grid', gap: 12, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)' },
   exitYes: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
