@@ -160,6 +160,7 @@ function AdventurePreview() {
 
   // חזרה אחורה (או למסך הבית, אם נכנסו ישר לעמוד)
   const [confirmExit, setConfirmExit] = useState(false);
+  const [fallbackOk, setFallbackOk] = useState(false); // אישרו הרפתקה ברמה אחת פחות
   const savedKeyRef = useRef(null);
   // הרפתקה שבחרו ("קנו") – נשמרת ב"ההרפתקאות שלי" (בפרופיל), כדי שאפשר יהיה לחזור אליה
   const ownAdventure = !!adventure?.purchased && !adventure?.curatedId && !params.get('curated');
@@ -377,6 +378,19 @@ function AdventurePreview() {
         onOriginChange={() => setOriginVersion((v) => v + 1)}
         onClose={() => setFitClosed(true)}
       />
+    ) : adventure?.styleFallback && !fallbackOk ? (
+      // לא נמצאה הרפתקה בסגנון שבחרו – מציעים רמה אחת פחות, ושואלים אם רוצים אותה
+      <div role="dialog" aria-modal="true" aria-label="הרפתקה ברמה אחת פחות" style={st.exitBack}>
+        <div style={st.exitBox}>
+          <div style={{ fontSize: 42 }} aria-hidden="true">🥾</div>
+          <h2 style={{ margin: 0, fontSize: 21 }}>לא מצאנו הרפתקה בסגנון &quot;{adventure.styleFallback.from}&quot;</h2>
+          <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>
+            אין הרפתקה בסגנון הזה שמתאימה לזמן ולאזור שבחרתם. מצאנו הרפתקה ברמה אחת פחות – &quot;{adventure.styleFallback.to}&quot;. רוצים לצאת אליה?
+          </p>
+          <button type="button" style={st.exitYes} onClick={() => setFallbackOk(true)}>כן, אני רוצה</button>
+          <button type="button" style={st.exitNo} onClick={chooseOther}>לבחור משהו אחר</button>
+        </div>
+      </div>
     ) : null;
 
   if (error || !adventure) {
@@ -517,7 +531,7 @@ function AdventurePreview() {
 
       {adventure.styleFallback && (
         <p className="o4" style={st.fallbackNote} role="status">
-          לא מצאנו הרפתקה בסגנון &quot;{adventure.styleFallback.from}&quot; שמתאימה לזמן ולאזור שבחרתם, אז בנינו לכם הרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot;.
+          ההרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot; – רמה אחת פחות ממה שבחרתם (&quot;{adventure.styleFallback.from}&quot;).
         </p>
       )}
 
