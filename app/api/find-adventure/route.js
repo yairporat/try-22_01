@@ -1,4 +1,5 @@
-import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd } from '../../../lib/adventure';
+import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setLearning } from '../../../lib/adventure';
+import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureDate } from '../../../lib/traffic';
 import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
@@ -50,6 +51,8 @@ export async function GET(request) {
       ? { lat: elat, lng: elng, label: (q.get('elabel') || 'נקודת הסיום').slice(0, 40) }
       : null;
   setTripEnd(end);
+  // מה שנלמד מהמשוב של המטיילים – משפיע על בחירת המקומות והשילובים
+  setLearning(await getLearning(places).catch(() => null));
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
   const departAt = departureDate(q.get('depart')).toISOString();
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור

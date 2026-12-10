@@ -37,6 +37,7 @@ const TABS = [
   { id: 'users', label: 'משתמשים' },
   { id: 'quest', label: 'מסע' },
   { id: 'reviews', label: 'דירוגים' },
+  { id: 'learning', label: 'מה למדנו' },
   { id: 'tools', label: 'כלי בדיקה' },
 ];
 
@@ -118,6 +119,7 @@ function Admin() {
       {tab === 'texts' && <TextsTab notify={notify} />}
       {tab === 'users' && <UsersTab notify={notify} />}
       {tab === 'quest' && <QuestTab notify={notify} />}
+      {tab === 'learning' && <LearningTab />}
       {tab === 'reviews' && <ReviewsTab notify={notify} />}
       {tab === 'tools' && <ToolsTab notify={notify} />}
 
@@ -797,6 +799,49 @@ function TextRow({ def, current, changed, onSave }) {
 // ---------------- המלצות ----------------
 // ---------------- מסע ----------------
 // המקומות במסע (התיבה בסרגל), לפי הסדר. כל מקום נפתח אחרי שמגיעים לקודם; בסוף – תיבת אוצר
+// מה האפליקציה למדה מהמשוב של המטיילים (דירוג תחנות, דירוג סופי, עצירה באמצע)
+function LearningTab() {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    api('/api/admin/learning').then(setData).catch((e) => setErr(e.message));
+  }, []);
+  if (err) return <p style={st.muted}>{err}</p>;
+  if (!data) return <p style={st.muted}>טוען...</p>;
+  const section = (title, items) => {
+    const sorted = [...items].sort((a, b) => b.bonus - a.bonus);
+    const top = sorted.filter((x) => x.bonus > 0).slice(0, 10);
+    const low = sorted.filter((x) => x.bonus < 0).slice(-10).reverse();
+    const row = (x, good) => (
+      <li key={x.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: `1px solid ${LINE}` }}>
+        <span>{x.label}</span>
+        <span style={{ color: good ? '#0E7A5C' : '#C2410C', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          {good ? '▲' : '▼'} {Math.abs(x.bonus).toFixed(2)} <small style={{ color: MUTED, fontWeight: 400 }}>({x.n} דירוגים)</small>
+        </span>
+      </li>
+    );
+    return (
+      <section style={{ display: 'grid', gap: 6 }}>
+        <h3 style={{ margin: '10px 0 0', fontSize: 17 }}>{title}</h3>
+        {!top.length && !low.length ? <p style={st.muted}>עוד אין מספיק משוב.</p> : null}
+        {top.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{top.map((x) => row(x, true))}</ul> : null}
+        {low.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{low.map((x) => row(x, false))}</ul> : null}
+      </section>
+    );
+  };
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <h2 style={st.h2}>מה למדנו מהמטיילים</h2>
+      <p style={st.muted}>
+        אחרי כל הרפתקה המטיילים מדרגים כל תחנה ואת ההרפתקה כולה. מקומות ושילובים שאהבו (▲) מוצעים יותר, ומה שפחות אהבו (▼) – פחות. מקום שלא מצאו או שהיה סגור נחשב משוב שלילי. דירוג בודד כמעט לא משנה – ההשפעה גדלה ככל שיש יותר דירוגים. מתעדכן כל 10 דקות.
+      </p>
+      {section('מקומות', data.places)}
+      {section('שילובי סוגים', data.combos)}
+      {section('זוגות מקומות', data.pairs)}
+    </div>
+  );
+}
+
 function QuestTab({ notify }) {
   const { t } = useSite();
   const [places, setPlaces] = useState([]);
