@@ -160,6 +160,8 @@ function AdventurePreview() {
 
   // חזרה אחורה (או למסך הבית, אם נכנסו ישר לעמוד)
   const [confirmExit, setConfirmExit] = useState(false);
+  const [visited, setVisited] = useState({}); // מקומות שכבר ביקרתי – מסומנים בקטן
+  useEffect(() => setVisited(loadVisited()), []);
   const [fallbackOk, setFallbackOk] = useState(false); // אישרו הרפתקה ברמה אחת פחות
   const savedKeyRef = useRef(null);
   // הרפתקה שבחרו ("קנו") – נשמרת ב"ההרפתקאות שלי" (בפרופיל), כדי שאפשר יהיה לחזור אליה
@@ -572,6 +574,7 @@ function AdventurePreview() {
                 <TypeIcon type={s.type} /> {s.type}
                 {s.onTheWay ? <span style={st.onWay}>תחנה בדרך</span> : null}
               </small>
+              {visited[s.id] ? <small style={st.beenHere}>✓ ביקרת כאן כבר</small> : null}
             </span>
             {!locked && !s.onTheWay && !adventure.swapped && (
               <button
@@ -629,6 +632,7 @@ function AdventurePreview() {
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                   <b style={{ fontSize: 15 }}>
                     {w.name}
+                    {visited[w.id] ? <small style={{ ...st.beenHere, display: 'inline', marginInlineStart: 6 }}>✓ ביקרת כאן כבר</small> : null}
                     {w.recommended ? <span style={st.recBadge}>⭐ מומלץ לעצירה</span> : null}
                   </b>
                   <small style={{ color: MUTED, fontSize: 12 }}>
@@ -710,6 +714,7 @@ const INK = '#14213D';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  beenHere: { display: 'block', color: '#0E7A5C', fontSize: 12, fontWeight: 600, marginTop: 2 },
   recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   exitBack: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
   exitBox: { background: '#fff', borderRadius: 26, padding: '22px 20px', maxWidth: 380, width: '100%', display: 'grid', gap: 12, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)' },
