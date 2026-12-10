@@ -160,6 +160,7 @@ function AdventurePreview() {
 
   // חזרה אחורה (או למסך הבית, אם נכנסו ישר לעמוד)
   const [confirmExit, setConfirmExit] = useState(false);
+  const [beforeSwap, setBeforeSwap] = useState(null); // ההרפתקה לפני ההחלפה – כדי להחזיר
   const [visited, setVisited] = useState({}); // מקומות שכבר ביקרתי – מסומנים בקטן
   useEffect(() => setVisited(loadVisited()), []);
   const [fallbackOk, setFallbackOk] = useState(false); // אישרו הרפתקה ברמה אחת פחות
@@ -330,7 +331,8 @@ function AdventurePreview() {
         data.stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || adventure.stops.some((y) => y.id === x.id && y.onTheWay) }));
         const old = adventure.stops[i].name;
         const added = data.stops.find((s) => !adventure.stops.some((x) => x.id === s.id));
-        // אפשר להחליף רק פעם אחת בהרפתקה
+        // אפשר להחליף רק פעם אחת בהרפתקה – אבל אפשר להחזיר את התחנה הקודמת
+        setBeforeSwap({ adventure, oldName: old, newName: added?.name || '' });
         setAdventure({ ...data, purchased: true, swapped: true, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
         setSelected(null);
         setFav(false);
@@ -608,6 +610,23 @@ function AdventurePreview() {
         ))}
       </ol>
 
+      {beforeSwap && adventure.swapped && !locked ? (
+        <div style={st.hintBox}>
+          <span style={{ flex: 1 }}>🔄 {beforeSwap.oldName} הוחלף{beforeSwap.newName ? ` ב${beforeSwap.newName}` : ''}.</span>
+          <button
+            type="button"
+            style={st.wayAdd}
+            onClick={() => {
+              setAdventure({ ...beforeSwap.adventure, swapped: true }); // חוזרים לתחנה הקודמת (ההחלפה כבר נוצלה)
+              setBeforeSwap(null);
+              setSelected(null);
+              notify(`${beforeSwap.oldName} חזר להרפתקה`);
+            }}
+          >
+            ↩️ להחזיר את {beforeSwap.oldName}
+          </button>
+        </div>
+      ) : null}
       {/* "אפשר להוסיף תחנה נוספת" – הוסר: תחנה נוספת מוצעת רק כעצירה בדרך */}
       {false && !locked && !adventure.addedOne && (adventure.canAddMore || params.get('hint') === '1') && adventure.stops.length < 6 && (
         <div style={st.hintBox}>

@@ -79,7 +79,8 @@ export default function Home() {
                   <span className="cmeta">
                     {r ? <Birds value={r.avg} size={15} /> : null}
                     <span>
-                      {c.region} · {c.totalMinutes ? `🕒 ${formatMinutes(c.totalMinutes)} מכאן` : c.duration}
+                      {c.region} · 🕒 {formatMinutes(c.areaMinutes)}
+                      {c.totalMinutes ? ` · 🚗 ${formatMinutes(c.totalMinutes)} מכאן` : ''}
                     </span>
                   </span>
                 </button>
