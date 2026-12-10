@@ -725,7 +725,7 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 // ---------- מסך סיום ----------
 function Summary({ trip, userPos, onDone, onHome }) {
   const [busy, setBusy] = useState(false);
-  const [worth, setWorth] = useState(null); // "האם הנסיעה הייתה שווה?" 3 / 2 / 1
+  const [worth, setWorth] = useState(null); // "האם הנסיעה הייתה שווה?" 👍 = 3 / 👎 = 1
   const stops = trip.adventure.stops;
   const done = stops.filter((s) => trip.verified[s.id]).length;
   const complete = trip.ended.status === 'completed' && done === stops.length;
@@ -776,17 +776,17 @@ function Summary({ trip, userPos, onDone, onHome }) {
             <b style={{ fontSize: 17 }}>האם הנסיעה הייתה שווה?</b>
             <div style={{ display: 'flex', gap: 8 }}>
               {[
-                [3, '🤩 בטוח'],
-                [2, '🙂 בערך'],
-                [1, '😕 לא ממש'],
-              ].map(([v, label]) => (
+                [3, '👍', 'כן, הייתה שווה'],
+                [1, '👎', 'לא הייתה שווה'],
+              ].map(([v, label, aria]) => (
                 <button
                   key={v}
                   type="button"
                   role="radio"
                   aria-checked={worth === v}
+                  aria-label={aria}
                   onClick={() => setWorth(worth === v ? null : v)}
-                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '2px solid #F26B1D' : '2px solid #E3E8EF', background: worth === v ? '#FFF1E8' : '#fff', color: '#14213D' }}
+                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, fontSize: 30, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '2px solid #F26B1D' : '2px solid #E3E8EF', background: worth === v ? '#FFF1E8' : '#fff', color: '#14213D' }}
                 >
                   {label}
                 </button>
