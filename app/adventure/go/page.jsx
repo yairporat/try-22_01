@@ -772,6 +772,8 @@ function Summary({ trip, userPos, onDone, onHome }) {
           <NoStopsReason busy={busy} initial={trip.ended.reason} onSubmit={finish} />
         ) : (
           <>
+          {/* בטיול בכיוון אחד (נקודת סיום אחרת) לא שואלים */}
+          {trip.adventure.plan?.end ? null : (
           <div role="radiogroup" aria-label="האם הנסיעה הייתה שווה?" style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
             <b style={{ fontSize: 17 }}>האם הנסיעה הייתה שווה?</b>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -793,6 +795,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
               ))}
             </div>
           </div>
+          )}
           <PhoenixRating
             title="איך הייתה ההרפתקה?"
             placeholder="ביקורת על ההרפתקה כולה"
