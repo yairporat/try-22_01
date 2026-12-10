@@ -33,7 +33,17 @@ export async function POST(request, { params }) {
       points_awarded: complete ? Number(b.points) || 0 : 0,
       finished_at: run.finished_at || new Date().toISOString(),
     };
-    await updateRun(id, changes);
+    // "האם הנסיעה הייתה שווה?" (3 מאוד / 2 בערך / 1 לא) וכמה נסעו – ללמידה
+    const worth = Number(b.worth_drive);
+    const extra = {
+      worth_drive: [1, 2, 3].includes(worth) ? worth : null,
+      drive_minutes: Number.isFinite(Number(b.drive_minutes)) && b.drive_minutes !== null ? Math.max(0, Math.min(1440, Math.round(Number(b.drive_minutes)))) : null,
+    };
+    try {
+      await updateRun(id, { ...changes, ...extra });
+    } catch {
+      await updateRun(id, changes); // עוד לא הוסיפו את העמודות (012_worth_drive.sql)
+    }
 
     // מייל אחד בלבד, בסוף ההרפתקה
     if (run.summary_sent_at) return Response.json({ ok: true, status, emailed: 'already' });

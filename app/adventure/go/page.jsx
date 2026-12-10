@@ -211,6 +211,8 @@ export default function GoPage() {
                 final_review: final?.review || '',
                 early_end_reason: final?.reason || trip.ended.reason,
                 early_end_other: final?.reason ? final.other : trip.ended.other,
+                worth_drive: final?.worth || null,
+                drive_minutes: (trip.adventure.plan?.toStart?.minutes || 0) + (trip.adventure.plan?.back?.minutes || 0) || null,
                 points: complete ? ADVENTURE_REWARD : 0,
               })).emailed;
             } catch {}
@@ -723,13 +725,14 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 // ---------- מסך סיום ----------
 function Summary({ trip, userPos, onDone, onHome }) {
   const [busy, setBusy] = useState(false);
+  const [worth, setWorth] = useState(null); // "האם הנסיעה הייתה שווה?" 👍 = 3 / 👎 = 1
   const stops = trip.adventure.stops;
   const done = stops.filter((s) => trip.verified[s.id]).length;
   const complete = trip.ended.status === 'completed' && done === stops.length;
 
   async function finish(final) {
     setBusy(true);
-    await onDone(final);
+    await onDone(worth ? { ...(final || {}), worth } : final);
     setBusy(false);
   }
 
@@ -768,6 +771,28 @@ function Summary({ trip, userPos, onDone, onHome }) {
         ) : done === 0 ? (
           <NoStopsReason busy={busy} initial={trip.ended.reason} onSubmit={finish} />
         ) : (
+          <>
+          <div role="radiogroup" aria-label="האם הנסיעה הייתה שווה?" style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
+            <b style={{ fontSize: 17 }}>האם הנסיעה הייתה שווה?</b>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {[
+                [3, '👍', 'כן, הייתה שווה'],
+                [1, '👎', 'לא הייתה שווה'],
+              ].map(([v, label, aria]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={worth === v}
+                  aria-label={aria}
+                  onClick={() => setWorth(worth === v ? null : v)}
+                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, fontSize: 30, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '2px solid #F26B1D' : '2px solid #E3E8EF', background: worth === v ? '#FFF1E8' : '#fff', color: '#14213D' }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <PhoenixRating
             title="איך הייתה ההרפתקה?"
             placeholder="ביקורת על ההרפתקה כולה"
@@ -777,6 +802,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
             onSubmit={finish}
             onSkip={() => finish(null)}
           />
+          </>
         )}
       </section>
 
@@ -795,7 +821,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
         })}
       </ol>
 
-      <GoBack origin={trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />
+ <GoBack origin={trip.adventure.plan?.end || trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />
 
       <button type="button" style={st.primary} disabled={busy} onClick={async () => { if (!trip.finishSent) await finish(null); onHome(); }}>
         חזרה למסך הבית

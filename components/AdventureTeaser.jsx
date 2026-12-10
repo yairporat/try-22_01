@@ -133,7 +133,7 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
         <Row label="יציאה" value={time(start)} />
         {plan.toStart ? <Row label="נסיעה לתחנה הראשונה" value={`${formatMinutes(plan.toStart.minutes)} · ${Math.round(plan.toStart.km)} ק"מ`} /> : null}
         {firstAt ? <Row label="הגעה לתחנה הראשונה" value={time(firstAt)} /> : null}
-        {endAt ? <Row label={plan.back ? 'חזרה הביתה (משוער)' : 'סיום משוער'} value={time(endAt)} strong /> : null}
+        {endAt ? <Row label={plan.back ? (plan.end ? `הגעה ל${plan.end.label} (משוער)` : 'חזרה הביתה (משוער)') : 'סיום משוער'} value={time(endAt)} strong /> : null}
         {types.length ? <Row label="מה מחכה לכם" value={types.join(' · ')} /> : null}
       </section>
 

@@ -1,4 +1,5 @@
-import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS } from '../../../lib/adventure';
+import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setLearning } from '../../../lib/adventure';
+import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureDate } from '../../../lib/traffic';
 import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
@@ -7,8 +8,8 @@ import { SCORE_CRITERIA } from '../../../lib/scores';
 import { getPublicRatings } from '../../../lib/runs';
 
 // קו המסלול בכבישים (מנקודת היציאה ודרך כל התחנות) – לציור על המפה. עד ~400 נקודות
-async function routeLine(origin, stops) {
-  const pts = [...(hasCoords(origin) ? [origin] : []), ...stops.filter(hasCoords)];
+async function routeLine(origin, stops, end = null) {
+  const pts = [...(hasCoords(origin) ? [origin] : []), ...stops.filter(hasCoords), ...(hasCoords(origin) && hasCoords(end) ? [end] : [])];
   if (pts.length < 2) return null;
   try {
     const { line } = await routeThrough(pts);
@@ -42,6 +43,16 @@ export async function GET(request) {
     q.get('olat') && Number.isFinite(olat) && Number.isFinite(olng)
       ? { lat: olat, lng: olng, label: (q.get('olabel') || 'המיקום שלך').slice(0, 40) }
       : null;
+  // נקודת הסיום (?elat=&elng=&elabel=) – טיול בכיוון אחד. בלי – חוזרים לנקודת היציאה
+  const elat = Number(q.get('elat'));
+  const elng = Number(q.get('elng'));
+  const end =
+    origin && q.get('elat') && Number.isFinite(elat) && Number.isFinite(elng)
+      ? { lat: elat, lng: elng, label: (q.get('elabel') || 'נקודת הסיום').slice(0, 40) }
+      : null;
+  setTripEnd(end);
+  // מה שנלמד מהמשוב של המטיילים – משפיע על בחירת המקומות והשילובים
+  setLearning(await getLearning(places).catch(() => null));
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
   const departAt = departureDate(q.get('depart')).toISOString();
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור
@@ -54,13 +65,13 @@ export async function GET(request) {
       try {
         const removed = (q.get('removed') || '').split(',').filter(Boolean);
         const skip = [...stops.map((s) => s.id), ...exclude, ...removed];
-        wayStops = await findWayStops(places, { origin, stops, skip });
+        wayStops = await findWayStops(places, { origin, stops, skip, end });
         // נסיעה של יותר משעה וחצי – ממליצים על עצירה באמצע הדרך
         const plan = adv.plan || {};
         const legs = [
           { leg: plan.toStart, from: origin, to: stops[0], insertAt: 0, kind: 'to' },
           ...(plan.between || []).map((l, i) => ({ leg: l, from: stops[i], to: stops[i + 1], insertAt: i + 1, kind: 'between' })),
-          { leg: plan.back, from: stops[stops.length - 1], to: origin, insertAt: stops.length, kind: 'back' },
+          { leg: plan.back, from: stops[stops.length - 1], to: end || origin, insertAt: stops.length, kind: 'back' },
         ].filter((x) => x.leg?.minutes > LONG_DRIVE_MIN);
         for (const l of legs.slice(0, 2)) {
           const b = await findBreakStop(places, { from: l.from, to: l.to, skip: [...skip, ...wayStops.map((w) => w.id)] });
@@ -70,7 +81,7 @@ export async function GET(request) {
     }
     // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
     wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
-    const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops);
+    const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops, end);
     // "מומלץ לעצירה": ההצעה שהכי משלימה את ההרפתקה – מעיין+תצפית או מסלול+תצפית – והכי קרובה (הכי מעט דקות נוספות)
     if (wayStops.length) {
       const have = new Set(stops.map((s) => s.type));

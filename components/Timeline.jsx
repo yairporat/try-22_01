@@ -68,7 +68,14 @@ export default function Timeline({ adventure }) {
   });
   if (breaks) rows.push(<Leg key="break" leg={{ minutes: breaks }} text="הפסקות, אוכל ועצירות בדרך" icon="🥪" />);
   const backLeg = legFor('back', 0);
-  if (backLeg) rows.push(<Leg key="back" leg={backLeg} text={`חזרה ל${origin.label === 'המיקום שלך' ? 'נקודת היציאה' : origin.label}`} icon="🏠" />);
+  if (backLeg)
+    rows.push(
+      plan.end ? (
+        <Leg key="back" leg={backLeg} text={`נסיעה לנקודת הסיום: ${plan.end.label}`} icon="🏁" />
+      ) : (
+        <Leg key="back" leg={backLeg} text={`חזרה ל${origin.label === 'המיקום שלך' ? 'נקודת היציאה' : origin.label}`} icon="🏠" />
+      ),
+    );
 
   return (
     <section style={st.box} aria-label="לוח זמנים">
@@ -86,7 +93,7 @@ export default function Timeline({ adventure }) {
       </div>
       {origin ? (
         <p style={st.note}>
-          {leaveLater ? `יוצאים ב-${fmt(departMs)}, חוזרים` : 'אם יוצאים עכשיו, חוזרים'} בערך ב-{back}.
+          {leaveLater ? `יוצאים ב-${fmt(departMs)}, ${plan?.end ? 'מגיעים לנקודת הסיום' : 'חוזרים'}` : `אם יוצאים עכשיו, ${plan?.end ? 'מגיעים לנקודת הסיום' : 'חוזרים'}`} בערך ב-{back}.
         </p>
       ) : null}
       {trafficMin > 0 || legs.some((l) => l.traffic) ? (
@@ -126,7 +133,7 @@ function legPairs(adv) {
   const pairs = [];
   if (o && plan.toStart) pairs.push([o, stops[0]]);
   stops.slice(1).forEach((s, i) => pairs.push([stops[i], s]));
-  if (o && plan.back) pairs.push([stops[stops.length - 1], o]);
+  if (o && plan.back) pairs.push([stops[stops.length - 1], plan.end || o]);
   return pairs;
 }
 
