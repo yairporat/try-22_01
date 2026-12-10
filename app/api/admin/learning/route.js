@@ -18,6 +18,7 @@ export async function GET(request) {
       places: list(L.places, (k) => name.get(k) || k),
       pairs: list(L.pairs, (k) => k.split('|').map((id) => name.get(id) || id).join(' + ')),
       combos: list(L.combos, (k) => k.replace(/\+/g, ' + ')),
+      far: list(L.far, (k) => name.get(k) || k),
     });
   } catch (e) {
     return Response.json({ error: safeError(e) }, { status: 500 });

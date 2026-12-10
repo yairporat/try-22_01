@@ -838,6 +838,7 @@ function LearningTab() {
       {section('מקומות', data.places)}
       {section('שילובי סוגים', data.combos)}
       {section('זוגות מקומות', data.pairs)}
+      {section('"הנסיעה הייתה שווה?" – כשנוסעים רחוק', data.far || [])}
     </div>
   );
 }
