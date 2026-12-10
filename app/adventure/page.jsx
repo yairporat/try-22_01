@@ -193,6 +193,7 @@ function AdventurePreview() {
       q.set('olabel', o.label);
     }
     if (params.get('depart')) q.set('depart', params.get('depart'));
+    for (const k of ['elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // נקודת סיום אחרת
     if (params.get('newOnly') === '1') {
       const seen = Object.keys(loadVisited());
       if (seen.length) q.set('exclude', seen.join(','));

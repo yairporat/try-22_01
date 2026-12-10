@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { loadProfile, restoreProfile } from '../../lib/profile';
 import OriginPicker from '../../components/OriginPicker';
+import EndPicker from '../../components/EndPicker';
 import TabBar from '../../components/TabBar';
 import { navBack } from '../../lib/nav';
 import { T, useSite } from '../../components/Site';
@@ -35,6 +36,7 @@ function NewAdventure() {
   const [types, setTypes] = useState([]); // מה בא לכם: מעיין / תצפית / מסלול (ריק = הכל)
   const [depart, setDepart] = useState('');
   const [newOnly, setNewOnly] = useState(true); // רק מקומות שעוד לא ביקרתי בהם
+  const [end, setEnd] = useState(null); // נקודת סיום אחרת (טיול בכיוון אחד). null = חוזרים לנקודת היציאה
 
   useEffect(() => {
     restoreProfile().then((p) => !p && router.replace('/welcome'));
@@ -57,6 +59,9 @@ function NewAdventure() {
     else if (m === 'custom' || r) setMode('custom');
     if (/^\d{2}:\d{2}$/.test(params.get('depart') || '')) setDepart(params.get('depart'));
     if (params.get('newOnly') === '0') setNewOnly(false);
+    const el = Number(params.get('elat'));
+    const eg = Number(params.get('elng'));
+    if (params.get('elat') && Number.isFinite(el) && Number.isFinite(eg)) setEnd({ lat: el, lng: eg, label: params.get('elabel') || 'נקודת הסיום' });
   }, [params, router]);
 
   const ready = mode === 'surprise' || (mode === 'custom' && region && duration && style);
@@ -72,6 +77,11 @@ function NewAdventure() {
     } else if (duration) q.set('duration', duration); // "הפתע אותי" עם משך (לא חובה)
     if (depart) q.set('depart', depart);
     if (newOnly) q.set('newOnly', '1');
+    if (end) {
+      q.set('elat', end.lat.toFixed(5));
+      q.set('elng', end.lng.toFixed(5));
+      q.set('elabel', end.label);
+    }
     q.set('t', Date.now().toString(36)); // כל לחיצה – הרפתקה חדשה (רענון של העמוד שומר את אותה אחת)
     router.push(`/adventure?${q.toString()}`);
   }
@@ -96,6 +106,9 @@ function NewAdventure() {
           <T k="new.title" as="h1" className="q" />
 
           <OriginPicker />
+          <div style={{ marginTop: 8 }}>
+            <EndPicker value={end} onChange={setEnd} />
+          </div>
 
           <div className="tiles">
             <button type="button" className={`tile${mode === 'surprise' ? ' on' : ''}`} aria-pressed={mode === 'surprise'} onClick={() => setMode('surprise')}>

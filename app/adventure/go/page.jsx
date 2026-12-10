@@ -795,7 +795,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
         })}
       </ol>
 
-      <GoBack origin={trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />
+ <GoBack origin={trip.adventure.plan?.end || trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />
 
       <button type="button" style={st.primary} disabled={busy} onClick={async () => { if (!trip.finishSent) await finish(null); onHome(); }}>
         חזרה למסך הבית
