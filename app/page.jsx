@@ -11,6 +11,8 @@ import TabBar from '../components/TabBar';
 import { T, useSite } from '../components/Site';
 import Birds from '../components/Birds';
 import { activeTrip } from '../lib/history';
+import { resolveOrigin } from '../lib/origin';
+import { formatMinutes } from '../lib/travel';
 
 
 export default function Home() {
@@ -30,6 +32,11 @@ export default function Home() {
     });
     setCoins(loadWallet().coins);
     fetch('/api/curated').then((r) => r.json()).then(setCurated).catch(() => setCurated([]));
+    // הזמן של כל הרפתקה – מהמקום שבו אני נמצא (כל הטיול, כולל הנסיעות)
+    resolveOrigin()
+      .then((o) => (o ? fetch(`/api/curated?olat=${o.lat.toFixed(5)}&olng=${o.lng.toFixed(5)}`).then((r) => r.json()) : null))
+      .then((d) => Array.isArray(d) && d.length && setCurated(d))
+      .catch(() => {});
     fetch('/api/ratings').then((r) => r.json()).then(setRatings).catch(() => {});
     setTrip(activeTrip());
   }, [router]);
@@ -72,7 +79,7 @@ export default function Home() {
                   <span className="cmeta">
                     {r ? <Birds value={r.avg} size={15} /> : null}
                     <span>
-                      {c.region} · {c.duration}
+                      {c.region} · {c.totalMinutes ? `🕒 ${formatMinutes(c.totalMinutes)} מכאן` : c.duration}
                     </span>
                   </span>
                 </button>
