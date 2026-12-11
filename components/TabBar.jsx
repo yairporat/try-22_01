@@ -1,6 +1,6 @@
 'use client';
 
-// הסרגל התחתון לכל העמודים: בית · מפה · [+ הרפתקאה חדשה] · מסע (התיבה) · פרופיל. המועדפים – דרך הפרופיל
+// הסרגל התחתון לכל העמודים: מומלצים (⭐) · מפה · [+ הרפתקאה חדשה] · מסע (התיבה) · פרופיל. המועדפים – דרך הפרופיל
 // הכפתור העגול באמצע פותח את מסך "הרפתקאה חדשה".
 
 import { useEffect } from 'react';
@@ -8,7 +8,8 @@ import { useRouter } from 'next/navigation';
 import { useSite } from './Site';
 
 const ICONS = {
-  home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z" />,
+  // "מומלצים" – כוכב
+  home: <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5z" />,
   map: <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />,
   favorites: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
   // תיבת אוצר
@@ -92,7 +93,7 @@ export default function TabBar({ active }) {
         aria-current={on ? 'page' : undefined}
         onClick={() => !on && router.push(x.href)}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill={on && x.id === 'favorites' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill={on && (x.id === 'favorites' || x.id === 'home') ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           {ICONS[x.id]}
         </svg>
         <span>{t(`tabs.${x.id}`)}</span>

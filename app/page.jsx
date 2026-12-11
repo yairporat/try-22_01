@@ -1,7 +1,7 @@
 'use client';
 
-// מסך הבית – בסגנון הפניקס (כחול, כתום, צהוב), נקי ונגיש: ברכה ומטבעות, כרטיס ראשי "לאן עפים היום?",
-// שלושה קיצורי דרך (הפתיעו אותי / בונים בעצמנו / המסע), והרפתקאות מומלצות.
+// מסך "מומלצים" (⭐ בסרגל התחתון) – בסגנון הפניקס, נקי ונגיש: הרפתקאות מומלצות ומקומות מומלצים.
+// הרפתקה חדשה – בכפתור העגול שבאמצע הסרגל.
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,6 +12,7 @@ import Birds from '../components/Birds';
 import { activeTrip } from '../lib/history';
 import { resolveOrigin } from '../lib/origin';
 import { formatMinutes } from '../lib/travel';
+import PlaceInfo from '../components/PlaceInfo';
 
 
 export default function Home() {
@@ -22,6 +23,8 @@ export default function Home() {
   const [trip, setTrip] = useState(null); // הרפתקה שעצרתי באמצע
   const [userName, setUserName] = useState('');
   const [coins, setCoins] = useState(START_COINS);
+  const [places, setPlaces] = useState(null); // מקומות מומלצים
+  const [openPlace, setOpenPlace] = useState(null);
 
   useEffect(() => {
     // משתמש חדש – קודם מסך הפתיחה וההרשמה. מי שכבר נרשם נכנס ישר
@@ -37,6 +40,7 @@ export default function Home() {
       .then((d) => Array.isArray(d) && d.length && setCurated(d))
       .catch(() => {});
     fetch('/api/ratings').then((r) => r.json()).then(setRatings).catch(() => {});
+    fetch('/api/places').then((r) => r.json()).then((d) => setPlaces(Array.isArray(d) ? d : [])).catch(() => setPlaces([]));
     setTrip(activeTrip());
   }, [router]);
 
@@ -72,33 +76,9 @@ export default function Home() {
           </button>
         )}
 
-        {/* הכרטיס הראשי – בצבעי הפניקס: כחול, כתום וצהוב */}
-        <section className="hero" aria-label="הרפתקה חדשה">
-          <div className="heroText">
-            <h1 className="heroTitle">לאן עפים היום?</h1>
-            <T k="home.newButtonSub" as="p" className="heroSub" />
-            <button type="button" className="heroBtn" onClick={() => router.push('/new')}>
-              <T k="home.newButton" /> <span aria-hidden="true">←</span>
-            </button>
-          </div>
-          <img src="/phoenix-hero.png" alt="" className="heroBird" />
-        </section>
-
-        <nav className="quick" aria-label="קיצורי דרך">
-          <button type="button" className="q q1" onClick={() => router.push('/new?mode=surprise')}>
-            <span className="qi" aria-hidden="true">✨</span>
-            <span>הפתיעו אותי</span>
-          </button>
-          <button type="button" className="q q2" onClick={() => router.push('/new?mode=custom')}>
-            <span className="qi" aria-hidden="true">🧭</span>
-            <span>בונים בעצמנו</span>
-          </button>
-          <button type="button" className="q q3" onClick={() => router.push('/quest')}>
-            <span className="qi" aria-hidden="true">🗺️</span>
-            <span>המסע</span>
-          </button>
-        </nav>
-
+        <h1 className="pageTitle">
+          <span aria-hidden="true">⭐</span> מומלצים
+        </h1>
         <T k="home.title" as="h2" className="sectionTitle" />
         {curated === null ? (
           <div className="cards" aria-hidden="true">
@@ -137,9 +117,27 @@ export default function Home() {
         ) : (
           <T k="home.empty" as="p" className="empty" />
         )}
+        {/* מקומות מומלצים – לחיצה פותחת את הפרטים */}
+        {places?.length ? (
+          <>
+            <h2 className="sectionTitle">מקומות מומלצים</h2>
+            <div className="placeGrid">
+              {places.map((p) => (
+                <button key={p.id} type="button" className="placeCard" onClick={() => setOpenPlace(p.id)}>
+                  <span className="placePic" style={p.image ? { backgroundImage: `url(${p.image})` } : null}>{p.image ? null : '📍'}</span>
+                  <span className="placeName">{p.name}</span>
+                  <span className="placeMeta">
+                    {p.type} · {p.region}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
         <div style={{ height: 110 }} aria-hidden="true" />
       </main>
 
+      {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?id=${encodeURIComponent(id)}&duration=${encodeURIComponent('חצי יום')}`)} /> : null}
       <TabBar active="home" />
 
       <style>{`
@@ -171,7 +169,14 @@ export default function Home() {
         .q2 { background: #DDF0F7; color: #025F80; }
         .q3 { background: #FFF2CC; color: #7A5200; }
 
+        .pageTitle { margin: 0; font-size: 28px; font-weight: 800; }
         .sectionTitle { margin: 6px 0 -4px; font-size: 20px; font-weight: 800; }
+        .placeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .placeCard { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 8px; display: grid; gap: 4px; text-align: start; cursor: pointer; box-shadow: 0 6px 18px rgba(18,50,74,.06); }
+        .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #DDF0F7 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .placeName { font-size: 16px; font-weight: 700; padding: 0 4px; }
+        .placeMeta { font-size: 13px; color: var(--muted); padding: 0 4px 4px; }
+        .placeCard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
         .cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
         .cards::-webkit-scrollbar { display: none; }
         .card { flex: 0 0 70%; max-width: 290px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: 0 6px 18px rgba(18,50,74,.06); }
@@ -203,8 +208,48 @@ export default function Home() {
           .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: visible; padding: 4px 0 10px; margin: 0; gap: 20px; }
           .card { flex: none; max-width: none; transition: transform .15s ease, box-shadow .15s ease; }
           .card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(18,50,74,.12); }
+          .placeGrid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
         }
       `}</style>
+    </div>
+  );
+}
+
+// פרטי מקום מומלץ – בחלון מלמטה, עם "הרפתקה סביב המקום הזה"
+function PlaceSheet({ id, onClose, onGo }) {
+  const [place, setPlace] = useState(null);
+  useEffect(() => {
+    fetch(`/api/places?id=${encodeURIComponent(id)}`)
+      .then((r) => r.json())
+      .then(setPlace)
+      .catch(() => setPlace({ error: 'לא הצלחנו לטעון' }));
+  }, [id]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={place?.name || 'פרטי המקום'} dir="rtl" onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 3000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '12px 18px calc(20px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12, fontFamily: '"Rubik", system-ui, sans-serif', color: '#12324A' }}>
+        <div style={{ width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' }} aria-hidden="true" />
+        {!place ? (
+          <p style={{ textAlign: 'center', color: '#55687A' }}>טוען...</p>
+        ) : place.error ? (
+          <p style={{ textAlign: 'center', color: '#55687A' }}>{place.error}</p>
+        ) : (
+          <>
+            {place.image ? <div style={{ height: 190, borderRadius: 20, background: `#DDF0F7 url(${place.image}) center/cover` }} /> : null}
+            <h2 style={{ margin: 0, fontSize: 22 }}>{place.name}</h2>
+            <p style={{ margin: 0, color: '#55687A' }}>
+              {place.type} · {place.region}
+              {place.visitMinutes ? ` · כ-${formatMinutes(place.visitMinutes)} במקום` : ''}
+            </p>
+            <PlaceInfo place={place} showSpot />
+            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 16, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #C2520F' }}>
+              🧭 הרפתקה סביב המקום הזה
+            </button>
+          </>
+        )}
+        <button type="button" onClick={onClose} style={{ minHeight: 48, border: '2px solid #E4ECF2', borderRadius: 16, background: '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#12324A' }}>
+          סגירה
+        </button>
+      </div>
     </div>
   );
 }
