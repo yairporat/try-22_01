@@ -361,6 +361,9 @@ export default function GoPage() {
         </ol>
       </section>
 
+      {/* טיול בכיוון אחד: אחרי כל התחנות, לפני שמסיימים – עוד מקום ליד נקודת הסיום */}
+      {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
+
       <footer style={st.footer}>
         <div style={st.footInner}>
           {allHandled ? (
@@ -824,7 +827,8 @@ function Summary({ trip, userPos, onDone, onHome }) {
         })}
       </ol>
 
- <GoBack origin={trip.adventure.plan?.end || trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />
+      {/* בטיול בכיוון אחד ההמלצה על עוד תחנה מופיעה לפני הסיום, לא כאן */}
+      {trip.adventure.plan?.end ? null : <GoBack origin={trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
 
       <button type="button" style={st.primary} disabled={busy} onClick={async () => { if (!trip.finishSent) await finish(null); onHome(); }}>
         חזרה למסך הבית
@@ -834,6 +838,43 @@ function Summary({ trip, userPos, onDone, onHome }) {
 }
 
 // הדרך חזרה לנקודת היציאה
+function NearEnd({ end, skip }) {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    if (!hasCoords(end)) return;
+    let alive = true;
+    fetch(`/api/near-end?lat=${end.lat.toFixed(5)}&lng=${end.lng.toFixed(5)}&skip=${skip.join(',')}`)
+      .then((r) => r.json())
+      .then((d) => alive && setList(d.stops || []))
+      .catch(() => alive && setList([]));
+    return () => {
+      alive = false;
+    };
+  }, [end?.lat, end?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!list?.length) return null;
+  return (
+    <section style={st.box}>
+      <p style={{ margin: 0, fontWeight: 700 }}>🏁 לפני שמסיימים – עוד תחנה ליד {end.label || 'נקודת הסיום'}?</p>
+      <div style={st.homeStops}>
+        {list.map((w) => (
+          <div key={w.id} style={st.homeStop}>
+            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
+            <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+              <b>{w.name}</b>
+              <small style={{ color: MUTED }}>
+                {w.type} · כ-{formatMinutes(w.driveMinutes)} מ{end.label || 'נקודת הסיום'}{w.visitMinutes ? ` · ביקור כ-${formatMinutes(w.visitMinutes)}` : ''}
+              </small>
+            </div>
+            <a href={wazeLink(hasCoords({ lat: w.spotLat, lng: w.spotLng }) ? { lat: w.spotLat, lng: w.spotLng } : w)} target="_blank" rel="noreferrer" style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
+              ניווט
+            </a>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function GoBack({ origin, userPos, lastStop, skip = [] }) {
   const [drive, setDrive] = useState(null);
   const [extra, setExtra] = useState(null); // הצעות לעצירה בדרך הביתה

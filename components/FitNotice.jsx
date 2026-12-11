@@ -48,6 +48,8 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
   const what =
     !s
       ? null
+      : adventure.plan?.end
+        ? `${s.duration}${s.style && s.style !== adventure.style ? ` · ${s.style}` : ''} · ${s.title}` // טיול בכיוון אחד – אין אזור
       : s.kind === 'closer'
         ? `${s.duration} ב${s.region}${s.style && s.style !== adventure.style ? ` · ${s.style}` : ''}`
       : s.kind === 'style'
@@ -69,7 +71,7 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
         <T k="nofit.title" as="h2" style={st.title} />
         <p style={st.text}>
           {fit.reason === 'corridor'
-            ? `לא מצאנו הרפתקה לאורך הדרך ל${adventure.plan?.end?.label || 'נקודת הסיום'} שנכנסת בזמן ובסגנון שבחרתם. נסו משך ארוך יותר או סגנון אחר.`
+            ? `לא מצאנו הרפתקה לאורך הדרך ל${adventure.plan?.end?.label || 'נקודת הסיום'} שנכנסת בזמן ובסגנון שבחרתם.${s ? ' הנה הכי קרובה:' : ' נסו משך ארוך יותר או סגנון אחר.'}`
             : fit.reason === 'far'
             ? `${adventure.region ? `האזור ${adventure.region}` : 'האזור שבחרתם'} רחוק מדי להרפתקה של ${adventure.duration || 'הזמן שבחרתם'}.${s ? ' הנה הרפתקה קרובה יותר:' : ''}`
             : empty
