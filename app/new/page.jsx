@@ -64,13 +64,14 @@ function NewAdventure() {
     if (params.get('elat') && Number.isFinite(el) && Number.isFinite(eg)) setEnd({ lat: el, lng: eg, label: params.get('elabel') || 'נקודת הסיום' });
   }, [params, router]);
 
-  const ready = mode === 'surprise' || (mode === 'custom' && region && duration && style);
+  // נקודת סיום אחרת: לא בוחרים אזור – התחנות לאורך הדרך
+  const ready = mode === 'surprise' || (mode === 'custom' && (region || end) && duration && style);
 
   function find() {
     if (!ready) return;
     const q = new URLSearchParams({ mode });
     if (mode === 'custom') {
-      q.set('region', region);
+      if (region && !end) q.set('region', region);
       q.set('duration', duration);
       q.set('style', style);
       if (types.length) q.set('types', types.join(','));
@@ -155,7 +156,11 @@ function NewAdventure() {
             <div className="panel">
               <div className="group">
                 <span className="label">אזור</span>
-                <div className="wrap">{chips(REGIONS, region, setRegion)}</div>
+                {end ? (
+                  <p style={{ margin: 0, fontSize: 14, color: '#3A4658' }}>🛣️ התחנות יהיו לאורך הדרך עד {end.label} – בלי סטייה גדולה ממנה.</p>
+                ) : (
+                  <div className="wrap">{chips(REGIONS, region, setRegion)}</div>
+                )}
               </div>
               <div className="group">
                 <span className="label">משך</span>
