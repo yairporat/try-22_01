@@ -827,7 +827,8 @@ function Summary({ trip, userPos, onDone, onHome }) {
         })}
       </ol>
 
- <GoBack origin={trip.adventure.plan?.end || trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />
+      {/* בטיול בכיוון אחד ההמלצה על עוד תחנה מופיעה לפני הסיום, לא כאן */}
+      {trip.adventure.plan?.end ? null : <GoBack origin={trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
 
       <button type="button" style={st.primary} disabled={busy} onClick={async () => { if (!trip.finishSent) await finish(null); onHome(); }}>
         חזרה למסך הבית
