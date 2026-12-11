@@ -68,7 +68,9 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
         <img src="/phoenix-pin.png" alt="" style={st.bird} />
         <T k="nofit.title" as="h2" style={st.title} />
         <p style={st.text}>
-          {fit.reason === 'far'
+          {fit.reason === 'corridor'
+            ? `לא מצאנו הרפתקה לאורך הדרך ל${adventure.plan?.end?.label || 'נקודת הסיום'} שנכנסת בזמן ובסגנון שבחרתם. נסו משך ארוך יותר או סגנון אחר.`
+            : fit.reason === 'far'
             ? `${adventure.region ? `האזור ${adventure.region}` : 'האזור שבחרתם'} רחוק מדי להרפתקה של ${adventure.duration || 'הזמן שבחרתם'}.${s ? ' הנה הרפתקה קרובה יותר:' : ''}`
             : empty
               ? `לא מצאנו הרפתקה ב${adventure.region || 'מיקום שבחרתם'}.`
