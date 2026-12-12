@@ -13,6 +13,8 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   const layerRef = useRef(null);
   const markersRef = useRef({});
   const [full, setFull] = useState(false);
+  const placesRef = useRef(places); // תמיד הרשימה העדכנית (גם בתוך האירוע של הזום)
+  placesRef.current = places;
 
   function fitAllPlaces() {
     const map = mapRef.current;
@@ -25,11 +27,12 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
 
   useImperativeHandle(ref, () => ({
     focus(id) {
-      const m = markersRef.current[id];
-      if (m && mapRef.current) {
-        mapRef.current.flyTo(m.getLatLng(), 13, { duration: 0.6 });
-        m.openPopup();
-      }
+      const map = mapRef.current;
+      const p = places.find((x) => x.id === id);
+      if (!map || !p || !hasCoords(p)) return;
+      // מגדילים עד שהמקום יוצא מהקבוצה, ואז פותחים את הבועה שלו
+      map.once('moveend', () => markersRef.current[id]?.openPopup());
+      map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 14), { duration: 0.6 });
     },
   }));
 
@@ -49,7 +52,8 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       map.setView([31.4, 35.0], 7);
       mapRef.current = map;
       layerRef.current = L.layerGroup().addTo(map);
-      draw(L);
+      draw(L, true);
+      map.on('zoomend', () => draw(L, false)); // בכל זום – מקבצים מחדש
     });
     return () => {
       cancelled = true;
@@ -63,40 +67,84 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function draw(L) {
+  // איחוד: ציפורים שקרובות מדי על המסך (בזום הנוכחי) מתאחדות לציפור אחת עם מספר המקומות.
+  // לחיצה עליה מגדילה את המפה לאזור שלה, והן מתפצלות.
+  const CLUSTER_PX = 54;
+  function draw(L, fit) {
     const map = mapRef.current;
     if (!map) return;
     layerRef.current.clearLayers();
     markersRef.current = {};
-    const pts = places.filter(hasCoords);
+    const pts = placesRef.current.filter(hasCoords);
+    const zoom = map.getZoom();
+    const groups = [];
     pts.forEach((p) => {
-      const count = p.visits.length;
-      const icon = L.divIcon({
-        className: '',
-        html: `<div class="thv-bird"><img src="/phoenix-pin.png" alt="">${count > 1 ? `<span>${count}</span>` : ''}</div>`,
-        iconSize: [46, 46],
-        iconAnchor: [23, 40],
-        popupAnchor: [0, -36],
-      });
-      const popup = document.createElement('div');
-      popup.dir = 'rtl';
-      const b = document.createElement('b');
-      b.textContent = p.name;
-      const small = document.createElement('div');
-      small.textContent = count > 1 ? `ביקרת כאן ${count} פעמים` : 'ביקרת כאן';
-      popup.append(b, small);
-      const m = L.marker([p.lat, p.lng], { icon, title: p.name, keyboard: true })
-        .bindPopup(popup)
-        .on('click', () => onSelect && onSelect(p.id))
-        .addTo(layerRef.current);
-      markersRef.current[p.id] = m;
+      const px = map.project([p.lat, p.lng], zoom);
+      const g = groups.find((x) => x.px.distanceTo(px) < CLUSTER_PX);
+      if (g) {
+        g.items.push(p);
+        g.px = g.px.multiplyBy(g.items.length - 1).add(px).divideBy(g.items.length); // מרכז הקבוצה
+      } else groups.push({ px, items: [p] });
     });
+    groups.forEach((g) => (g.items.length === 1 ? addPlace(L, g.items[0]) : addGroup(L, g, zoom)));
+    if (!fit) return;
     if (pts.length === 1) map.setView([pts[0].lat, pts[0].lng], 11);
     else if (pts.length) map.fitBounds(pts.map((p) => [p.lat, p.lng]), { padding: [40, 40], maxZoom: 12 });
   }
 
+  function addPlace(L, p) {
+    const count = p.visits.length;
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="thv-bird"><img src="/phoenix-pin.png" alt="">${count > 1 ? `<span>${count}</span>` : ''}</div>`,
+      iconSize: [46, 46],
+      iconAnchor: [23, 40],
+      popupAnchor: [0, -36],
+    });
+    const popup = document.createElement('div');
+    popup.dir = 'rtl';
+    const b = document.createElement('b');
+    b.textContent = p.name;
+    const small = document.createElement('div');
+    small.textContent = count > 1 ? `ביקרת כאן ${count} פעמים` : 'ביקרת כאן';
+    popup.append(b, small);
+    const m = L.marker([p.lat, p.lng], { icon, title: p.name, keyboard: true })
+      .bindPopup(popup)
+      .on('click', () => onSelect && onSelect(p.id))
+      .addTo(layerRef.current);
+    markersRef.current[p.id] = m;
+  }
+
+  function addGroup(L, g, zoom) {
+    const map = mapRef.current;
+    const n = g.items.length;
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="thv-bird thv-group"><img src="/phoenix-pin.png" alt=""><b>${n}</b></div>`,
+      iconSize: [58, 58],
+      iconAnchor: [29, 50],
+    });
+    const bounds = L.latLngBounds(g.items.map((p) => [p.lat, p.lng]));
+    L.marker(map.unproject(g.px, zoom), { icon, title: `${n} מקומות`, keyboard: true })
+      .on('click', () => {
+        const next = map.getBoundsZoom(bounds.pad(0.3));
+        // אם גם בזום הכי גדול הם באותו מקום – מראים רשימה
+        if (next <= zoom || zoom >= map.getMaxZoom()) {
+          const box = document.createElement('div');
+          box.dir = 'rtl';
+          g.items.forEach((p) => {
+            const row = document.createElement('div');
+            row.textContent = `🐦 ${p.name}`;
+            box.append(row);
+          });
+          L.popup().setLatLng(bounds.getCenter()).setContent(box).openOn(map);
+        } else map.flyToBounds(bounds.pad(0.3), { duration: 0.6, maxZoom: 15 });
+      })
+      .addTo(layerRef.current);
+  }
+
   useEffect(() => {
-    import('leaflet').then((mod) => mapRef.current && draw(mod.default || mod));
+    import('leaflet').then((mod) => mapRef.current && draw(mod.default || mod, true));
   }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -134,6 +182,13 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
         @keyframes thvBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
         @media (prefers-reduced-motion: reduce) { .thv-bird { animation: none; } }
         .thv-bird img { width: 46px; height: 46px; object-fit: contain; display: block; }
+        .thv-group { width: 58px; height: 58px; }
+        .thv-group img { width: 58px !important; height: 58px !important; }
+        .thv-group b {
+          position: absolute; top: -6px; left: -6px; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
+          border-radius: 13px; background: #F26B1D; color: #fff; font: 900 14px system-ui, sans-serif;
+          display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 2px 0 #C2520F;
+        }
         .thv-bird span {
           position: absolute; top: -4px; left: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
           border-radius: 10px; background: #1f78a8; color: #fff; font: 800 12px system-ui, sans-serif;
