@@ -1,8 +1,7 @@
 'use client';
 
-// מסך הבית – לפי עיצוב הרפרנס: ברכה, כותרת גדולה וקרוסלה של הרפתקאות מומלצות עם תמונות,
-// ומתחת גיליון לבן עם האזורים, המקומות המדורגים וההמלצות של המטיילים.
-// הרפתקה חדשה – בכפתור העגול שבאמצע הסרגל התחתון.
+// מסך "מומלצים" (⭐ בסרגל התחתון) – בסגנון הפניקס, נקי ונגיש: הרפתקאות מומלצות ומקומות מומלצים.
+// הרפתקה חדשה – בכפתור העגול שבאמצע הסרגל.
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -13,6 +12,7 @@ import Birds from '../components/Birds';
 import { activeTrip } from '../lib/history';
 import { resolveOrigin } from '../lib/origin';
 import { formatMinutes } from '../lib/travel';
+import PlaceInfo from '../components/PlaceInfo';
 
 
 export default function Home() {
@@ -23,6 +23,8 @@ export default function Home() {
   const [trip, setTrip] = useState(null); // הרפתקה שעצרתי באמצע
   const [userName, setUserName] = useState('');
   const [coins, setCoins] = useState(START_COINS);
+  const [places, setPlaces] = useState(null); // מקומות מומלצים
+  const [openPlace, setOpenPlace] = useState(null);
 
   useEffect(() => {
     // משתמש חדש – קודם מסך הפתיחה וההרשמה. מי שכבר נרשם נכנס ישר
@@ -38,6 +40,7 @@ export default function Home() {
       .then((d) => Array.isArray(d) && d.length && setCurated(d))
       .catch(() => {});
     fetch('/api/ratings').then((r) => r.json()).then(setRatings).catch(() => {});
+    fetch('/api/places').then((r) => r.json()).then((d) => setPlaces(Array.isArray(d) ? d : [])).catch(() => setPlaces([]));
     setTrip(activeTrip());
   }, [router]);
 
@@ -52,7 +55,7 @@ export default function Home() {
             <p className="hello">
               <T k="home.hello" /> {firstName || 'מטייל'}
             </p>
-            <T k="home.title" as="h1" className="title" />
+            <p className="brand">THE HIDDEN VALLEY</p>
           </div>
           <button type="button" className="points" onClick={() => router.push('/profile')} aria-label={`${coins} מטבעות`}>
             <img src="/coin.png" alt="" />
@@ -60,6 +63,23 @@ export default function Home() {
           </button>
         </header>
 
+        {trip && (
+          <button type="button" className="resume" onClick={() => router.push('/adventure/go')}>
+            <span className="resumeIcon" aria-hidden="true">▶</span>
+            <span className="resumeText">
+              <T k="home.resume" as="b" />
+              <span>
+                {trip.adventure.title} · {trip.adventure.stops.filter((x) => trip.verified?.[x.id]).length}/{trip.adventure.stops.length} תחנות
+              </span>
+            </span>
+            <span className="resumeGo">להמשיך ›</span>
+          </button>
+        )}
+
+        <h1 className="pageTitle">
+          <span aria-hidden="true">⭐</span> מומלצים
+        </h1>
+        <T k="home.title" as="h2" className="sectionTitle" />
         {curated === null ? (
           <div className="cards" aria-hidden="true">
             <div className="card skeleton" />
@@ -75,12 +95,13 @@ export default function Home() {
                   <span className="pic" style={{ backgroundImage: `url(${img})` }}>
                     <span className="badge">{c.stopCount} תחנות</span>
                   </span>
-                  <span className="cname">{c.name}</span>
-                  <span className="cmeta">
+                  <span className="cbody">
+                    <span className="cname">{c.name}</span>
                     {r ? <Birds value={r.avg} size={15} /> : null}
-                    <span>
-                      {c.region} · 🕒 {formatMinutes(c.areaMinutes)}
-                      {c.totalMinutes ? ` · 🚗 ${formatMinutes(c.totalMinutes)} מכאן` : ''}
+                    <span className="cmeta">
+                      <span>📍 {c.region}</span>
+                      <span>🕒 {formatMinutes(c.areaMinutes)}</span>
+                      {c.totalMinutes ? <span>🚗 {formatMinutes(c.totalMinutes)} מכאן</span> : null}
                     </span>
                   </span>
                 </button>
@@ -96,95 +117,139 @@ export default function Home() {
         ) : (
           <T k="home.empty" as="p" className="empty" />
         )}
+        {/* מקומות מומלצים – לחיצה פותחת את הפרטים */}
+        {places?.length ? (
+          <>
+            <h2 className="sectionTitle">מקומות מומלצים</h2>
+            <div className="placeGrid">
+              {places.map((p) => (
+                <button key={p.id} type="button" className="placeCard" onClick={() => setOpenPlace(p.id)}>
+                  <span className="placePic" style={p.image ? { backgroundImage: `url(${p.image})` } : null}>{p.image ? null : '📍'}</span>
+                  <span className="placeName">{p.name}</span>
+                  <span className="placeMeta">
+                    {p.type} · {p.region}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+        <div style={{ height: 110 }} aria-hidden="true" />
       </main>
 
-      <section className="sheet">
-        <div className="handle" aria-hidden="true" />
-        {trip && (
-          <button type="button" className="resume" onClick={() => router.push('/adventure/go')}>
-            <span className="resumeIcon" aria-hidden="true">▶</span>
-            <span className="resumeText">
-              <T k="home.resume" as="b" />
-              <span>
-                {trip.adventure.title} · {trip.adventure.stops.filter((x) => trip.verified?.[x.id]).length}/{trip.adventure.stops.length} תחנות
-              </span>
-            </span>
-            <span className="resumeGo">להמשיך ›</span>
-          </button>
-        )}
-        <button type="button" className="bigNew" onClick={() => router.push('/new')}>
-          <span className="bigPlus" aria-hidden="true">
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
-          <span className="bigText">
-            <T k="home.newButton" as="b" className="bigTitle" />
-            <T k="home.newButtonSub" className="bigSub" />
-          </span>
-        </button>
-      </section>
-
+      {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?id=${encodeURIComponent(id)}&duration=${encodeURIComponent('חצי יום')}`)} /> : null}
       <TabBar active="home" />
 
       <style>{`
-        :root { --bg:#EEF4FB; --ink:#14213D; --muted:#5B6677; --blue:#1E6FD9; --orange:#F26B1D; --line:#E3EAF3; }
+        :root { --bg:#F6F9FC; --ink:#12324A; --muted:#55687A; --blue:#037AA4; --blueDark:#025F80; --orange:#F26B1D; --yellow:#F7B52C; --line:#E4ECF2; }
         html, body { margin: 0; background: var(--bg); color: var(--ink); }
         button { font: inherit; color: inherit; }
-        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: linear-gradient(180deg, #F3E9FB 0%, #EAF2FE 45%, #EEF4FB 100%); }
-        .screen { max-width: 520px; margin: 0 auto; padding: 28px 0 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
+        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: var(--bg); font-size: 16px; }
+        .screen { max-width: 520px; margin: 0 auto; padding: 22px 20px 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
 
-        .top { display: flex; align-items: flex-start; justify-content: space-between; padding: 0 24px; gap: 12px; }
-        .hello { margin: 0 0 4px; font-size: 17px; color: var(--blue); font-weight: 500; }
-        .title { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -.3px; }
-        .points { display: flex; align-items: center; gap: 6px; background: #fff; color: #B4470F; border: 0; border-radius: 999px; padding: 6px 12px 6px 8px; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; box-shadow: 0 4px 14px rgba(20,33,61,.08); cursor: pointer; margin-top: 4px; }
+        .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .hello { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); }
+        .brand { margin: 2px 0 0; font-size: 12px; letter-spacing: 1.5px; font-weight: 700; color: var(--blue); }
+        .points { display: flex; align-items: center; gap: 6px; min-height: 44px; background: #FFF4D9; color: #8A5A00; border: 0; border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; cursor: pointer; }
         .points img { width: 26px; height: 26px; object-fit: contain; }
 
-        .cards { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 24px 10px; scrollbar-width: none; }
-        .cards::-webkit-scrollbar { display: none; }
-        .card { flex: 0 0 72%; max-width: 300px; scroll-snap-align: start; background: none; border: 0; padding: 0; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; }
-        .pic { display: block; position: relative; aspect-ratio: 1 / 0.82; border-radius: 26px; background: #DCEAFB center / cover no-repeat; box-shadow: 0 14px 30px rgba(20,33,61,.16); }
-        .badge { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; color: #B4470F; }
-        .cname { font-size: 17px; font-weight: 600; padding: 0 4px; }
-        .cmeta { font-size: 13px; color: var(--muted); padding: 0 4px; display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-        .cmeta b, .tpMeta b { color: var(--ink); }
-        .pin { width: 16px; height: 16px; object-fit: contain; }
-        .skeleton { aspect-ratio: 1 / 0.82; border-radius: 26px; background: linear-gradient(90deg, #E3EAF3, #F3F6FA, #E3EAF3); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
-        @keyframes sk { to { background-position: -200% 0; } }
-        .addPic { display: flex !important; align-items: center; justify-content: center; font-size: 48px; color: var(--orange); background: #fff; border: 3px dashed #F7B48A; box-shadow: none; }
-        .empty { margin: 0 24px; padding: 24px; background: #fff; border-radius: 22px; color: var(--muted); text-align: center; }
+        .hero { position: relative; display: flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border-radius: 28px; padding: 22px 20px; overflow: hidden; box-shadow: 0 12px 28px rgba(3,122,164,.25); }
+        .hero::after { content: ""; position: absolute; left: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); }
+        .heroText { flex: 1; min-width: 0; display: grid; gap: 8px; position: relative; z-index: 1; }
+        .heroTitle { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
+        .heroSub { margin: 0; font-size: 15px; line-height: 1.5; color: #D6EFF8; }
+        .heroBtn { white-space: nowrap; justify-self: start; margin-top: 6px; min-height: 50px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 16px; background: var(--orange); color: #fff; font-weight: 800; font-size: 17px; padding: 12px 20px; cursor: pointer; box-shadow: 0 5px 0 #C2520F; }
+        .heroBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #C2520F; }
+        .heroBird { width: 108px; height: auto; flex: 0 0 auto; position: relative; z-index: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
 
-        .sheet { max-width: 520px; margin: 6px auto 0; background: #fff; border-radius: 32px 32px 0 0; padding: 10px 22px 130px; box-shadow: 0 -8px 30px rgba(20,33,61,.06); display: flex; flex-direction: column; gap: 14px; min-height: 34dvh; box-sizing: border-box; }
-        .handle { width: 46px; height: 5px; border-radius: 3px; background: #D5DFEB; align-self: center; }
-        .bigNew { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 104px; margin-top: 8px; padding: 18px 20px; border: 0; border-radius: 28px; background: linear-gradient(150deg, #F7893F, #F26B1D 60%, #E05A10); color: #fff; text-align: start; cursor: pointer; box-shadow: 0 8px 0 #B8490C, 0 16px 30px rgba(242,107,29,.30); }
-        .bigNew:active { transform: translateY(3px); box-shadow: 0 5px 0 #B8490C, 0 10px 20px rgba(242,107,29,.30); }
-        .bigPlus { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-        .bigText { display: grid; gap: 4px; }
-        .bigTitle { font-size: 22px; font-weight: 800; }
-        .bigSub { font-size: 14px; opacity: .92; }
-        .resume { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 2px solid #BBD4F7; border-radius: 20px; background: #EAF2FE; color: var(--ink); text-align: start; cursor: pointer; }
-        .resumeIcon { width: 38px; height: 38px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto; }
-        .resumeText { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
-        .resumeText b { font-size: 15px; color: var(--ink); }
-        .resumeGo { color: var(--blue); font-weight: 700; font-size: 14px; }
-        .bigNew:focus-visible, .resume:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-        .card:focus-visible .pic, .points:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-        @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
-        /* מחשב: מסך רחב – ההרפתקאות המומלצות ברשת, והכפתור "הרפתקה חדשה" בכרטיס מתחת */
+        .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .q { min-height: 84px; border: 0; border-radius: 20px; display: grid; justify-items: center; align-content: center; gap: 6px; font-size: 15px; font-weight: 700; cursor: pointer; padding: 10px 4px; }
+        .qi { font-size: 24px; }
+        .q1 { background: #FFEBDD; color: #9C3A06; }
+        .q2 { background: #DDF0F7; color: #025F80; }
+        .q3 { background: #FFF2CC; color: #7A5200; }
+
+        .pageTitle { margin: 0; font-size: 28px; font-weight: 800; }
+        .sectionTitle { margin: 6px 0 -4px; font-size: 20px; font-weight: 800; }
+        .placeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .placeCard { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 8px; display: grid; gap: 4px; text-align: start; cursor: pointer; box-shadow: 0 6px 18px rgba(18,50,74,.06); }
+        .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #DDF0F7 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .placeName { font-size: 16px; font-weight: 700; padding: 0 4px; }
+        .placeMeta { font-size: 13px; color: var(--muted); padding: 0 4px 4px; }
+        .placeCard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+        .cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
+        .cards::-webkit-scrollbar { display: none; }
+        .card { flex: 0 0 70%; max-width: 290px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: 0 6px 18px rgba(18,50,74,.06); }
+        .pic { display: block; position: relative; aspect-ratio: 1 / 0.7; border-radius: 18px; background: #DDF0F7 center / cover no-repeat; }
+        .badge { position: absolute; top: 10px; right: 10px; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: var(--blueDark); }
+        .cbody { display: grid; gap: 4px; padding: 0 6px 6px; }
+        .cname { font-size: 17px; font-weight: 700; }
+        .cmeta { font-size: 14px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+        .skeleton { aspect-ratio: 1 / 0.85; border-radius: 24px; background: linear-gradient(90deg, #E4ECF2, #F3F7FA, #E4ECF2); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+        @keyframes sk { to { background-position: -200% 0; } }
+        .addPic { display: flex !important; align-items: center; justify-content: center; font-size: 48px; color: var(--orange); background: #fff; border: 3px dashed #F7B48A; }
+        .empty { margin: 0; padding: 24px; background: #fff; border-radius: 22px; color: var(--muted); text-align: center; }
+
+        .resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 2px solid #B7DCEB; border-radius: 20px; background: #EAF6FB; color: var(--ink); text-align: start; cursor: pointer; }
+        .resumeIcon { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto; }
+        .resumeText { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 14px; color: var(--muted); }
+        .resumeText b { font-size: 16px; color: var(--ink); }
+        .resumeGo { color: var(--blueDark); font-weight: 700; font-size: 15px; }
+
+        .heroBtn:focus-visible, .q:focus-visible, .resume:focus-visible, .points:focus-visible, .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .heroBtn:active { transform: none; } }
+        /* מחשב */
         @media (min-width: 900px) {
-          .screen { max-width: 1100px; padding-top: 40px; }
-          .top { padding: 0 32px; }
-          .title { font-size: 36px; }
-          .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); overflow: visible; padding: 4px 32px 10px; gap: 22px; }
-          .card { flex: none; max-width: none; }
-          .card:hover .pic { transform: translateY(-3px); box-shadow: 0 18px 36px rgba(20,33,61,.2); }
-          .pic { transition: transform .15s ease, box-shadow .15s ease; }
-          .sheet { max-width: 1036px; margin: 18px auto 0; border-radius: 32px; min-height: 0; padding: 18px 24px; margin-bottom: 120px; flex-direction: row; align-items: center; }
-          .handle { display: none; }
-          .bigNew { margin-top: 0; flex: 1; }
-          .resume { flex: 1; }
+          .screen { max-width: 1100px; padding: 36px 32px 8px; }
+          .hero { padding: 32px 36px; }
+          .heroTitle { font-size: 34px; }
+          .heroBird { width: 170px; }
+          .quick { max-width: 640px; }
+          .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: visible; padding: 4px 0 10px; margin: 0; gap: 20px; }
+          .card { flex: none; max-width: none; transition: transform .15s ease, box-shadow .15s ease; }
+          .card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(18,50,74,.12); }
+          .placeGrid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
         }
       `}</style>
+    </div>
+  );
+}
+
+// פרטי מקום מומלץ – בחלון מלמטה, עם "הרפתקה סביב המקום הזה"
+function PlaceSheet({ id, onClose, onGo }) {
+  const [place, setPlace] = useState(null);
+  useEffect(() => {
+    fetch(`/api/places?id=${encodeURIComponent(id)}`)
+      .then((r) => r.json())
+      .then(setPlace)
+      .catch(() => setPlace({ error: 'לא הצלחנו לטעון' }));
+  }, [id]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={place?.name || 'פרטי המקום'} dir="rtl" onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 3000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '12px 18px calc(20px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12, fontFamily: '"Rubik", system-ui, sans-serif', color: '#12324A' }}>
+        <div style={{ width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' }} aria-hidden="true" />
+        {!place ? (
+          <p style={{ textAlign: 'center', color: '#55687A' }}>טוען...</p>
+        ) : place.error ? (
+          <p style={{ textAlign: 'center', color: '#55687A' }}>{place.error}</p>
+        ) : (
+          <>
+            {place.image ? <div style={{ height: 190, borderRadius: 20, background: `#DDF0F7 url(${place.image}) center/cover` }} /> : null}
+            <h2 style={{ margin: 0, fontSize: 22 }}>{place.name}</h2>
+            <p style={{ margin: 0, color: '#55687A' }}>
+              {place.type} · {place.region}
+              {place.visitMinutes ? ` · כ-${formatMinutes(place.visitMinutes)} במקום` : ''}
+            </p>
+            <PlaceInfo place={place} showSpot />
+            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 16, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #C2520F' }}>
+              🧭 הרפתקה סביב המקום הזה
+            </button>
+          </>
+        )}
+        <button type="button" onClick={onClose} style={{ minHeight: 48, border: '2px solid #E4ECF2', borderRadius: 16, background: '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#12324A' }}>
+          סגירה
+        </button>
+      </div>
     </div>
   );
 }
