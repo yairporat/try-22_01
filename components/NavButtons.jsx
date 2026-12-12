@@ -4,7 +4,7 @@
 // לחיצה פותחת חלון קטן לבחירת האפליקציה: ברכב – Waze / Google Maps / Apple Maps, ברגל – Google Maps / עמוד ענן.
 
 import { useState } from 'react';
-import { driveApps, hasCoords, walkApps } from '../lib/travel';
+import { driveApps, hasCoords, openNavApp, walkApps } from '../lib/travel';
 import { BTN, BTN_SOFT } from '../lib/ui';
 
 const ICONS = { waze: '🚙', gmaps: '🗺️', apple: '🍎', amudanan: '🥾' };
@@ -38,9 +38,17 @@ export default function NavButtons({ place, showWalk = true, row = false }) {
             <h3 style={s.title}>{open === 'drive' ? '🚗 ניווט לחנייה' : '🥾 ניווט לנקודה – ברגל'}</h3>
             <p style={s.sub}>{open === 'drive' ? 'באיזו אפליקציה לנווט?' : 'מהחנייה אל המקום עצמו'}</p>
             {apps.map((a) => (
-              <a key={a.id} href={a.href} target="_blank" rel="noreferrer" style={{ ...BTN_SOFT, ...s.app }} onClick={() => setOpen(null)}>
+              <button
+                key={a.id}
+                type="button"
+                style={{ ...BTN_SOFT, ...s.app }}
+                onClick={() => {
+                  setOpen(null);
+                  openNavApp(a); // פותח ישר את האפליקציה (לא אתר)
+                }}
+              >
                 <span aria-hidden="true">{ICONS[a.id]}</span> {a.name}
-              </a>
+              </button>
             ))}
             <button type="button" style={s.cancel} onClick={() => setOpen(null)}>
               ביטול

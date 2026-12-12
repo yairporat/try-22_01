@@ -15,7 +15,7 @@ import Reviews from '../../../components/Reviews';
 import NavButtons from '../../../components/NavButtons';
 import { BTN, BTN_SOFT } from '../../../lib/ui';
 import PlaceInfo from '../../../components/PlaceInfo';
-import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink } from '../../../lib/travel';
+import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink, driveApps, openNavApp } from '../../../lib/travel';
 import { equipmentFor } from '../../../lib/equipment';
 import { recordVisit } from '../../../lib/visited';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
@@ -49,6 +49,15 @@ async function post(url, body) {
   if (!res.ok) throw new Error(String(res.status));
   return res.json();
 }
+
+// לחיצה על קישור ניווט – פותחת ישר את האפליקציה (Waze / Google Maps), ואם היא לא מותקנת – את האתר
+const openApp = (pt, id) => (e) => {
+  const a = driveApps(pt).find((x) => x.id === id);
+  if (!a) return;
+  e.preventDefault();
+  openNavApp(a);
+};
+const openWaze = (pt) => openApp(pt, 'waze');
 
 export default function GoPage() {
   const router = useRouter();
@@ -875,7 +884,7 @@ function NearEnd({ end, skip }) {
                 {w.type} · כ-{formatMinutes(w.driveMinutes)} מ{end.label || 'נקודת הסיום'}{w.visitMinutes ? ` · ביקור כ-${formatMinutes(w.visitMinutes)}` : ''}
               </small>
             </div>
-            <a href={wazeLink(hasCoords({ lat: w.spotLat, lng: w.spotLng }) ? { lat: w.spotLat, lng: w.spotLng } : w)} target="_blank" rel="noreferrer" style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
+            <a href={wazeLink(hasCoords({ lat: w.spotLat, lng: w.spotLng }) ? { lat: w.spotLat, lng: w.spotLng } : w)} onClick={openWaze(hasCoords({ lat: w.spotLat, lng: w.spotLng }) ? { lat: w.spotLat, lng: w.spotLng } : w)} style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
               ניווט
             </a>
           </div>
@@ -919,8 +928,8 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
         {drive ? <span style={{ fontWeight: 500, color: '#5B6677' }}> · {drive.estimated ? 'כ-' : ''}{formatMinutes(drive.minutes)} · {formatKm(drive.km)}</span> : null}
       </p>
       <div style={st.navRow}>
-        <a href={`https://www.google.com/maps/dir/?api=1&destination=${origin.lat},${origin.lng}`} target="_blank" rel="noreferrer" style={st.navBtn}>Google Maps</a>
-        <a href={wazeLink(origin)} target="_blank" rel="noreferrer" style={{ ...st.navBtn, ...st.waze }}>Waze</a>
+        <a href={`https://www.google.com/maps/dir/?api=1&destination=${origin.lat},${origin.lng}`} onClick={openApp(origin, 'gmaps')} style={st.navBtn}>Google Maps</a>
+        <a href={wazeLink(origin)} onClick={openWaze(origin)} style={{ ...st.navBtn, ...st.waze }}>Waze</a>
       </div>
       {extra?.length ? (
         <div style={st.homeStops}>
@@ -934,7 +943,7 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
                   {w.type} · מאריך את הדרך הביתה בכ-{formatMinutes(w.extraMinutes)}
                 </small>
               </div>
-              <a href={wazeLink(w)} target="_blank" rel="noreferrer" style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
+              <a href={wazeLink(w)} onClick={openWaze(w)} style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
                 ניווט
               </a>
             </div>
