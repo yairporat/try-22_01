@@ -1,11 +1,12 @@
 'use client';
 
-// עמוד "המפה שלי": המפה מופיעה תמיד, עם פניקס על כל מקום שהגעתי אליו.
+// עמוד "המפה שלי": מפת ישראל בסגנון משחק (אי מרחף low-poly) עם פניקס על כל מקום שהגעתי אליו,
+// וההתקדמות בכל אזור (אזור שעוד לא ביקרתי בו – נעול).
 // מתחת: רשימת המקומות שביקרתי בהם (לחיצה פותחת את כל הפרטים והניווט) והרפתקאות שסיימתי.
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import VisitedMap from '../../components/VisitedMap';
+import GameMap from '../../components/GameMap';
 import TabBar from '../../components/TabBar';
 import { formatDate, lastVisit, loadVisited, visitedList } from '../../lib/visited';
 import { loadDoneAdventures } from '../../lib/history';
@@ -17,6 +18,7 @@ export default function MapPage() {
   const mapRef = useRef(null);
   const [visited, setVisited] = useState(null);
   const [total, setTotal] = useState(null);
+  const [allPlaces, setAllPlaces] = useState([]); // כל המקומות – בשביל ההתקדמות בכל אזור
   const [selected, setSelected] = useState(null);
   const [open, setOpen] = useState(null); // המקום שהפרטים שלו פתוחים
   const [done, setDone] = useState([]);
@@ -33,13 +35,24 @@ export default function MapPage() {
     fetch('/api/ratings').then((r) => r.json()).then(setRatings).catch(() => {});
     fetch('/api/places?all=1')
       .then((r) => r.json())
-      .then((all) => setTotal(all.length))
+      .then((all) => {
+        setTotal(all.length);
+        setAllPlaces(Array.isArray(all) ? all : []);
+      })
       .catch(() => {});
   }, []);
 
   if (visited === null) return <main dir="rtl" style={st.page} />;
 
   const regions = new Set(visited.map((p) => p.region)).size;
+  // לכל אזור: כמה מקומות ביקרתי מתוך כמה יש. קודם האזורים שהתחלתי, לפי ההתקדמות
+  const regionStats = [...new Set(allPlaces.map((p) => p.region).filter(Boolean))]
+    .map((name) => {
+      const totalR = allPlaces.filter((p) => p.region === name).length;
+      const seen = visited.filter((p) => p.region === name).length;
+      return { name, total: totalR, seen, pct: totalR ? Math.min(100, Math.round((seen / totalR) * 100)) : 0 };
+    })
+    .sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name, 'he'));
   const visits = visited.reduce((n, p) => n + p.visits.length, 0);
 
   return (
@@ -78,14 +91,41 @@ export default function MapPage() {
           </>
         )}
 
-        <VisitedMap
-          ref={mapRef}
+        <GameMap
           places={visited}
+          selected={selected}
           onSelect={(id) => {
             setSelected(id);
             setOpen(id);
           }}
         />
+
+        {/* ההתקדמות בכל אזור. אזור שעוד לא ביקרתי בו – נעול */}
+        {regionStats.length ? (
+          <>
+            <h2 style={st.listTitle}>🗺️ האזורים</h2>
+            <ul style={st.regions}>
+              {regionStats.map((r) => (
+                <li key={r.name} style={{ ...st.region, ...(r.seen ? null : st.regionLocked) }}>
+                  <span style={st.regionIcon} aria-hidden="true">{r.seen ? (r.pct >= 100 ? '🏆' : '🏞️') : '🔒'}</span>
+                  <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 5 }}>
+                    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <b style={{ fontSize: '1.02rem' }}>{r.name}</b>
+                      <span style={{ fontWeight: 700, color: r.seen ? '#2F8F3E' : '#8796A5', fontVariantNumeric: 'tabular-nums' }}>
+                        {r.seen ? `${r.pct}%` : 'עוד לא גיליתם'}
+                      </span>
+                    </span>
+                    {r.seen ? (
+                      <span style={st.rBar} aria-label={`${r.seen} מתוך ${r.total} מקומות`}>
+                        <span style={{ ...st.rFill, width: `${Math.max(4, r.pct)}%` }} />
+                      </span>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
 
         <h2 style={st.listTitle}>✓ מקומות שביקרתי בהם ({visited.length})</h2>
         {visited.length === 0 ? (
@@ -104,7 +144,7 @@ export default function MapPage() {
                   style={{ ...st.item, ...(selected === p.id ? st.itemOn : null) }}
                   onClick={() => {
                     setSelected(p.id);
-                    mapRef.current?.focus(p.id);
+
                     setOpen(p.id);
                   }}
                 >
@@ -182,6 +222,12 @@ const st = {
   statLabel: { fontSize: '0.8rem', color: MUTED },
   bar: { height: 10, borderRadius: 5, background: LINE, overflow: 'hidden' },
   barFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #ee6a1f, #f6b93b)', marginInlineStart: 0 },
+  regions: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 },
+  region: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 14px' },
+  regionLocked: { background: '#EEF2F6', color: '#6b7b88' },
+  regionIcon: { width: 40, height: 40, borderRadius: 12, background: '#EAF6EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: '0 0 auto' },
+  rBar: { height: 10, borderRadius: 5, background: '#E4ECF2', overflow: 'hidden' },
+  rFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #5BBF4A, #9AD84A)' },
   listTitle: { margin: '8px 0 0', fontSize: '1.05rem', fontWeight: 800, color: INK },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 },
   item: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start', background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 12px', cursor: 'pointer', font: 'inherit', color: 'inherit' },
