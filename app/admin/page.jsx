@@ -1203,7 +1203,7 @@ const st = {
   scoreBtn: { width: 34, height: 34, borderRadius: 10, border: '1px solid #D5DBE5', background: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#555' },
   scoreOn: { background: '#FFB21E', borderColor: '#E09A00', color: '#fff' },
   formActions: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 },
-  primary: { ...btn, background: '#F26B1D', color: '#fff', padding: '13px 0', fontSize: 16, boxShadow: '0 4px 0 #C2520F' },
+  primary: { ...btn, background: '#FFA14A', color: '#3B1C05', padding: '13px 0', fontSize: 16, boxShadow: '0 5px 0 #D9741F' },
   ghost: { ...btn, background: '#fff', color: INK, border: '1px solid #D5DFEB', padding: '12px 0', fontSize: 15, fontWeight: 600 },
   ghostSm: { ...btn, background: '#fff', color: INK, border: '1px solid #D5DFEB', padding: '7px 12px', fontSize: 13, fontWeight: 600, display: 'inline-block' },
   saveSm: { ...btn, background: '#1E6FD9', color: '#fff', padding: '7px 16px', fontSize: 13 },

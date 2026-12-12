@@ -12,6 +12,8 @@ import AdventureMap from '../../../components/AdventureMap';
 import PhoenixRating from '../../../components/PhoenixRating';
 import TypeIcon from '../../../components/TypeIcon';
 import Reviews from '../../../components/Reviews';
+import NavButtons from '../../../components/NavButtons';
+import { BTN, BTN_SOFT } from '../../../lib/ui';
 import PlaceInfo from '../../../components/PlaceInfo';
 import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink } from '../../../lib/travel';
 import { equipmentFor } from '../../../lib/equipment';
@@ -321,6 +323,7 @@ export default function GoPage() {
             // כמה זמן נסיעה מהמקום שבו אני נמצא עכשיו (אם אין מיקום – מהתחנה הקודמת)
             // רק בתחנה הנוכחית (שאליה נוסעים עכשיו)
             const driveMin = !isCur ? null : userPos && hasCoords(s) ? estimateDrive(userPos, s).minutes : (i === 0 ? plan.toStart : plan.between?.[i - 1])?.minutes;
+            const airM = userPos && hasCoords(s) ? airKm(userPos, s) * 1000 : null; // מרחק ממני (בקו אווירי)
             const dot = done ? '#22A06B' : sk ? '#B9C3CF' : isCur ? '#F26B1D' : '#D5DFEB';
             return (
               <li key={s.id} style={st.tItem}>
@@ -336,10 +339,8 @@ export default function GoPage() {
                     {sk && <span style={st.skipTag}>דילגת</span>}
                     {s.onTheWay && <span style={st.skipTag}>תחנה בדרך</span>}
                   </p>
-                  <button
-                    type="button"
-                    style={{ ...st.tCard, ...(isCur ? st.tCardCur : null), ...(sk ? { opacity: 0.6 } : null) }}
-                    onClick={() => setDetail(i)}
+                  <div
+                    style={{ ...st.tCard, cursor: 'default', ...(isCur ? st.tCardCur : null), ...(sk ? { opacity: 0.6 } : null) }}
                     aria-current={isCur ? 'step' : undefined}
                   >
                     <span style={{ ...st.tThumb, ...(s.image ? { backgroundImage: `url(${s.image})` } : null) }} aria-hidden="true">
@@ -350,11 +351,15 @@ export default function GoPage() {
                       {s.description ? <span style={st.tDesc}>{s.description}</span> : <span style={st.tDesc}><TypeIcon type={s.type} /> {s.type}</span>}
                       <span style={st.tMetrics}>
                         <span><b style={st.metric}>{s.visitMinutes || ''}</b>/דק'</span>
-                        {driveMin ? <span>🚗 <b style={st.metric}>{formatMinutes(driveMin)}</b>{userPos ? ' ממך' : ''}</span> : null}
+                        {airM !== null ? <span>📍 <b style={st.metric}>{airM < 1000 ? `${Math.round(airM)} מ'` : formatKm(airM / 1000)}</b> ממך</span> : null}
+                        {driveMin ? <span>🚗 <b style={st.metric}>{formatMinutes(driveMin)}</b>{userPos ? ' נסיעה' : ''}</span> : null}
                         <span style={st.tType}><TypeIcon type={s.type} /> {s.type}</span>
                       </span>
                     </span>
-                  </button>
+                    <button type="button" style={{ ...(isCur ? BTN : BTN_SOFT), ...st.detailBtn }} onClick={() => setDetail(i)} aria-label={`פרטי התחנה ${s.name}`}>
+                      פרטי התחנה
+                    </button>
+                  </div>
                 </div>
               </li>
             );
@@ -561,14 +566,17 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
         </div>
       </header>
 
-      {/* כל הפרטים, וניווט לחניה – ובתוך ההרפתקה גם ניווט למקום עצמו */}
-      <PlaceInfo place={stop} showSpot gear={gear.items.join(', ')} />
+      {/* כל הפרטים. הניווט (לחנייה ברכב, ולנקודה ברגל) – למטה */}
+      <PlaceInfo place={stop} showSpot nav={false} gear={gear.items.join(', ')} />
 
       <Reviews placeIds={[stop.id]} limit={3} />
 
       {done && <p style={st.success}>✓ {done.by === 'manual' ? 'אישרת שהגעת לכאן' : 'הגעת לכאן'}{done.rating ? ` · דירגת ${done.rating}/5` : ''}</p>}
       {wasSkipped && !done && <p style={st.hint}>דילגת על התחנה הזו.</p>}
       {!isCurrent && !done && !wasSkipped && <p style={st.hint}>אפשר לאמת הגעה או לדלג רק בתחנה הנוכחית.</p>}
+
+      {/* ניווט: לחנייה ברכב, ומשם לנקודה ברגל – כל אחד פותח בחירה של אפליקציה */}
+      <NavButtons place={stop} />
 
       {isCurrent && !done && (
         <footer style={st.footer}>
@@ -993,7 +1001,7 @@ const st = {
   warn: { margin: 0, background: '#FFF8E1', color: '#7A3F00', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5 },
   warnBox: { background: '#FFF8E1', color: '#7A3F00', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, display: 'grid', gap: 8 },
   manual: { ...pill, padding: '9px 0', fontSize: 15, background: '#fff', color: '#7A3F00', border: '2px solid #F6C48B' },
-  primary: { ...pill, minHeight: 54, background: '#F26B1D', color: '#fff', boxShadow: '0 6px 0 #C2520F' },
+  primary: { ...pill, minHeight: 54, background: '#FFA14A', color: '#3B1C05', boxShadow: '0 5px 0 #D9741F' },
   secondary: { ...pill, background: '#fff', color: INK, border: `1px solid ${LINE}` },
   danger: { ...pill, background: '#D92D20', color: '#fff' },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
@@ -1020,7 +1028,8 @@ const st = {
   tLabel: { margin: '0 0 8px', fontSize: 13, color: '#8A96A8', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   doneTag: { background: '#E6F6EE', color: '#17784F', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
   skipTag: { background: '#EEF1F5', color: '#5B6677', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
-  tCard: { width: '100%', display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'start', background: '#fff', border: '2px solid transparent', borderRadius: 18, padding: 6, cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  tCard: { width: '100%', display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'start', flexWrap: 'wrap', background: '#fff', border: '2px solid #E8EEF4', borderRadius: 18, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  detailBtn: { flexBasis: '100%', minHeight: 44, padding: '10px 14px', fontSize: 15, borderRadius: 14, marginBottom: 4 },
   tCardCur: { borderColor: '#F7B48A', background: '#FFFAF5', boxShadow: '0 6px 18px rgba(242,107,29,.14)' },
   tThumb: { width: 78, height: 78, borderRadius: 14, flex: '0 0 auto', background: '#DCEAFB center/cover no-repeat', color: '#1E6FD9', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px rgba(20,33,61,.15)' },
   tName: { fontSize: 16 },

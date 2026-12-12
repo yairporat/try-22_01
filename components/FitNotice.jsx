@@ -130,7 +130,7 @@ const st = {
   suggNames: { margin: 0, fontSize: 13, fontWeight: 600, color: '#14213D' },
   suggMeta: { margin: 0, fontSize: 13, color: '#5B6677' },
   actions: { display: 'grid', gap: 8, marginTop: 4 },
-  primary: { border: 'none', borderRadius: 999, padding: '13px 0', fontSize: 16, fontWeight: 800, background: '#F26B1D', color: '#fff', boxShadow: '0 4px 0 #C2520F', cursor: 'pointer', fontFamily: font },
+  primary: { border: 'none', borderRadius: 18, padding: '13px 0', fontSize: 16, fontWeight: 800, background: '#FFA14A', color: '#3B1C05', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: font },
   secondary: { border: '2px solid #1E6FD9', borderRadius: 999, padding: '10px 0', fontSize: 15, fontWeight: 700, background: '#fff', color: '#1E6FD9', cursor: 'pointer', fontFamily: font },
   ghost: { border: '1px solid #D5DFEB', borderRadius: 999, padding: '10px 0', fontSize: 15, fontWeight: 600, background: '#F6F9FC', color: '#14213D', cursor: 'pointer', fontFamily: font },
   link: { background: 'none', border: 0, color: '#5B6677', fontSize: 13, textDecoration: 'underline', cursor: 'pointer', fontFamily: font, padding: 4 },

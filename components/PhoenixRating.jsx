@@ -62,6 +62,6 @@ const s = {
   ta: { font: 'inherit', fontSize: 15, fontWeight: 400, padding: 12, borderRadius: 12, border: '1px solid #D5DFEB', resize: 'vertical', width: '100%', boxSizing: 'border-box', color: '#14213D' },
   share: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#3A4658', cursor: 'pointer' },
   actions: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8, marginTop: 4 },
-  save: { border: 0, borderRadius: 999, padding: '12px 0', fontSize: 16, fontWeight: 700, background: '#F26B1D', color: '#fff', cursor: 'pointer', boxShadow: '0 4px 0 #C2520F', fontFamily: 'inherit' },
+  save: { border: 0, borderRadius: 18, padding: '12px 0', fontSize: 16, fontWeight: 800, background: '#FFA14A', color: '#3B1C05', cursor: 'pointer', boxShadow: '0 5px 0 #D9741F', fontFamily: 'inherit' },
   skip: { border: '1px solid #D5DFEB', borderRadius: 999, background: '#fff', color: '#3A4658', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' },
 };

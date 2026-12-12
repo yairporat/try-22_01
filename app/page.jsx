@@ -27,9 +27,15 @@ export default function Home() {
   const [openPlace, setOpenPlace] = useState(null);
 
   useEffect(() => {
+    // המסך הראשון כשנכנסים לאפליקציה – "הרפתקה חדשה". אחר כך (לשונית ⭐) – מסך המומלצים
+    let firstOpen = false;
+    try {
+      firstOpen = !sessionStorage.getItem('thv-opened');
+    } catch {}
     // משתמש חדש – קודם מסך הפתיחה וההרשמה. מי שכבר נרשם נכנס ישר
     restoreProfile().then((p) => {
       if (!p) router.replace('/welcome');
+      else if (firstOpen) router.replace('/new');
       else setUserName(p.name || '');
     });
     setCoins(loadWallet().coins);
@@ -257,7 +263,7 @@ function PlaceSheet({ id, onClose, onGo }) {
               {place.visitMinutes ? ` · כ-${formatMinutes(place.visitMinutes)} במקום` : ''}
             </p>
             <PlaceInfo place={place} showSpot />
-            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 16, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #C2520F' }}>
+            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' }}>
               🧭 יוצאים להרפתקה ב{place.region || 'אזור הזה'}
             </button>
           </>

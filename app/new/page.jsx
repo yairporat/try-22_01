@@ -264,9 +264,9 @@ function NewAdventure() {
         .newOnly { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #3A4658; cursor: pointer; }
         .newOnly input { width: 20px; height: 20px; accent-color: var(--blue); }
         .backPill { align-self: flex-start; border: 0; background: #fff; color: var(--ink); border-radius: 999px; padding: 9px 14px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(20,33,61,.10); margin-bottom: -6px; }
-        .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: none; border-radius: 999px; font-size: 17px; font-weight: 700; color: #fff; background: var(--orange); cursor: not-allowed; opacity: .45; }
-        .find.ready { cursor: pointer; opacity: 1; box-shadow: 0 6px 0 var(--orange-dark); }
-        .find.ready:active { transform: translateY(2px); box-shadow: 0 4px 0 var(--orange-dark); }
+        .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: none; border-radius: 18px; font-size: 18px; font-weight: 800; letter-spacing: .02em; color: #3B1C05; background: #FFA14A; cursor: not-allowed; opacity: .45; }
+        .find.ready { cursor: pointer; opacity: 1; box-shadow: 0 5px 0 #D9741F; }
+        .find.ready:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9741F; }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; }
         .tile:focus-visible, .chip:focus-visible, .find:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { .bird img, .panel { animation: none; } }

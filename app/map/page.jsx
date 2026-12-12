@@ -244,5 +244,5 @@ const st = {
   emptyBird: { width: 110, height: 110, objectFit: 'contain', filter: 'grayscale(1)', opacity: 0.4 },
   emptyTitle: { margin: 0, fontSize: '1.3rem', fontWeight: 800 },
   emptyText: { margin: 0, color: MUTED, lineHeight: 1.5 },
-  go: { marginTop: 8, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', background: '#ee6a1f', border: 0, borderBottom: '5px solid #c24f12', borderRadius: 20, cursor: 'pointer', fontFamily: 'inherit' },
+  go: { marginTop: 8, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#3B1C05', background: '#FFA14A', border: 0, boxShadow: '0 5px 0 #D9741F', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
 };
