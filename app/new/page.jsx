@@ -217,6 +217,8 @@ function NewAdventure() {
             <T k="new.newOnly" />
           </label>
 
+          {/* הכפתור נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות), גם כשגוללים */}
+          <div className="findBar">
           <button type="button" className={`find${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
             {t('new.find')}
             <span className="arrow" aria-hidden="true">
@@ -225,6 +227,7 @@ function NewAdventure() {
               </svg>
             </span>
           </button>
+          </div>
         </section>
       </main>
 
@@ -265,6 +268,7 @@ function NewAdventure() {
         .newOnly input { width: 20px; height: 20px; accent-color: var(--blue); }
         .backPill { align-self: flex-start; border: 0; background: #fff; color: var(--ink); border-radius: 999px; padding: 9px 14px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(20,33,61,.10); margin-bottom: -6px; }
         .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: none; border-radius: 18px; font-size: 18px; font-weight: 800; letter-spacing: .02em; color: #3B1C05; background: #FFA14A; cursor: not-allowed; opacity: .45; }
+        .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px -18px; padding: 16px 18px 18px; border-radius: 0 0 28px 28px; background: linear-gradient(to top, #FFFFFF 75%, rgba(255,255,255,0)); }
         .find.ready { cursor: pointer; opacity: 1; box-shadow: 0 5px 0 #D9741F; }
         .find.ready:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9741F; }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; }

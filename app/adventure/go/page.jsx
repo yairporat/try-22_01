@@ -542,7 +542,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
   const air = userPos && hasCoords(stop) ? airKm(userPos, stop) * 1000 : null;
 
   return (
-    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: isCurrent && !done ? 260 : 40 }}>
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: isCurrent && !done ? 330 : 120 }}>
       <button type="button" style={st.back} onClick={onBack}>→ לרשימת התחנות</button>
 
       <div style={st.gallery} aria-label="תמונות">
@@ -575,12 +575,12 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
       {wasSkipped && !done && <p style={st.hint}>דילגת על התחנה הזו.</p>}
       {!isCurrent && !done && !wasSkipped && <p style={st.hint}>אפשר לאמת הגעה או לדלג רק בתחנה הנוכחית.</p>}
 
-      {/* ניווט: לחנייה ברכב, ומשם לנקודה ברגל – כל אחד פותח בחירה של אפליקציה */}
-      <NavButtons place={stop} />
-
-      {isCurrent && !done && (
-        <footer style={st.footer}>
-          <div style={st.footInner}>
+      {/* תחתית המסך – תמיד גלויה, גם כשגוללים: ניווט לחנייה (ברכב) ולנקודה (ברגל), ובתחנה הנוכחית גם אימות הגעה */}
+      <footer style={st.footer}>
+        <div style={st.footInner}>
+          <NavButtons place={stop} row />
+          {isCurrent && !done && (
+          <>
             {userPos && hasCoords(stop) && (
               <p style={st.eta}>
                 {air < 1000 ? `${Math.round(air)} מ'` : formatKm(air / 1000)} ממך
@@ -588,9 +588,10 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
               </p>
             )}
             <VerifyButtons stop={stop} {...v} locStatus={locStatus} admin={admin} onArrived={onArrived} onSkip={onSkip} />
-          </div>
-        </footer>
-      )}
+          </>
+          )}
+        </div>
+      </footer>
     </main>
   );
 }
