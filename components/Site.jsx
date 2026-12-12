@@ -37,6 +37,24 @@ export function SiteProvider({ children }) {
     refresh();
   }, [refresh]);
 
+  // חוזרים לאפליקציה אחרי הפסקה (20+ דקות ברקע – גם בספארי, שלא טוען את הדף מחדש) – נפתח מסך "הרפתקה חדשה".
+  // לא באמצע הרפתקה או מסע, ולא בניהול
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+      const away = hiddenAt && Date.now() - hiddenAt > 20 * 60 * 1000;
+      hiddenAt = 0;
+      const path = window.location.pathname;
+      if (away && !/^\/(adventure|quest|admin|welcome|intro|new)/.test(path)) window.location.replace('/new');
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   const setEditMode = (on) => {
     setEditModeState(on);
     try {

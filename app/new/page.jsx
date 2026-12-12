@@ -26,6 +26,7 @@ export default function NewAdventurePage() {
 }
 
 function NewAdventure() {
+  const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
   const router = useRouter();
   const params = useSearchParams();
   const { t } = useSite();
@@ -39,7 +40,10 @@ function NewAdventure() {
   const [end, setEnd] = useState(null); // נקודת סיום אחרת (טיול בכיוון אחד). null = חוזרים לנקודת היציאה
 
   useEffect(() => {
-    restoreProfile().then((p) => !p && router.replace('/welcome'));
+    restoreProfile().then((p) => {
+      if (!p) router.replace('/welcome');
+      else setMeInitial((p.name || '').trim().charAt(0));
+    });
     // בחירות שהגיעו בקישור (מאזור במסך הבית, או "בחירה אחרת")
     const r = params.get('region');
     const d = normalizeDuration(params.get('duration'));
@@ -97,9 +101,15 @@ function NewAdventure() {
   return (
     <div dir="rtl" className="app">
       <main className="screen thv-page">
-        <button type="button" className="backPill" onClick={() => navBack(router)} aria-label="חזרה אחורה">
-          → חזרה
-        </button>
+        <div className="topRow">
+          <button type="button" className="backPill" onClick={() => navBack(router)} aria-label="חזרה אחורה">
+            → חזרה
+          </button>
+          {/* עיגול להגדרות ולפרופיל */}
+          <button type="button" className="meDot" onClick={() => router.push('/profile')} aria-label="הגדרות ופרופיל">
+            {meInitial || '⚙️'}
+          </button>
+        </div>
         <section className="hero">
           <div className="bird">
             <img src="/phoenix-pin.png" alt="THV" />
@@ -266,7 +276,10 @@ function NewAdventure() {
         .small { font-size: 12px; color: var(--muted); }
         .newOnly { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #3A4658; cursor: pointer; }
         .newOnly input { width: 20px; height: 20px; accent-color: var(--blue); }
-        .backPill { align-self: flex-start; border: 0; background: #fff; color: var(--ink); border-radius: 999px; padding: 9px 14px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(20,33,61,.10); margin-bottom: -6px; }
+        .topRow { display: flex; align-items: center; justify-content: space-between; margin-bottom: -6px; }
+        .meDot { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #FFA14A; color: #3B1C05; font-size: 18px; font-weight: 900; box-shadow: 0 4px 0 #D9741F; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .meDot:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+        .backPill { align-self: flex-start; border: 0; background: #fff; color: var(--ink); border-radius: 999px; padding: 9px 14px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(20,33,61,.10); }
         .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: none; border-radius: 18px; font-size: 18px; font-weight: 800; letter-spacing: .02em; color: #3B1C05; background: #FFA14A; cursor: not-allowed; opacity: .45; }
         .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px -18px; padding: 16px 18px 18px; border-radius: 0 0 28px 28px; background: linear-gradient(to top, #FFFFFF 75%, rgba(255,255,255,0)); }
         .find.ready { cursor: pointer; opacity: 1; box-shadow: 0 5px 0 #D9741F; }

@@ -138,7 +138,8 @@ export default function Home() {
         {topPlaces.length ? (
           <>
             <h2 className="sectionTitle">מקומות מומלצים</h2>
-            <div className="placeGrid">
+            {/* גוללים ימינה-שמאלה */}
+            <div className="placeRow" data-noswipe aria-label="מקומות מומלצים">
               {topPlaces.map((p) => (
                 <button key={p.id} type="button" className="placeCard" onClick={() => setOpenPlace(p.id)}>
                   <span className="placePic" style={p.image ? { backgroundImage: `url(${p.image})` } : null}>{p.image ? null : '📍'}</span>
@@ -193,7 +194,9 @@ export default function Home() {
 
         .pageTitle { margin: 0; font-size: 28px; font-weight: 800; }
         .sectionTitle { margin: 6px 0 -4px; font-size: 20px; font-weight: 800; }
-        .placeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .placeRow { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
+        .placeRow::-webkit-scrollbar { display: none; }
+        .placeRow .placeCard { flex: 0 0 46%; max-width: 220px; scroll-snap-align: start; }
         .placeCard { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 8px; display: grid; gap: 4px; text-align: start; cursor: pointer; box-shadow: 0 6px 18px rgba(18,50,74,.06); }
         .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #DDF0F7 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
         .placeName { font-size: 16px; font-weight: 700; padding: 0 4px; }
@@ -230,7 +233,8 @@ export default function Home() {
           .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: visible; padding: 4px 0 10px; margin: 0; gap: 20px; }
           .card { flex: none; max-width: none; transition: transform .15s ease, box-shadow .15s ease; }
           .card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(18,50,74,.12); }
-          .placeGrid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+          .placeRow { margin: 0; padding: 4px 0 10px; gap: 18px; }
+          .placeRow .placeCard { flex: 0 0 220px; }
         }
       `}</style>
     </div>
