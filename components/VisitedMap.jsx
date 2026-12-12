@@ -40,13 +40,21 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       const L = mod.default || mod;
       const map = L.map(boxRef.current, { zoomControl: false });
       L.control.zoom({ position: 'topleft' }).addTo(map);
-      // מפה נקייה ובהירה + שכבת תבליט (הרים ועמקים) – נותן מראה של עולם משחק
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        maxZoom: 18, subdomains: 'abcd', className: 'thv-tiles-base',
-        attribution: '© OpenStreetMap © CARTO',
+      // מפה בהירה וצבעונית (CARTO). אם האריחים שלה לא נטענים – עוברים למפה הרגילה (OpenStreetMap)
+      const base = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 18, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO',
       }).addTo(map);
+      let errors = 0;
+      base.on('tileerror', () => {
+        errors += 1;
+        if (errors === 4 && mapRef.current) {
+          map.removeLayer(base);
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map).bringToBack();
+        }
+      });
+      // תבליט עדין של הרים ועמקים
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 18, maxNativeZoom: 15, className: 'thv-tiles-relief', attribution: 'Esri',
+        maxZoom: 18, maxNativeZoom: 15, opacity: 0.22, attribution: 'Esri',
       }).addTo(map);
       map.setView([31.4, 35.0], 7);
       mapRef.current = map;
@@ -120,8 +128,6 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       </div>
       <style>{`
         .thv-game-map { background: #bfe6f7; }
-        .thv-game-map .thv-tiles-base { filter: saturate(1.55) contrast(1.06) brightness(1.04); }
-        .thv-game-map .thv-tiles-relief { mix-blend-mode: multiply; opacity: .5; }
         .thv-map-frame {
           position: absolute; inset: 0; pointer-events: none; z-index: 400;
           box-shadow: inset 0 0 0 3px rgba(255,255,255,.9), inset 0 -6px 0 rgba(18,50,74,.12), inset 0 0 40px rgba(124,200,238,.55);
