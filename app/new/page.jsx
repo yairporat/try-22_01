@@ -222,7 +222,7 @@ function NewAdventure() {
           <button type="button" className={`find${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
             {t('new.find')}
             <span className="arrow" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3B1C05" strokeWidth="2.5">
                 <path d="M15 5l-7 7 7 7" />
               </svg>
             </span>
@@ -271,7 +271,7 @@ function NewAdventure() {
         .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px -18px; padding: 16px 18px 18px; border-radius: 0 0 28px 28px; background: linear-gradient(to top, #FFFFFF 75%, rgba(255,255,255,0)); }
         .find.ready { cursor: pointer; opacity: 1; box-shadow: 0 5px 0 #D9741F; }
         .find.ready:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9741F; }
-        .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; }
+        .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.45); display: flex; align-items: center; justify-content: center; }
         .tile:focus-visible, .chip:focus-visible, .find:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { .bird img, .panel { animation: none; } }
       `}</style>
