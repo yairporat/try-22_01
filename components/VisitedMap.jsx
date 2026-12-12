@@ -40,18 +40,8 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       const L = mod.default || mod;
       const map = L.map(boxRef.current, { zoomControl: false });
       L.control.zoom({ position: 'topleft' }).addTo(map);
-      // מפה בהירה וצבעונית (CARTO). אם האריחים שלה לא נטענים – עוברים למפה הרגילה (OpenStreetMap)
-      const base = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        maxZoom: 18, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO',
-      }).addTo(map);
-      let errors = 0;
-      base.on('tileerror', () => {
-        errors += 1;
-        if (errors === 4 && mapRef.current) {
-          map.removeLayer(base);
-          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map).bringToBack();
-        }
-      });
+      // המפה הרגילה של OpenStreetMap (CARTO התחילו לדרוש מפתח ומציגים "API KEY REQUIRED" על האריחים)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
       // תבליט עדין של הרים ועמקים
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18, maxNativeZoom: 15, opacity: 0.22, attribution: 'Esri',
