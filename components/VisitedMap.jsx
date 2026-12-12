@@ -1,6 +1,7 @@
 'use client';
 
-// מפת המקומות שביקרתי בהם: פניקס על כל מקום.
+// מפת המקומות שביקרתי בהם: מפה אמיתית (מגדילים ומזיזים) בעיצוב של משחק – צבעים חיים, תבליט של הרים,
+// מסגרת של שמיים ועננים – ופניקס על כל מקום.
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
@@ -39,7 +40,14 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       const L = mod.default || mod;
       const map = L.map(boxRef.current, { zoomControl: false });
       L.control.zoom({ position: 'topleft' }).addTo(map);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+      // מפה נקייה ובהירה + שכבת תבליט (הרים ועמקים) – נותן מראה של עולם משחק
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 18, subdomains: 'abcd', className: 'thv-tiles-base',
+        attribution: '© OpenStreetMap © CARTO',
+      }).addTo(map);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18, maxNativeZoom: 15, className: 'thv-tiles-relief', attribution: 'Esri',
+      }).addTo(map);
       map.setView([31.4, 35.0], 7);
       mapRef.current = map;
       layerRef.current = L.layerGroup().addTo(map);
@@ -100,13 +108,35 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
 
   return (
     <div style={full ? { position: 'fixed', inset: 0, zIndex: 2500, background: '#fff' } : { position: 'relative' }}>
-      <div ref={boxRef} className={full ? '' : 'thv-map-box'} style={{ height: full ? '100%' : 340, borderRadius: full ? 0 : 22, overflow: 'hidden', zIndex: 0, border: full ? 0 : '2px solid #e3e9ef' }} />
+      <div ref={boxRef} className={`thv-game-map ${full ? '' : 'thv-map-box'}`} style={{ height: full ? '100%' : 380, borderRadius: full ? 0 : 28, overflow: 'hidden', zIndex: 0 }} />
+      {/* מסגרת משחק: שמיים בפינות ועננים (לא חוסמים לחיצות) */}
+      <div className="thv-map-frame" style={{ borderRadius: full ? 0 : 28 }} aria-hidden="true">
+        <span className="thv-cloud" style={{ top: 14, left: 14 }} />
+        <span className="thv-cloud" style={{ top: 22, right: 70, transform: 'scale(.7)' }} />
+      </div>
       <div style={{ position: 'absolute', bottom: 26, right: 10, zIndex: 500, display: 'flex', gap: 8 }}>
         <button type="button" style={mapBtn} onClick={fitAllPlaces}>כל המפה</button>
         <button type="button" style={{ ...mapBtn, width: 40, padding: 0, fontSize: 18 }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? '✕' : '⛶'}</button>
       </div>
       <style>{`
-        .thv-bird { position: relative; width: 46px; height: 46px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+        .thv-game-map { background: #bfe6f7; }
+        .thv-game-map .thv-tiles-base { filter: saturate(1.55) contrast(1.06) brightness(1.04); }
+        .thv-game-map .thv-tiles-relief { mix-blend-mode: multiply; opacity: .5; }
+        .thv-map-frame {
+          position: absolute; inset: 0; pointer-events: none; z-index: 400;
+          box-shadow: inset 0 0 0 3px rgba(255,255,255,.9), inset 0 -6px 0 rgba(18,50,74,.12), inset 0 0 40px rgba(124,200,238,.55);
+        }
+        .thv-cloud {
+          position: absolute; width: 64px; height: 22px; border-radius: 22px; background: #fff; opacity: .92;
+          box-shadow: 16px -9px 0 -2px #fff, -13px -4px 0 -5px #f2f7fb, 0 4px 10px rgba(18,50,74,.12);
+        }
+        .thv-game-map .leaflet-control-zoom { border: 0; box-shadow: 0 3px 0 rgba(18,50,74,.18), 0 2px 8px rgba(0,0,0,.15); border-radius: 14px; overflow: hidden; margin: 70px 0 0 12px; }
+        .thv-game-map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-weight: 800; color: #037AA4; }
+        .thv-game-map .leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 4px 0 rgba(18,50,74,.15), 0 6px 16px rgba(0,0,0,.18); }
+        .thv-bird { position: relative; width: 46px; height: 46px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); animation: thvBob 2.6s ease-in-out infinite; }
+        .thv-bird::after { content: ''; position: absolute; left: 50%; bottom: -3px; width: 26px; height: 8px; transform: translateX(-50%); border-radius: 50%; background: rgba(0,0,0,.22); z-index: -1; }
+        @keyframes thvBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        @media (prefers-reduced-motion: reduce) { .thv-bird { animation: none; } }
         .thv-bird img { width: 46px; height: 46px; object-fit: contain; display: block; }
         .thv-bird span {
           position: absolute; top: -4px; left: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
@@ -121,4 +151,4 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
 
 export default VisitedMap;
 
-const mapBtn = { height: 40, background: '#fff', color: '#14213D', border: 0, borderRadius: 12, padding: '0 12px', fontWeight: 700, fontSize: 13, boxShadow: '0 2px 8px rgba(0,0,0,.2)', cursor: 'pointer', fontFamily: 'inherit' };
+const mapBtn = { height: 40, background: '#fff', color: '#037AA4', border: 0, borderRadius: 14, padding: '0 14px', fontWeight: 800, fontSize: 13, boxShadow: '0 3px 0 rgba(18,50,74,.18), 0 2px 8px rgba(0,0,0,.15)', cursor: 'pointer', fontFamily: 'inherit' };

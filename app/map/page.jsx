@@ -1,12 +1,12 @@
 'use client';
 
-// עמוד "המפה שלי": מפת ישראל בסגנון משחק (אי מרחף low-poly) עם פניקס על כל מקום שהגעתי אליו,
+// עמוד "המפה שלי": מפה אמיתית (אפשר להגדיל ולהזיז) בעיצוב של משחק, עם פניקס על כל מקום שהגעתי אליו,
 // וההתקדמות בכל אזור (אזור שעוד לא ביקרתי בו – נעול).
 // מתחת: רשימת המקומות שביקרתי בהם (לחיצה פותחת את כל הפרטים והניווט) והרפתקאות שסיימתי.
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import GameMap from '../../components/GameMap';
+import VisitedMap from '../../components/VisitedMap';
 import TabBar from '../../components/TabBar';
 import { formatDate, lastVisit, loadVisited, visitedList } from '../../lib/visited';
 import { loadDoneAdventures } from '../../lib/history';
@@ -91,9 +91,9 @@ export default function MapPage() {
           </>
         )}
 
-        <GameMap
+        <VisitedMap
+          ref={mapRef}
           places={visited}
-          selected={selected}
           onSelect={(id) => {
             setSelected(id);
             setOpen(id);
@@ -144,7 +144,7 @@ export default function MapPage() {
                   style={{ ...st.item, ...(selected === p.id ? st.itemOn : null) }}
                   onClick={() => {
                     setSelected(p.id);
-
+                    mapRef.current?.focus(p.id);
                     setOpen(p.id);
                   }}
                 >
