@@ -93,10 +93,10 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   }
 
   function addPlace(L, p) {
-    const count = p.visits.length;
+    // מקום = ציפור אחת, בלי לסמן כמה פעמים הייתי בו
     const icon = L.divIcon({
       className: '',
-      html: `<div class="thv-bird"><img src="/phoenix-pin.png" alt="">${count > 1 ? `<span>${count}</span>` : ''}</div>`,
+      html: `<div class="thv-bird"><img src="/phoenix-pin.png" alt=""></div>`,
       iconSize: [46, 46],
       iconAnchor: [23, 40],
       popupAnchor: [0, -36],
@@ -106,7 +106,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
     const b = document.createElement('b');
     b.textContent = p.name;
     const small = document.createElement('div');
-    small.textContent = count > 1 ? `ביקרת כאן ${count} פעמים` : 'ביקרת כאן';
+    small.textContent = 'ביקרת כאן';
     popup.append(b, small);
     const m = L.marker([p.lat, p.lng], { icon, title: p.name, keyboard: true })
       .bindPopup(popup)
