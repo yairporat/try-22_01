@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import TabBar from '../../components/TabBar';
 import {
-  ADVENTURE_REWARD,
   START_COINS,
   isValidEmail,
   loadLastDetails,
@@ -699,7 +698,7 @@ function Profile({ profile, onChange }) {
         </ul>
       ) : (
         <div style={st.card}>
-          <p style={{ margin: 0, color: '#6b7b88' }}>עוד לא סיימתם הרפתקה. כל הרפתקה שתסיימו תוסיף {ADVENTURE_REWARD} מטבעות.</p>
+          <p style={{ margin: 0, color: '#6b7b88' }}>עוד לא סיימתם הרפתקה. כל הרפתקה שתסיימו תוסיף נקודות לפי התחנות שבה: ברגוע 20, קצת מזיעים 30, באים לעבוד 40.</p>
           <button type="button" style={st.primary} onClick={() => router.push('/new')}>יוצאים להרפתקה</button>
         </div>
       )}

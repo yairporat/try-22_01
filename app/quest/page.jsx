@@ -10,6 +10,7 @@ import { useSite } from '../../components/Site';
 import { airKm, estimateDrive, formatMinutes, hasCoords, osrmDrive } from '../../lib/travel';
 import { recordVisit } from '../../lib/visited';
 import { loadProfile } from '../../lib/profile';
+import { ACHIEVEMENT_REWARD, checkAchievements } from '../../lib/achievements';
 import PhoenixRating from '../../components/PhoenixRating';
 import PlaceInfo from '../../components/PlaceInfo';
 
@@ -34,6 +35,7 @@ export default function QuestPage() {
   const [quest, setQuest] = useState({ done: {} });
   const [open, setOpen] = useState(null); // התחנה שנפתחה
   const [finished, setFinished] = useState(false);
+  const [newAch, setNewAch] = useState([]); // הישגים שהתקבלו עכשיו (למשל "המסע הראשון")
   const [width, setWidth] = useState(360);
   const box = useRef(null);
 
@@ -186,6 +188,7 @@ export default function QuestPage() {
             save(q);
             try {
               recordVisit(p, t('quest.title'));
+              setNewAch(checkAchievements()); // "המסע הראשון", וגם מקומות/אזורים
             } catch {}
             setOpen(null);
             if (q.completed?.length !== quest.completed?.length) setTimeout(() => setFinished(true), 1200);
@@ -224,6 +227,11 @@ export default function QuestPage() {
           <div className="thv-done-card" style={st.modal}>
             <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{t('quest.done')}</h2>
             <p style={st.sub}>הגעת לכל {n} המקומות במסע.</p>
+            {newAch.map((a) => (
+              <p key={a.id} style={{ margin: 0, fontWeight: 800, color: '#C2520F' }}>
+                {a.icon} הישג חדש: {a.title} · <bdi dir="ltr">+{ACHIEVEMENT_REWARD}</bdi> נקודות
+              </p>
+            ))}
             <button type="button" style={st.primary} onClick={() => setFinished(false)}>
               יש!
             </button>

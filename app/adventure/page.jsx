@@ -12,7 +12,7 @@ import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
-import { loadProfile } from '../../lib/profile';
+import { adventurePoints, loadProfile, stopPoints } from '../../lib/profile';
 import Reviews from '../../components/Reviews';
 import { useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
@@ -513,6 +513,11 @@ function AdventurePreview() {
           <h1 style={st.title}>{adventure.title}</h1>
           <span style={st.rate}>{rating ? <Birds value={rating.avg} size={18} /> : <small>חדש</small>}</span>
         </div>
+        {/* כמה נקודות ההרפתקה שווה – לפי התחנות (ברגוע 20 · קצת מזיעים 30 · באים לעבוד 40). משתנה כשמורידים או מחליפים תחנה */}
+        <div style={st.points} role="status" aria-live="polite">
+          <img src="/coin.png" alt="" style={st.pointsCoin} />
+          <span>ההרפתקה שווה <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b> נקודות</span>
+        </div>
         <div style={st.chips}>
           <span style={st.chip}>⏱ כ-{formatMinutes(total)}</span>
           <span style={st.chip}>{adventure.region}</span>
@@ -576,6 +581,7 @@ function AdventurePreview() {
               <small style={st.stopType}>
                 <TypeIcon type={s.type} /> {s.type}
                 {s.onTheWay ? <span style={st.onWay}>תחנה בדרך</span> : null}
+                <span style={st.stopPts}>+{stopPoints(s)}</span>
               </small>
               {visited[s.id] ? <small style={st.beenHere}>✓ ביקרת כאן כבר</small> : null}
             </span>
@@ -757,6 +763,10 @@ const st = {
   title: { margin: 0, fontSize: 24, fontWeight: 700, textWrap: 'balance' },
   lead: { margin: 0, color: MUTED, fontSize: 15, lineHeight: 1.5 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
+  points: { display: 'flex', alignItems: 'center', gap: 10, background: 'linear-gradient(90deg, #FFF4D6, #FFE7B0)', border: '2px solid #F7B52C', borderBottomWidth: 4, borderRadius: 16, padding: '8px 14px', fontSize: 16, fontWeight: 700, color: '#7A5410' },
+  pointsCoin: { width: 30, height: 30, objectFit: 'contain' },
+  pointsNum: { fontSize: 22, fontWeight: 900, color: '#C2520F' },
+  stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#A0650F', borderRadius: 999, padding: '0 7px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   chip: { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 999, padding: '6px 12px', fontSize: 13, fontWeight: 600 },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
   item: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 18, padding: 8, boxShadow: '0 4px 14px rgba(20,33,61,.06)', border: '2px solid transparent', cursor: 'pointer' },

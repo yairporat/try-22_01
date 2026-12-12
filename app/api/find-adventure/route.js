@@ -298,6 +298,7 @@ export async function GET(request) {
       style: q.get('style'),
       types: typesParam,
       placeId: q.get('id'),
+      untimed: q.get('untimed') === '1', // ממקום מומלץ – לא תלוי בזמן
       // "הפתע אותי": מה יצא לאחרונה במכשיר הזה, כדי לא לחזור על זה
       recentRegions: list('recentRegions', 5),
       recentAnchors: list('recentAnchors', 20),

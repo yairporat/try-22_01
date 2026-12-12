@@ -17,7 +17,7 @@ import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wa
 import { equipmentFor } from '../../../lib/equipment';
 import { recordVisit } from '../../../lib/visited';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
-import { ADVENTURE_REWARD, awardAdventure, loadProfile } from '../../../lib/profile';
+import { adventurePoints, awardAdventure, loadProfile } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
 import HoldButton from '../../../components/HoldButton';
 import { recordDoneAdventure } from '../../../lib/history';
@@ -193,7 +193,7 @@ export default function GoPage() {
           let coins = null;
           if (complete) {
             try {
-              coins = awardAdventure(trip.startedAt, trip.adventure.title).coins;
+              coins = awardAdventure(trip.startedAt, trip.adventure.title, adventurePoints(trip.adventure.stops)).coins;
             } catch {}
           }
           let achievements = trip.achievements || [];
@@ -213,7 +213,7 @@ export default function GoPage() {
                 early_end_other: final?.reason ? final.other : trip.ended.other,
                 worth_drive: final?.worth || null,
                 drive_minutes: (trip.adventure.plan?.toStart?.minutes || 0) + (trip.adventure.plan?.back?.minutes || 0) || null,
-                points: complete ? ADVENTURE_REWARD : 0,
+                points: complete ? adventurePoints(trip.adventure.stops) : 0,
               })).emailed;
             } catch {}
           }
@@ -293,6 +293,7 @@ export default function GoPage() {
             <p style={st.progressText}>
               {verifiedCount} מתוך {stops.length} תחנות הושלמו{Object.keys(skipped).length ? ` · דילגת על ${stops.filter((x) => skipped[x.id]).length}` : ''}
             </p>
+            <p style={{ ...st.progressText, fontWeight: 800, color: '#C2520F' }}>🪙 ההרפתקה שווה <bdi dir="ltr">{adventurePoints(stops)}</bdi> נקודות</p>
           </div>
           <div style={{ display: 'grid', gap: 6, flex: '0 0 auto' }}>
             <button type="button" style={st.pauseBtn} onClick={() => router.push('/')}>
@@ -746,7 +747,7 @@ function Summary({ trip, userPos, onDone, onHome }) {
         <h1 style={{ ...st.h1, textAlign: 'center' }}>{complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה נעצרה'}</h1>
         <p style={st.progressText}>{trip.adventure.title} · {done} מתוך {stops.length} תחנות</p>
         {complete ? (
-          <div style={st.reward} role="status"><img src="/coin.png" alt="" style={st.coin} /><b><bdi dir="ltr">+{ADVENTURE_REWARD}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
+          <div style={st.reward} role="status"><img src="/coin.png" alt="" style={st.coin} /><b><bdi dir="ltr">+{adventurePoints(trip.adventure.stops)}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
         ) : (
           <p style={st.small}>
             הרפתקה נחשבת שהושלמה (ומקבלים מטבעות) רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.
