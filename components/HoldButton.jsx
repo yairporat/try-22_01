@@ -61,6 +61,6 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
 }
 
 const st = {
-  hold: { position: 'relative', overflow: 'hidden', width: '100%', minHeight: 58, border: 0, borderRadius: 999, background: '#C2520F', color: '#fff', fontSize: 17, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'none', boxShadow: '0 6px 0 #9E420C' },
-  holdFill: { position: 'absolute', inset: 0, background: '#F26B1D', transformOrigin: 'right' },
+  hold: { position: 'relative', overflow: 'hidden', width: '100%', minHeight: 58, border: 0, borderRadius: 18, background: '#FFD2A6', color: '#3B1C05', fontSize: 17, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'none', boxShadow: '0 5px 0 #D9741F' },
+  holdFill: { position: 'absolute', inset: 0, background: '#FFA14A', transformOrigin: 'right' },
 };

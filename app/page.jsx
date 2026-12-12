@@ -27,9 +27,15 @@ export default function Home() {
   const [openPlace, setOpenPlace] = useState(null);
 
   useEffect(() => {
+    // המסך הראשון כשנכנסים לאפליקציה – "הרפתקה חדשה". אחר כך (לשונית ⭐) – מסך המומלצים
+    let firstOpen = false;
+    try {
+      firstOpen = !sessionStorage.getItem('thv-opened');
+    } catch {}
     // משתמש חדש – קודם מסך הפתיחה וההרשמה. מי שכבר נרשם נכנס ישר
     restoreProfile().then((p) => {
       if (!p) router.replace('/welcome');
+      else if (firstOpen) router.replace('/new');
       else setUserName(p.name || '');
     });
     setCoins(loadWallet().coins);
@@ -46,6 +52,17 @@ export default function Home() {
 
   const covers = [t('img.cover1'), t('img.cover2'), t('img.cover3')].filter(Boolean);
   const firstName = userName.trim().split(/\s+/)[0];
+
+  // שלושה מקומות מומלצים בלבד – לפי דירוגי המשתמשים (ממוצע מתוקן לפי מספר המדרגים, כדי שדירוג בודד לא יקפיץ מקום)
+  const topPlaces = (places || [])
+    .map((p) => {
+      const r = ratings.places?.[p.id];
+      const n = r?.count || 0;
+      return { p, score: n ? (r.avg * n + 3.6 * 3) / (n + 3) : 0, n };
+    })
+    .sort((a, b) => b.score - a.score || b.n - a.n)
+    .slice(0, 3)
+    .map((x) => x.p);
 
   return (
     <div dir="rtl" className="app">
@@ -118,17 +135,22 @@ export default function Home() {
           <T k="home.empty" as="p" className="empty" />
         )}
         {/* מקומות מומלצים – לחיצה פותחת את הפרטים */}
-        {places?.length ? (
+        {topPlaces.length ? (
           <>
             <h2 className="sectionTitle">מקומות מומלצים</h2>
             <div className="placeGrid">
-              {places.map((p) => (
+              {topPlaces.map((p) => (
                 <button key={p.id} type="button" className="placeCard" onClick={() => setOpenPlace(p.id)}>
                   <span className="placePic" style={p.image ? { backgroundImage: `url(${p.image})` } : null}>{p.image ? null : '📍'}</span>
                   <span className="placeName">{p.name}</span>
                   <span className="placeMeta">
                     {p.type} · {p.region}
                   </span>
+                  {ratings.places?.[p.id]?.count ? (
+                    <span className="placeMeta">
+                      <Birds value={ratings.places[p.id].avg} size={13} /> ({ratings.places[p.id].count})
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>
@@ -137,7 +159,7 @@ export default function Home() {
         <div style={{ height: 110 }} aria-hidden="true" />
       </main>
 
-      {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?id=${encodeURIComponent(id)}&duration=${encodeURIComponent('חצי יום')}`)} /> : null}
+      {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?mode=custom&id=${encodeURIComponent(id)}&untimed=1`)} /> : null}
       <TabBar active="home" />
 
       <style>{`
@@ -241,8 +263,8 @@ function PlaceSheet({ id, onClose, onGo }) {
               {place.visitMinutes ? ` · כ-${formatMinutes(place.visitMinutes)} במקום` : ''}
             </p>
             <PlaceInfo place={place} showSpot />
-            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 16, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #C2520F' }}>
-              🧭 הרפתקה סביב המקום הזה
+            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' }}>
+              🧭 יוצאים להרפתקה ב{place.region || 'אזור הזה'}
             </button>
           </>
         )}

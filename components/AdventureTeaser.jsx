@@ -173,6 +173,6 @@ const s = {
   h2: { margin: 0, fontSize: 17, fontWeight: 800 },
   row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderBottom: '1px dashed #E3EAF3', paddingBottom: 8 },
   footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 18px calc(14px + env(safe-area-inset-bottom))', background: 'linear-gradient(180deg, rgba(244,248,252,0), #F4F8FC 30%)', display: 'grid', gap: 8, maxWidth: 480, margin: '0 auto', zIndex: 20 },
-  buy: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 18, padding: '16px 0', boxShadow: '0 5px 0 #C2560F', cursor: 'pointer', fontFamily: 'inherit' },
+  buy: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 18, padding: '16px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
   other: { border: 0, background: 'none', color: '#1f78a8', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 },
 };

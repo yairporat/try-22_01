@@ -178,5 +178,5 @@ const st = {
   scores: { background: '#FFF8E8', borderRadius: 16, padding: '10px 12px', display: 'grid', gap: 8 },
   scoreRow: { display: 'flex', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: '50%', display: 'inline-block' },
-  pick: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #C2520F' },
+  pick: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' },
 };

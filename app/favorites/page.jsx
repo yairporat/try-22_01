@@ -64,5 +64,5 @@ const st = {
   meta: { fontSize: 13, color: '#5B6677' },
   heart: { width: 44, height: 44, borderRadius: '50%', border: 0, background: '#FFF0F0', color: '#E5484D', fontSize: 20, cursor: 'pointer' },
   empty: { display: 'grid', justifyItems: 'center', gap: 14, textAlign: 'center', color: '#5B6677', background: '#fff', borderRadius: 24, padding: 28, lineHeight: 1.5 },
-  cta: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 700, fontSize: 16, padding: '12px 24px', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 0 #C2520F' },
+  cta: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 16, padding: '12px 24px', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' },
 };

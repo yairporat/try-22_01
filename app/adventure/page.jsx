@@ -12,7 +12,7 @@ import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
-import { loadProfile } from '../../lib/profile';
+import { adventurePoints, loadProfile, stopPoints } from '../../lib/profile';
 import Reviews from '../../components/Reviews';
 import { useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
@@ -513,6 +513,11 @@ function AdventurePreview() {
           <h1 style={st.title}>{adventure.title}</h1>
           <span style={st.rate}>{rating ? <Birds value={rating.avg} size={18} /> : <small>חדש</small>}</span>
         </div>
+        {/* כמה נקודות ההרפתקה שווה – לפי התחנות (ברגוע 20 · קצת מזיעים 30 · באים לעבוד 40). משתנה כשמורידים או מחליפים תחנה */}
+        <div style={st.points} role="status" aria-live="polite">
+          <img src="/coin.png" alt="" style={st.pointsCoin} />
+          <span>ההרפתקה שווה <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b> נקודות</span>
+        </div>
         <div style={st.chips}>
           <span style={st.chip}>⏱ כ-{formatMinutes(total)}</span>
           <span style={st.chip}>{adventure.region}</span>
@@ -576,6 +581,7 @@ function AdventurePreview() {
               <small style={st.stopType}>
                 <TypeIcon type={s.type} /> {s.type}
                 {s.onTheWay ? <span style={st.onWay}>תחנה בדרך</span> : null}
+                <span style={st.stopPts}>+{stopPoints(s)}</span>
               </small>
               {visited[s.id] ? <small style={st.beenHere}>✓ ביקרת כאן כבר</small> : null}
             </span>
@@ -738,7 +744,7 @@ const st = {
   recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   exitBack: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
   exitBox: { background: '#fff', borderRadius: 26, padding: '22px 20px', maxWidth: 380, width: '100%', display: 'grid', gap: 12, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)' },
-  exitYes: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  exitYes: { border: 0, borderRadius: 18, background: '#FFA14A', boxShadow: '0 5px 0 #D9741F', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
   exitNo: { border: '2px solid #D5DBE5', borderRadius: 999, background: '#fff', color: '#14213D', fontWeight: 700, fontSize: 16, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   page: { minHeight: '100vh', background: '#F6F9FC', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 120px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16 },
   topbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
@@ -757,6 +763,10 @@ const st = {
   title: { margin: 0, fontSize: 24, fontWeight: 700, textWrap: 'balance' },
   lead: { margin: 0, color: MUTED, fontSize: 15, lineHeight: 1.5 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
+  points: { display: 'flex', alignItems: 'center', gap: 10, background: 'linear-gradient(90deg, #FFF4D6, #FFE7B0)', border: '2px solid #F7B52C', borderBottomWidth: 4, borderRadius: 16, padding: '8px 14px', fontSize: 16, fontWeight: 700, color: '#7A5410' },
+  pointsCoin: { width: 30, height: 30, objectFit: 'contain' },
+  pointsNum: { fontSize: 22, fontWeight: 900, color: '#C2520F' },
+  stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#A0650F', borderRadius: 999, padding: '0 7px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   chip: { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 999, padding: '6px 12px', fontSize: 13, fontWeight: 600 },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
   item: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 18, padding: 8, boxShadow: '0 4px 14px rgba(20,33,61,.06)', border: '2px solid transparent', cursor: 'pointer' },
@@ -783,7 +793,7 @@ const st = {
   wayTitle: { margin: 0, fontSize: 16, fontWeight: 700 },
   wayText: { margin: 0, fontSize: 13, color: MUTED },
   wayItem: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 14, padding: 6 },
-  wayAdd: { flex: '0 0 auto', border: 0, background: '#F26B1D', color: '#fff', borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  wayAdd: { flex: '0 0 auto', border: 0, background: '#FFA14A', boxShadow: '0 5px 0 #D9741F', color: '#3B1C05', borderRadius: 18, padding: '8px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
   footRow: { width: '100%', maxWidth: 440, display: 'flex', gap: 8, alignItems: 'center' },
   saveBtn: { flex: '0 0 auto', minHeight: 58, border: '2px solid #D5DFEB', background: '#fff', color: '#14213D', borderRadius: 999, padding: '0 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   saveOn: { borderColor: '#22A06B', color: '#17784F', background: '#E6F6EE' },
@@ -791,5 +801,5 @@ const st = {
   moreSum: { cursor: 'pointer', fontWeight: 600, fontSize: 15 },
   hint: { margin: 0, fontSize: 13, color: MUTED },
   footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 20px calc(12px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #F6F9FC 75%, rgba(246,249,252,0))', display: 'flex', justifyContent: 'center', zIndex: 1000 },
-  start: { width: '100%', maxWidth: 440, minHeight: 56, border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontSize: 17, fontWeight: 700, cursor: 'pointer', boxShadow: '0 6px 0 #C2520F', fontFamily: 'inherit' },
+  start: { width: '100%', maxWidth: 440, minHeight: 56, border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontSize: 17, fontWeight: 800, cursor: 'pointer', boxShadow: '0 5px 0 #D9741F', fontFamily: 'inherit' },
 };

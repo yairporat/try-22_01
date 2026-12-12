@@ -87,5 +87,5 @@ const st = {
   dots: { display: 'flex', justifyContent: 'center', gap: 8, margin: '14px 0' },
   dot: { width: 8, height: 8, borderRadius: 999, background: '#C9D5E3', transition: 'all .2s' },
   dotOn: { width: 24, background: '#F26B1D' },
-  primary: { margin: '0 22px', border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '15px 0', boxShadow: '0 5px 0 #C2560F', cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { margin: '0 22px', border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '15px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
 };

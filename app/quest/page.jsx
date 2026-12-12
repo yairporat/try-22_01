@@ -10,6 +10,7 @@ import { useSite } from '../../components/Site';
 import { airKm, estimateDrive, formatMinutes, hasCoords, osrmDrive } from '../../lib/travel';
 import { recordVisit } from '../../lib/visited';
 import { loadProfile } from '../../lib/profile';
+import { ACHIEVEMENT_REWARD, checkAchievements } from '../../lib/achievements';
 import PhoenixRating from '../../components/PhoenixRating';
 import PlaceInfo from '../../components/PlaceInfo';
 
@@ -34,6 +35,7 @@ export default function QuestPage() {
   const [quest, setQuest] = useState({ done: {} });
   const [open, setOpen] = useState(null); // התחנה שנפתחה
   const [finished, setFinished] = useState(false);
+  const [newAch, setNewAch] = useState([]); // הישגים שהתקבלו עכשיו (למשל "המסע הראשון")
   const [width, setWidth] = useState(360);
   const box = useRef(null);
 
@@ -186,6 +188,7 @@ export default function QuestPage() {
             save(q);
             try {
               recordVisit(p, t('quest.title'));
+              setNewAch(checkAchievements()); // "המסע הראשון", וגם מקומות/אזורים
             } catch {}
             setOpen(null);
             if (q.completed?.length !== quest.completed?.length) setTimeout(() => setFinished(true), 1200);
@@ -224,6 +227,11 @@ export default function QuestPage() {
           <div className="thv-done-card" style={st.modal}>
             <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{t('quest.done')}</h2>
             <p style={st.sub}>הגעת לכל {n} המקומות במסע.</p>
+            {newAch.map((a) => (
+              <p key={a.id} style={{ margin: 0, fontWeight: 800, color: '#C2520F' }}>
+                {a.icon} הישג חדש: {a.title} · <bdi dir="ltr">+{ACHIEVEMENT_REWARD}</bdi> נקודות
+              </p>
+            ))}
             <button type="button" style={st.primary} onClick={() => setFinished(false)}>
               יש!
             </button>
@@ -437,7 +445,7 @@ const st = {
   sheetTitle: { margin: 0, fontSize: 22, fontWeight: 800 },
   navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
   photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#1E6FD9', fontWeight: 700, cursor: 'pointer' },
-  primary: { border: 0, borderRadius: 999, background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #C2560F', cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
   adminBtn: { border: '2px dashed #8A63D2', borderRadius: 999, background: '#F4EEFF', color: '#5B3FA8', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
   modal: { background: '#fff', borderRadius: 28, padding: '22px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10, position: 'relative', zIndex: 1, boxSizing: 'border-box' },
