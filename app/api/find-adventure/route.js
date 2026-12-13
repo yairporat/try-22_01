@@ -1,7 +1,9 @@
-import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setLearning } from '../../../lib/adventure';
+import { normalizeRegion } from '../../../lib/regions';
+import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning } from '../../../lib/adventure';
+import { driveMatrix, fastestRoute, hasGoogleRoutes } from '../../../lib/googleRoutes';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
-import { departureDate } from '../../../lib/traffic';
+import { departureOn } from '../../../lib/traffic';
 import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
 import { hasCoords } from '../../../lib/travel';
 import { SCORE_CRITERIA } from '../../../lib/scores';
@@ -54,9 +56,13 @@ export async function GET(request) {
   // מה שנלמד מהמשוב של המטיילים – משפיע על בחירת המקומות והשילובים
   setLearning(await getLearning(places).catch(() => null));
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
-  const departAt = departureDate(q.get('depart')).toISOString();
+  // ובתאריך (?date=2026-12-20), ברירת מחדל – היום
+  const departAt = departureOn(q.get('date'), q.get('depart')).toISOString();
+  // טיול בכיוון אחד: הדרך הכי מהירה בשעת היציאה (גוגל, עם פקקים – כמו Waze). התחנות נבחרות לאורכה
+  const fastest = end ? await fastestRoute(origin, end, departAt) : null;
+  setTripPath(fastest?.points || null);
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור
-  const region = q.get('region') || null;
+  const region = normalizeRegion(q.get('region')) || null;
   const withWay = async (adv) => {
     const r = REGIONS.includes(adv.region) ? adv.region : REGIONS.includes(region) ? region : null;
     const stops = adv.stops.map((s) => ({ ...s, onTheWay: s.onTheWay || !!(r && s.region !== r) }));
@@ -141,7 +147,7 @@ export async function GET(request) {
   if (q.get('options') === '1') {
     const choice = {
       mode: q.get('mode'),
-      region: q.get('region'),
+      region: normalizeRegion(q.get('region')),
       duration: q.get('duration'),
       level: q.get('level'),
       style: q.get('style'),
@@ -289,10 +295,9 @@ export async function GET(request) {
     return Response.json({ ...a, wayStops: [], route: await routeLine(origin, a.stops) });
   }
 
-  return withWay(
-    findAdventure(places, {
+  const base = {
       mode: q.get('mode'),
-      region: q.get('region'),
+      region: normalizeRegion(q.get('region')),
       duration: q.get('duration'),
       level: q.get('level'),
       style: q.get('style'),
@@ -307,6 +312,35 @@ export async function GET(request) {
       origin,
       departAt,
       exclude,
-    }),
-  );
+  };
+  let adv = findAdventure(places, base);
+  // טיול בכיוון אחד עם גוגל: בודקים בזמני נסיעה אמיתיים כמה כל תחנה מאריכה את הדרך הכי מהירה.
+  // תחנה שמאריכה ביותר מ-25 דקות – מחליפים (עד פעמיים)
+  if (end && fastest && hasGoogleRoutes()) {
+    const tooFar = [];
+    for (let round = 0; round < 2 && adv.stops?.length; round++) {
+      const far = await bigDetours(origin, end, adv.stops, fastest.minutes, departAt);
+      if (!far.length) break;
+      tooFar.push(...far);
+      const next = findAdventure(places, { ...base, exclude: [...exclude, ...tooFar] });
+      if (!next.stops?.length) break;
+      adv = next;
+    }
+  }
+  return withWay(adv);
+}
+
+const MAX_DETOUR_MIN = 25;
+// התחנות שהסטייה אליהן מהדרך הכי מהירה ארוכה מדי (בדקות, עם פקקים)
+async function bigDetours(origin, end, stops, baseMinutes, departAt) {
+  const pts = stops.filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number');
+  if (!pts.length) return [];
+  const t = await driveMatrix([origin, ...pts], [...pts, end], departAt);
+  if (!t) return [];
+  return pts
+    .filter((s, k) => {
+      const a = t(0, k), b = t(k + 1, pts.length);
+      return a != null && b != null && a + b - baseMinutes > MAX_DETOUR_MIN;
+    })
+    .map((s) => s.id);
 }

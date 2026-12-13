@@ -6,12 +6,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { hasCoords } from '../lib/travel';
+import { REGION_SHAPES } from '../lib/regions';
 
 const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
   const markersRef = useRef({});
+  const LRef = useRef(null); // ספריית המפה (נטענת רק בדפדפן)
+  const regionRef = useRef(null); // הקו של האזור המסומן
   const [full, setFull] = useState(false);
   const placesRef = useRef(places); // תמיד הרשימה העדכנית (גם בתוך האירוע של הזום)
   placesRef.current = places;
@@ -26,6 +29,20 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   }
 
   useImperativeHandle(ref, () => ({
+    // מסמן אזור על המפה (הקו שלו) ומתמקד בו. בלי שם – מוריד את הסימון
+    showRegion(name) {
+      const map = mapRef.current;
+      const L = LRef.current;
+      if (!map || !L) return;
+      if (regionRef.current) {
+        map.removeLayer(regionRef.current);
+        regionRef.current = null;
+      }
+      const shape = REGION_SHAPES[name];
+      if (!shape) return;
+      regionRef.current = L.polygon(shape, { color: '#F26B1D', weight: 3, fillColor: '#FFA14A', fillOpacity: 0.2, interactive: false }).addTo(map);
+      map.flyToBounds(regionRef.current.getBounds(), { padding: [24, 24], duration: 0.6 });
+    },
     focus(id) {
       const map = mapRef.current;
       const p = places.find((x) => x.id === id);
@@ -71,6 +88,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   // לחיצה עליה מגדילה את המפה לאזור שלה, והן מתפצלות.
   const CLUSTER_PX = 54;
   function draw(L, fit) {
+    LRef.current = L;
     const map = mapRef.current;
     if (!map) return;
     layerRef.current.clearLayers();

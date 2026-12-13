@@ -8,6 +8,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { loadProfile, restoreProfile } from '../../lib/profile';
+import { normalizeRegion } from '../../lib/regions';
+import { israelToday } from '../../lib/traffic';
 import OriginPicker from '../../components/OriginPicker';
 import EndPicker from '../../components/EndPicker';
 import TabBar from '../../components/TabBar';
@@ -36,6 +38,7 @@ function NewAdventure() {
   const [style, setStyle] = useState(''); // סגנון ההרפתקה
   const [types, setTypes] = useState([]); // מה בא לכם: מעיין / תצפית / מסלול (ריק = הכל)
   const [depart, setDepart] = useState('');
+  const [date, setDate] = useState(() => israelToday()); // תאריך היציאה – ברירת מחדל היום
   const [newOnly, setNewOnly] = useState(true); // רק מקומות שעוד לא ביקרתי בהם
   const [end, setEnd] = useState(null); // נקודת סיום אחרת (טיול בכיוון אחד). null = חוזרים לנקודת היציאה
 
@@ -45,7 +48,7 @@ function NewAdventure() {
       else setMeInitial((p.name || '').trim().charAt(0));
     });
     // בחירות שהגיעו בקישור (מאזור במסך הבית, או "בחירה אחרת")
-    const r = params.get('region');
+    const r = normalizeRegion(params.get('region'));
     const d = normalizeDuration(params.get('duration'));
     const st = styleFrom(params.get('style'), params.get('level'));
     const m = params.get('mode');
@@ -62,6 +65,7 @@ function NewAdventure() {
     if (m === 'surprise') setMode('surprise');
     else if (m === 'custom' || r) setMode('custom');
     if (/^\d{2}:\d{2}$/.test(params.get('depart') || '')) setDepart(params.get('depart'));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') && params.get('date') >= israelToday()) setDate(params.get('date'));
     if (params.get('newOnly') === '0') setNewOnly(false);
     const el = Number(params.get('elat'));
     const eg = Number(params.get('elng'));
@@ -81,6 +85,7 @@ function NewAdventure() {
       if (types.length) q.set('types', types.join(','));
     } else if (duration) q.set('duration', duration); // "הפתע אותי" עם משך (לא חובה)
     if (depart) q.set('depart', depart);
+    if (date && date !== israelToday()) q.set('date', date);
     if (newOnly) q.set('newOnly', '1');
     if (end) {
       q.set('elat', end.lat.toFixed(5));
@@ -205,10 +210,19 @@ function NewAdventure() {
           )}
 
           <div className="depart">
+            <span className="label">📅 באיזה יום?</span>
+            <input
+              type="date"
+              className="chip dateIn on"
+              value={date}
+              min={israelToday()}
+              onChange={(e) => setDate(e.target.value || israelToday())}
+              aria-label="תאריך היציאה"
+            />
             <span className="label">🕒 מתי יוצאים?</span>
             <div className="departRow">
               <button type="button" className={`chip${!depart ? ' on' : ''}`} aria-pressed={!depart} onClick={() => setDepart('')}>
-                עכשיו
+                {date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}
               </button>
               <select className={`chip sel${depart ? ' on' : ''}`} value={depart} onChange={(e) => setDepart(e.target.value)} aria-label="שעת יציאה">
                 <option value="">בשעה...</option>
@@ -266,6 +280,7 @@ function NewAdventure() {
         .wrap { display: flex; flex-wrap: wrap; gap: 6px; }
         .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
         .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+        .dateIn { width: 100%; box-sizing: border-box; text-align: center; font: inherit; font-weight: 700; min-height: 46px; }
         .departRow { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px; }
         .chip { border: 1px solid #D5DFEB; background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 12px; font-size: 13px; cursor: pointer; min-height: 36px; }
         .chip.on { border-color: var(--blue); background: var(--blue); color: #fff; }
