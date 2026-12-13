@@ -18,6 +18,8 @@ import { useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
 import HoldButton from '../../components/HoldButton';
 import InviteBox from '../../components/InviteBox';
+import { groupGet, groupPost, inviteFor, rememberGroup } from '../../lib/invitesClient';
+import { avatarFace } from '../../lib/avatars';
 import { formatTripDate } from '../../lib/invitesClient';
 import { israelToday } from '../../lib/traffic';
 import { loadVisited } from '../../lib/visited';
@@ -56,6 +58,13 @@ function AdventurePreview() {
   const { t } = useSite();
   const router = useRouter();
   const params = useSearchParams();
+  // הרפתקה קבוצתית (?invite=): מי שהצטרף לא יכול לערוך או להזמין – רק מי שיצר אותה
+  const [group, setGroup] = useState(null);
+  useEffect(() => {
+    const inv = params.get('invite');
+    if (inv) groupGet(inv).then((d) => d && setGroup({ ...d, id: inv }));
+  }, [params]);
+  const guest = !!group && !group.isOwner;
   const query = params.toString();
 
   // קודם מבררים מאיפה יוצאים (המיקום שלי או עיר), ואז שולחים את הבחירות ומקבלים הרפתקה מתאימה
@@ -155,8 +164,14 @@ function AdventurePreview() {
       });
       runId = (await res.json()).id || null;
     } catch {}
+    // הרפתקה קבוצתית: שומרים את ההזמנה בהרפתקה. מי שיצר אותה – יוצא לדרך, ומעכשיו אי אפשר להצטרף
+    const invite = params.get('invite') || inviteFor(adventure);
+    if (invite) {
+      rememberGroup(invite, adventure.title);
+      if (!guest) await groupPost(invite, { action: 'start' });
+    }
     try {
-      localStorage.setItem('thv-trip', JSON.stringify({ adventure, runId, current: 0, verified: {}, startedAt: Date.now() }));
+      localStorage.setItem('thv-trip', JSON.stringify({ adventure, runId, current: 0, verified: {}, startedAt: Date.now(), invite: invite || null }));
     } catch {}
     router.push('/adventure/go');
   };
@@ -456,7 +471,7 @@ function AdventurePreview() {
     ? `/adventure?curated=${encodeURIComponent(adventure.curatedId)}`
     : `/adventure?stops=${adventure.stops.map((s) => s.id).join(',')}&title=${encodeURIComponent(adventure.title)}`;
   // הרפתקה מומלצת (שהמנהל בנה): מציגים אותה כמו שהיא – בלי הסרה, החלפה או עצירות בדרך
-  const locked = !!adventure.curatedId || !!params.get('curated');
+  const locked = !!adventure.curatedId || !!params.get('curated') || guest;
   const isFav = fav || (typeof window !== 'undefined' && isFavorite(advKey));
 
   const exitModal = confirmExit ? (
@@ -546,8 +561,21 @@ function AdventurePreview() {
         <p className="o4" style={st.originNote}>📍 יוצאים מ: <b>{originRef.current.label}</b></p>
       ) : null}
 
-      {/* הזמנת משתתפים בוואטסאפ, ומי כבר הצטרף */}
-      <InviteBox adventure={adventure} dateStr={params.get('date') || israelToday()} originLabel={originRef.current?.label || ''} />
+      {/* הזמנת משתתפים בוואטסאפ, ומי כבר הצטרף – רק למי שיצר את ההרפתקה */}
+      {guest ? (
+        <div style={st.groupNote}>
+          <span style={{ display: 'flex' }}>
+            {(group.members || []).map((m, i) => (
+              <img key={i} src={avatarFace(m.avatar)} alt={m.name} title={m.name} style={{ ...st.groupFace, marginInlineStart: i ? -10 : 0 }} />
+            ))}
+          </span>
+          <span style={{ flex: 1 }}>
+            🧭 הרפתקה קבוצתית של <b>{group.owner}</b>. רק {group.owner} יכול/ה לשנות אותה ולהזמין. 🎁 כשכולם מסיימים – כולם מקבלים בונוס.
+          </span>
+        </div>
+      ) : (
+        <InviteBox adventure={adventure} dateStr={params.get('date') || israelToday()} originLabel={originRef.current?.label || ''} />
+      )}
 
       {adventure.styleFallback && (
         <p className="o4" style={st.fallbackNote} role="status">
@@ -750,6 +778,8 @@ const INK = '#14213D';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  groupNote: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF4E8', border: '2px solid #FFD2A6', borderRadius: 16, padding: 10, fontSize: 14, lineHeight: 1.45 },
+  groupFace: { width: 34, height: 34, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
   beenHere: { display: 'block', color: '#0E7A5C', fontSize: 12, fontWeight: 600, marginTop: 2 },
   recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   exitBack: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },

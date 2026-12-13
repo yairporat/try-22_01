@@ -24,6 +24,7 @@ import { useSite } from '../../../components/Site';
 import HoldButton from '../../../components/HoldButton';
 import { recordDoneAdventure } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
+import { GroupStrip, StopFaces, useGroup } from '../../../components/GroupProgress';
 
 const STORAGE_KEY = 'thv-trip';
 const DEFAULT_RADIUS = 400; // מטרים, כשלמקום לא הוגדר רדיוס
@@ -98,6 +99,17 @@ export default function GoPage() {
     setTrip(next);
     saveTrip(next);
   }
+
+  // הרפתקה קבוצתית: ההתקדמות שלי נשלחת לקבוצה, ורואים איפה כל אחד
+  const progress = useMemo(() => {
+    if (!trip?.invite || !trip.adventure?.stops) return null;
+    const st = trip.adventure.stops;
+    const reached = st.filter((x) => trip.verified?.[x.id]).map((x) => x.id);
+    const open = st.findIndex((x) => !trip.verified?.[x.id] && !trip.skipped?.[x.id]);
+    const finished = !!trip.ended && trip.ended.status === 'completed' && reached.length === st.length;
+    return { reached, atStop: trip.ended || open < 0 ? null : open, finished };
+  }, [trip]);
+  const group = useGroup(trip?.invite || null, progress);
 
   // אם ההרפתקה נפתחה בלי חיבור לשרת – פותחים אותה עכשיו
   async function ensureRun(t) {
@@ -196,6 +208,7 @@ export default function GoPage() {
   if (trip.ended) {
     return (
       <Summary
+        group={group}
         trip={trip}
         userPos={userPos}
         onDone={async (final) => {
@@ -297,6 +310,7 @@ export default function GoPage() {
       </div>
 
       <section style={st.listSheet}>
+        <GroupStrip group={group} stops={stops} />
         <header style={st.top}>
           <div style={{ minWidth: 0 }}>
             <p style={st.kicker}>מצב הרפתקה</p>
@@ -369,6 +383,8 @@ export default function GoPage() {
                       פרטי התחנה
                     </button>
                   </div>
+                  {/* הרפתקה קבוצתית: מי כבר הגיע לתחנה הזו ומי בדרך אליה */}
+                  <StopFaces group={group} stop={s} index={i} />
                 </div>
               </li>
             );
@@ -745,7 +761,7 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 }
 
 // ---------- מסך סיום ----------
-function Summary({ trip, userPos, onDone, onHome }) {
+function Summary({ trip, group, userPos, onDone, onHome }) {
   const [busy, setBusy] = useState(false);
   const [worth, setWorth] = useState(null); // "האם הנסיעה הייתה שווה?" 👍 = 3 / 👎 = 1
   const stops = trip.adventure.stops;
@@ -782,6 +798,13 @@ function Summary({ trip, userPos, onDone, onHome }) {
               </li>
             ))}
           </ul>
+        ) : null}
+        {/* הרפתקה קבוצתית: מי סיים, והבונוס כשכולם מסיימים */}
+        {group ? (
+          <div style={{ marginTop: 12, width: '100%' }}>
+            <GroupStrip group={group} stops={stops} />
+            {!group.allFinished ? <p style={st.small}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס. נעדכן אותך כשזה יקרה.</p> : null}
+          </div>
         ) : null}
       </section>
 

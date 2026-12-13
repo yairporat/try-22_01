@@ -1,52 +1,54 @@
 'use client';
 
-// "הזמנת משתתפים" במסך ההרפתקה, לפני היציאה: יוצר הזמנה, פותח את וואטסאפ עם הודעה מוכנה
-// (מה ההרפתקה, תאריך, שעה, זמן ותחנות + קישור להצטרפות), ומראה מי כבר הצטרף.
+// "הזמנת משתתפים" במסך ההרפתקה, לפני היציאה (רק למי שיצר את ההרפתקה): בוחרים את הדמות שלי,
+// ויוצרים הזמנה שפותחת את וואטסאפ עם הודעה מוכנה (מה ההרפתקה, תאריך, שעה, זמן ותחנות + קישור להצטרפות).
+// מתחת – מי כבר הצטרף, עם הדמויות.
 
 import { useEffect, useState } from 'react';
 import { loadProfile } from '../lib/profile';
-import { createInviteLink, inviteMessage, openWhatsApp } from '../lib/invitesClient';
+import { createInviteLink, groupGet, groupPost, inviteFor, inviteMessage, myAvatar, openWhatsApp, rememberGroup, saveInviteFor, setMyAvatar } from '../lib/invitesClient';
+import { avatarFace } from '../lib/avatars';
+import AvatarPicker from './AvatarPicker';
 import { BTN_SOFT } from '../lib/ui';
 
-const KEY = 'thv-invites'; // { [מזהי התחנות]: id } – ההזמנה של ההרפתקה הזאת, כדי להראות מי הצטרף
-
-const stopsKey = (a) => (a?.stops || []).map((s) => s.id).join('+');
-function savedId(a) {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || '{}')[stopsKey(a)] || null;
-  } catch {
-    return null;
-  }
-}
-function saveId(a, id) {
-  try {
-    const all = JSON.parse(localStorage.getItem(KEY) || '{}');
-    all[stopsKey(a)] = id;
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {}
-}
-
 export default function InviteBox({ adventure, dateStr, originLabel }) {
+  const key = (adventure?.stops || []).map((s) => s.id).join('+');
   const [inviteId, setInviteId] = useState(null);
   const [members, setMembers] = useState([]);
+  const [taken, setTaken] = useState([]);
+  const [avatar, setAvatar] = useState('hiker');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [choosing, setChoosing] = useState(false); // פתחו את ההזמנה – בוחרים דמות ושולחים
 
   useEffect(() => {
-    setInviteId(savedId(adventure));
-  }, [stopsKey(adventure)]);
+    setInviteId(inviteFor(adventure));
+    setAvatar(myAvatar());
+  }, [key]);
 
+  const load = () =>
+    inviteId &&
+    groupGet(inviteId).then((d) => {
+      if (!d) return;
+      setMembers(d.members || []);
+      setTaken(d.takenAvatars || []);
+      if (d.myAvatar) setAvatar(d.myAvatar);
+    });
   useEffect(() => {
     if (!inviteId) return setMembers([]);
-    const load = () =>
-      fetch(`/api/invites/${encodeURIComponent(inviteId)}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && setMembers(d.members || []))
-        .catch(() => {});
     load();
     const t = setInterval(load, 30000);
     return () => clearInterval(t);
   }, [inviteId]);
+
+  async function pick(id) {
+    setAvatar(id);
+    setMyAvatar(id);
+    if (inviteId) {
+      await groupPost(inviteId, { action: 'join', avatar: id }); // מחליף את הדמות שלי בהזמנה
+      load();
+    }
+  }
 
   async function invite() {
     setError('');
@@ -58,8 +60,9 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
       let url;
       if (id) url = `${window.location.origin}/join/${id}`;
       else {
-        ({ id, url } = await createInviteLink(adv, dateStr));
-        saveId(adventure, id);
+        ({ id, url } = await createInviteLink(adv, dateStr, avatar));
+        saveInviteFor(adventure, id);
+        rememberGroup(id, adventure.title);
         setInviteId(id);
       }
       openWhatsApp(inviteMessage(adv, dateStr, url, me?.name?.split(' ')[0] || ''));
@@ -72,8 +75,14 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
 
   return (
     <section style={s.box} aria-label="הזמנת משתתפים">
-      <button type="button" style={{ ...BTN_SOFT, ...s.btn }} onClick={invite} disabled={busy}>
-        {busy ? 'רגע...' : '👥 הזמנת משתתפים בוואטסאפ'}
+      {inviteId || choosing ? (
+        <div style={s.pickBox}>
+          <b style={{ fontSize: 15 }}>הדמות שלך בהרפתקה</b>
+          <AvatarPicker compact value={avatar} taken={taken} onChange={pick} />
+        </div>
+      ) : null}
+      <button type="button" style={{ ...BTN_SOFT, ...s.btn }} onClick={inviteId || choosing ? invite : () => setChoosing(true)} disabled={busy}>
+        {busy ? 'רגע...' : inviteId ? '👥 שליחת ההזמנה שוב בוואטסאפ' : choosing ? '📲 שליחת ההזמנה בוואטסאפ' : '👥 הזמנת משתתפים'}
       </button>
       {error ? (
         <p role="alert" style={s.err}>
@@ -82,19 +91,17 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
       ) : null}
       {inviteId ? (
         <div style={s.members}>
-          <b>🙋 מצטרפים ({members.length})</b>
-          {members.length ? (
-            <ul style={s.list}>
-              {members.map((m, i) => (
-                <li key={i} style={s.person}>
-                  <span style={s.avatar}>{(m.name || '?').trim().charAt(0)}</span>
-                  {m.name}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <small style={{ color: '#55687A' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן.</small>
-          )}
+          <b>🙋 בהרפתקה ({members.length})</b>
+          <ul style={s.list}>
+            {members.map((m, i) => (
+              <li key={i} style={s.person}>
+                <img src={avatarFace(m.avatar)} alt="" style={s.face} />
+                {m.isOwner ? 'את/ה' : m.name}
+              </li>
+            ))}
+          </ul>
+          {members.length < 2 ? <small style={{ color: '#55687A' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן.</small> : null}
+          <small style={{ color: '#55687A' }}>🎁 כשכל המשתתפים מסיימים – כולם מקבלים בונוס. אחרי שיוצאים לדרך אי אפשר להצטרף.</small>
         </div>
       ) : null}
     </section>
@@ -103,10 +110,11 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
 
 const s = {
   box: { display: 'grid', gap: 10 },
+  pickBox: { display: 'grid', gap: 6, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 16, padding: 10 },
   btn: { minHeight: 50 },
   err: { margin: 0, color: '#B42318', fontSize: 14 },
   members: { display: 'grid', gap: 8, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 16, padding: 12 },
   list: { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 },
-  person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4E8', borderRadius: 999, padding: '4px 12px 4px 4px', fontWeight: 700 },
-  avatar: { width: 28, height: 28, borderRadius: '50%', background: '#FFA14A', color: '#3B1C05', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 },
+  person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4E8', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
+  face: { width: 30, height: 30, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
 };
