@@ -17,6 +17,9 @@ import Reviews from '../../components/Reviews';
 import { useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
 import HoldButton from '../../components/HoldButton';
+import InviteBox from '../../components/InviteBox';
+import { formatTripDate } from '../../lib/invitesClient';
+import { israelToday } from '../../lib/traffic';
 import { loadVisited } from '../../lib/visited';
 import { recordSurprise, surpriseParams } from '../../lib/surpriseHistory';
 import { bestInsertAt } from '../../lib/waystops';
@@ -194,6 +197,7 @@ function AdventurePreview() {
       q.set('olabel', o.label);
     }
     if (params.get('depart')) q.set('depart', params.get('depart'));
+    if (params.get('date')) q.set('date', params.get('date'));
     for (const k of ['elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // נקודת סיום אחרת
     if (params.get('newOnly') === '1') {
       const seen = Object.keys(loadVisited());
@@ -365,12 +369,14 @@ function AdventurePreview() {
       if (sug.style) q.set('style', sug.style);
       if (sug.duration) q.set('duration', sug.duration);
       if (params.get('depart')) q.set('depart', params.get('depart'));
+      if (params.get('date')) q.set('date', params.get('date'));
       router.push(`/adventure?${q.toString()}`);
       return;
     }
     const q = new URLSearchParams({ mode: 'custom', region: sug.region, duration: sug.duration, style: sug.style || '' });
     if (sug.placeId) q.set('id', sug.placeId);
     if (params.get('depart')) q.set('depart', params.get('depart'));
+    if (params.get('date')) q.set('date', params.get('date'));
     if (params.get('newOnly') === '1') q.set('newOnly', '1');
     router.push(`/adventure?${q.toString()}`);
   };
@@ -519,6 +525,7 @@ function AdventurePreview() {
           <span>ההרפתקה שווה <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b> נקודות</span>
         </div>
         <div style={st.chips}>
+          {params.get('date') && params.get('date') !== israelToday() ? <span style={st.chip}>📅 {formatTripDate(params.get('date'))}</span> : null}
           <span style={st.chip}>⏱ כ-{formatMinutes(total)}</span>
           <span style={st.chip}>{adventure.region}</span>
           <span style={st.chip}>{adventure.style || adventure.difficulty}</span>
@@ -538,6 +545,9 @@ function AdventurePreview() {
       {originRef.current?.label ? (
         <p className="o4" style={st.originNote}>📍 יוצאים מ: <b>{originRef.current.label}</b></p>
       ) : null}
+
+      {/* הזמנת משתתפים בוואטסאפ, ומי כבר הצטרף */}
+      <InviteBox adventure={adventure} dateStr={params.get('date') || israelToday()} originLabel={originRef.current?.label || ''} />
 
       {adventure.styleFallback && (
         <p className="o4" style={st.fallbackNote} role="status">

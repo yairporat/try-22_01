@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import VisitedMap from '../../components/VisitedMap';
+import { REGIONS } from '../../lib/regions';
 import TabBar from '../../components/TabBar';
 import { formatDate, lastVisit, loadVisited, visitedList } from '../../lib/visited';
 import { loadDoneAdventures } from '../../lib/history';
@@ -23,6 +24,7 @@ export default function MapPage() {
   const [open, setOpen] = useState(null); // המקום שהפרטים שלו פתוחים
   const [done, setDone] = useState([]);
   const [ratings, setRatings] = useState({ places: {} });
+  const [shownRegion, setShownRegion] = useState(null); // האזור שמסומן על המפה
 
   useEffect(() => {
     setVisited(visitedList(loadVisited()));
@@ -46,8 +48,7 @@ export default function MapPage() {
 
   const regions = new Set(visited.map((p) => p.region)).size;
   // לכל אזור: כמה מקומות ביקרתי מתוך כמה יש. קודם האזורים שהתחלתי, לפי ההתקדמות
-  const regionStats = [...new Set(allPlaces.map((p) => p.region).filter(Boolean))]
-    .map((name) => {
+  const regionStats = REGIONS.map((name) => {
       const totalR = allPlaces.filter((p) => p.region === name).length;
       const seen = visited.filter((p) => p.region === name).length;
       return { name, total: totalR, seen, pct: totalR ? Math.min(100, Math.round((seen / totalR) * 100)) : 0 };
@@ -75,7 +76,7 @@ export default function MapPage() {
                 <span style={st.statLabel}>מקומות</span>
               </div>
               <div style={st.stat}>
-                <b style={st.statBig}>{regions}/7</b>
+                <b style={st.statBig}>{regions}/{REGIONS.length}</b>
                 <span style={st.statLabel}>אזורים</span>
               </div>
               <div style={st.stat}>
@@ -106,7 +107,19 @@ export default function MapPage() {
             <h2 style={st.listTitle}>🗺️ האזורים</h2>
             <ul style={st.regions}>
               {regionStats.map((r) => (
-                <li key={r.name} style={{ ...st.region, ...(r.seen ? null : st.regionLocked) }}>
+                <li key={r.name}>
+                  {/* לחיצה על אזור – מסמנת אותו על המפה */}
+                  <button
+                    type="button"
+                    aria-pressed={shownRegion === r.name}
+                    onClick={() => {
+                      const next = shownRegion === r.name ? null : r.name;
+                      setShownRegion(next);
+                      mapRef.current?.showRegion(next);
+                      if (next) window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    style={{ ...st.region, ...(r.seen ? null : st.regionLocked), ...(shownRegion === r.name ? st.regionOn : null) }}
+                  >
                   <span style={st.regionIcon} aria-hidden="true">{r.seen ? (r.pct >= 100 ? '🏆' : '🏞️') : '🔒'}</span>
                   <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 5 }}>
                     <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -121,6 +134,7 @@ export default function MapPage() {
                       </span>
                     ) : null}
                   </span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -223,7 +237,8 @@ const st = {
   bar: { height: 10, borderRadius: 5, background: LINE, overflow: 'hidden' },
   barFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #ee6a1f, #f6b93b)', marginInlineStart: 0 },
   regions: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 },
-  region: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 14px' },
+  region: { width: '100%', textAlign: 'start', cursor: 'pointer', font: 'inherit', color: 'inherit', display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 14px' },
+  regionOn: { borderColor: '#F26B1D', boxShadow: '0 0 0 3px #FFE2C2' },
   regionLocked: { background: '#EEF2F6', color: '#6b7b88' },
   regionIcon: { width: 40, height: 40, borderRadius: 12, background: '#EAF6EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: '0 0 auto' },
   rBar: { height: 10, borderRadius: 5, background: '#E4ECF2', overflow: 'hidden' },
