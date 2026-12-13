@@ -4,17 +4,40 @@
 
 import { useEffect, useState } from 'react';
 import { BTN } from '../lib/ui';
+import { groupGet, markGroupBonus, myGroups } from '../lib/invitesClient';
+import { GROUP_BONUS } from '../lib/avatars';
+import { awardAdventure } from '../lib/profile';
+
+// בונוס קבוצתי: בודקים את ההרפתקאות הקבוצתיות שלי – כשכל המשתתפים סיימו, כל אחד מקבל את הבונוס (פעם אחת)
+async function checkGroupBonuses() {
+  const won = [];
+  const all = myGroups();
+  for (const [id, g] of Object.entries(all)) {
+    if (g.bonus || Date.now() - (g.at || 0) > 30 * 86400000) continue;
+    const d = await groupGet(id);
+    if (!d?.joined || !d.allFinished) continue;
+    try {
+      awardAdventure(`group-${id}`, `בונוס קבוצתי · ${d.adventure?.title || g.title}`, GROUP_BONUS);
+    } catch {}
+    markGroupBonus(id);
+    won.push(d.adventure?.title || g.title);
+  }
+  return won;
+}
 
 export default function InviteAlerts() {
   const [joins, setJoins] = useState([]);
   const [open, setOpen] = useState(false);
+  const [bonus, setBonus] = useState([]); // הרפתקאות קבוצתיות שכולם סיימו – קיבלתי בונוס
 
   useEffect(() => {
-    const load = () =>
+    const load = () => {
       fetch('/api/invites/notifications', { cache: 'no-store' })
         .then((r) => r.json())
         .then((d) => setJoins(d.joins || []))
         .catch(() => {});
+      checkGroupBonuses().then((won) => won.length && setBonus((b) => [...b, ...won]));
+    };
     load();
     const t = setInterval(load, 60000);
     const onVis = () => document.visibilityState === 'visible' && load();
@@ -32,10 +55,25 @@ export default function InviteAlerts() {
     await fetch('/api/invites/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }).catch(() => {});
   }
 
-  if (!joins.length) return null;
+  const bonusToast = bonus.length ? (
+    <div role="status" style={s.bonus}>
+      <span style={{ fontSize: 28 }} aria-hidden="true">🎉</span>
+      <span style={{ flex: 1 }}>
+        <b>כולם סיימו את {bonus[0]}!</b>
+        <br />
+        קיבלת בונוס קבוצתי של <bdi dir="ltr">+{GROUP_BONUS}</bdi> נקודות
+      </span>
+      <button type="button" style={{ ...BTN, width: 'auto', minHeight: 40, padding: '8px 14px', fontSize: 15 }} onClick={() => setBonus((b) => b.slice(1))}>
+        קיבלתי
+      </button>
+    </div>
+  ) : null;
+
+  if (!joins.length) return bonusToast;
   const first = joins[0];
   return (
     <>
+      {bonusToast}
       <button type="button" style={s.tab} onClick={() => setOpen(true)} aria-label={`${joins.length} הצטרפו להרפתקה שלך`}>
         <span style={s.badge}>{joins.length}</span>
         <span style={s.tabText}>🙋 {joins.length === 1 ? `${first.name || 'מישהו'} הצטרף/ה!` : 'הצטרפו חדשים!'}</span>
@@ -67,6 +105,7 @@ export default function InviteAlerts() {
 }
 
 const s = {
+  bonus: { position: 'fixed', top: 'calc(12px + env(safe-area-inset-top))', left: 12, right: 12, maxWidth: 480, margin: '0 auto', zIndex: 3600, display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '2px solid #FFA14A', borderRadius: 20, padding: 12, boxShadow: '0 10px 30px rgba(0,0,0,.18)', fontSize: 14, lineHeight: 1.4 },
   // לשונית קטנה שמבצבצת מצד ימין של המסך
   tab: { position: 'fixed', right: 0, top: '38%', zIndex: 3500, display: 'flex', alignItems: 'center', gap: 8, maxWidth: 210, border: 0, borderRadius: '18px 0 0 18px', background: '#FFA14A', color: '#3B1C05', boxShadow: '0 4px 0 #D9741F, 0 6px 16px rgba(0,0,0,.18)', padding: '10px 12px 10px 14px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', animation: 'thvPop .4s ease-out' },
   badge: { minWidth: 24, height: 24, borderRadius: 12, background: '#fff', color: '#C2520F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 },
