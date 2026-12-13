@@ -102,12 +102,12 @@ function NewAdventure() {
     <div dir="rtl" className="app">
       <main className="screen thv-page">
         <div className="topRow">
-          <button type="button" className="backPill" onClick={() => navBack(router)} aria-label="חזרה אחורה">
-            → חזרה
-          </button>
-          {/* עיגול להגדרות ולפרופיל */}
+          {/* עיגול להגדרות ולפרופיל – בצד ימין */}
           <button type="button" className="meDot" onClick={() => router.push('/profile')} aria-label="הגדרות ופרופיל">
             {meInitial || '⚙️'}
+          </button>
+          <button type="button" className="backPill" onClick={() => navBack(router)} aria-label="חזרה אחורה">
+            → חזרה
           </button>
         </div>
         <section className="hero">
