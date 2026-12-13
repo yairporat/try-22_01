@@ -1,9 +1,11 @@
 import { estimateDrive, osrmDrive } from '../../../lib/travel';
 import { trafficFactor } from '../../../lib/traffic';
+import { driveLeg } from '../../../lib/liveRoutes';
 
 export const dynamic = 'force-dynamic';
 
 // זמן נסיעה בין שתי נקודות, כולל פקקים.
+// עם TOMTOM_API_KEY – TomTom מחשבים לפי הפקקים בפועל, ולשעה עתידית לפי הפקקים שהיו באותה שעה (חינם, 2,500 ביום).
 // עם GOOGLE_MAPS_API_KEY – גוגל מחשב לפי התנועה בפועל ובתחזית לשעת היציאה.
 // בלי מפתח – זמן הנסיעה לפי הכבישים (OSRM) כפול העומס הצפוי בשעה הזו (lib/traffic.js).
 // ?from=lat,lng&to=lat,lng&at=<זמן יציאה במילישניות>
@@ -20,6 +22,9 @@ export async function GET(request) {
   if (!a || !b) return Response.json({ error: 'נקודות לא תקינות' }, { status: 400 });
   const atMs = Number(q.get('at'));
   const when = Number.isFinite(atMs) && atMs > 0 ? new Date(Math.max(atMs, Date.now())) : new Date();
+
+  const tt = await driveLeg(a, b, when.toISOString());
+  if (tt) return Response.json({ km: tt.km, minutes: Math.max(1, tt.minutes), estimated: false, traffic: tt.trafficMinutes > 0, source: 'tomtom' });
 
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (key) {

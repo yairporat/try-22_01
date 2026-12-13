@@ -1,6 +1,6 @@
 import { normalizeRegion } from '../../../lib/regions';
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning } from '../../../lib/adventure';
-import { driveMatrix, fastestRoute, hasGoogleRoutes } from '../../../lib/googleRoutes';
+import { fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureOn } from '../../../lib/traffic';
@@ -58,7 +58,7 @@ export async function GET(request) {
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
   // ובתאריך (?date=2026-12-20), ברירת מחדל – היום
   const departAt = departureOn(q.get('date'), q.get('depart')).toISOString();
-  // טיול בכיוון אחד: הדרך הכי מהירה בשעת היציאה (גוגל, עם פקקים – כמו Waze). התחנות נבחרות לאורכה
+  // טיול בכיוון אחד: הדרך הכי מהירה בשעת היציאה (TomTom, עם פקקים – כמו Waze). התחנות נבחרות לאורכה
   const fastest = end ? await fastestRoute(origin, end, departAt) : null;
   setTripPath(fastest?.points || null);
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור
@@ -314,9 +314,9 @@ export async function GET(request) {
       exclude,
   };
   let adv = findAdventure(places, base);
-  // טיול בכיוון אחד עם גוגל: בודקים בזמני נסיעה אמיתיים כמה כל תחנה מאריכה את הדרך הכי מהירה.
+  // טיול בכיוון אחד: בודקים בזמני נסיעה אמיתיים (TomTom) כמה כל תחנה מאריכה את הדרך הכי מהירה.
   // תחנה שמאריכה ביותר מ-25 דקות – מחליפים (עד פעמיים)
-  if (end && fastest && hasGoogleRoutes()) {
+  if (end && fastest && hasLiveRoutes()) {
     const tooFar = [];
     for (let round = 0; round < 2 && adv.stops?.length; round++) {
       const far = await bigDetours(origin, end, adv.stops, fastest.minutes, departAt);
@@ -331,16 +331,11 @@ export async function GET(request) {
 }
 
 const MAX_DETOUR_MIN = 25;
-// התחנות שהסטייה אליהן מהדרך הכי מהירה ארוכה מדי (בדקות, עם פקקים)
+// התחנות שהסטייה אליהן מהדרך הכי מהירה ארוכה מדי (בדקות, עם פקקים).
+// כל תחנה נמדדת לבד (יציאה → תחנה → סיום), פחות זמן התחנות עצמן לא נספר – רק נסיעה
 async function bigDetours(origin, end, stops, baseMinutes, departAt) {
-  const pts = stops.filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number');
-  if (!pts.length) return [];
-  const t = await driveMatrix([origin, ...pts], [...pts, end], departAt);
-  if (!t) return [];
-  return pts
-    .filter((s, k) => {
-      const a = t(0, k), b = t(k + 1, pts.length);
-      return a != null && b != null && a + b - baseMinutes > MAX_DETOUR_MIN;
-    })
-    .map((s) => s.id);
+  const d = await stopDetours(origin, end, stops, baseMinutes, departAt);
+  return Object.entries(d)
+    .filter(([, m]) => m > MAX_DETOUR_MIN)
+    .map(([id]) => id);
 }
