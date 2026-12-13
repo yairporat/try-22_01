@@ -49,7 +49,7 @@ export function SiteProvider({ children }) {
       const away = hiddenAt && Date.now() - hiddenAt > 20 * 60 * 1000;
       hiddenAt = 0;
       const path = window.location.pathname;
-      if (away && !/^\/(adventure|quest|admin|welcome|intro|new)/.test(path)) window.location.replace('/new');
+      if (away && !/^\/(adventure|quest|admin|welcome|intro|new|join|profile)/.test(path)) window.location.replace('/new');
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
