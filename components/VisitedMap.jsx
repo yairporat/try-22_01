@@ -62,12 +62,24 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       const L = mod.default || mod;
       const map = L.map(boxRef.current, { zoomControl: false });
       L.control.zoom({ position: 'topleft' }).addTo(map);
-      // המפה הרגילה של OpenStreetMap (CARTO התחילו לדרוש מפתח ומציגים "API KEY REQUIRED" על האריחים)
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
-      // תבליט עדין של הרים ועמקים
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 18, maxNativeZoom: 15, opacity: 0.22, attribution: 'Esri',
-      }).addTo(map);
+      // שתי מפות חינמיות, בלי מפתח:
+      // מרחוק – מפת צבעי מים (Stamen, באתר של מוזיאון סמית'סוניאן) – כמו מפת אוצר מצוירת.
+      // מקרוב (זום 11 ומעלה) – מפה טופוגרפית (OpenTopoMap): קווי גובה, שבילים ושמות מקומות
+      const water = L.tileLayer('https://watercolormaps.collection.cooperhewitt.org/tile/watercolor/{z}/{x}/{y}.jpg', {
+        maxZoom: 18, maxNativeZoom: 15, attribution: 'Stamen Design (CC BY 3.0) · © OpenStreetMap',
+      });
+      const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, maxNativeZoom: 17, subdomains: 'abc', attribution: '© OpenTopoMap (CC-BY-SA) · © OpenStreetMap',
+      });
+      const pickLayer = () => {
+        const near = map.getZoom() >= 11;
+        const want = near ? topo : water;
+        const other = near ? water : topo;
+        if (map.hasLayer(other)) map.removeLayer(other);
+        if (!map.hasLayer(want)) want.addTo(map).bringToBack();
+      };
+      map.on('zoomend', pickLayer);
+      map.whenReady(pickLayer);
       map.setView([31.4, 35.0], 7);
       mapRef.current = map;
       layerRef.current = L.layerGroup().addTo(map);
