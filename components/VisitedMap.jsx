@@ -213,6 +213,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
 
   return (
     <div
+      data-noswipe
       style={
         full
           ? { position: 'fixed', inset: 0, zIndex: 3000, background: '#CDEA9A' }
