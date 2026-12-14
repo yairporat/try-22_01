@@ -15,6 +15,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
   const key = (adventure?.stops || []).map((s) => s.id).join('+');
   const [inviteId, setInviteId] = useState(null);
   const [members, setMembers] = useState([]);
+  const [pending, setPending] = useState([]); // מבקשים להצטרף – מחכים לאישור שלי
   const [taken, setTaken] = useState([]);
   const [avatar, setAvatar] = useState('hiker');
   const [busy, setBusy] = useState(false);
@@ -31,6 +32,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
     groupGet(inviteId).then((d) => {
       if (!d) return;
       setMembers(d.members || []);
+      setPending(d.pending || []);
       setTaken(d.takenAvatars || []);
       if (d.myAvatar) setAvatar(d.myAvatar);
     });
@@ -48,6 +50,12 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
       await groupPost(inviteId, { action: 'join', avatar: id }); // מחליף את הדמות שלי בהזמנה
       load();
     }
+  }
+
+  async function decide(m, approve) {
+    setPending((p) => p.filter((x) => x.key !== m.key));
+    await groupPost(inviteId, { action: approve ? 'approve' : 'decline', key: m.key });
+    load();
   }
 
   async function invite() {
@@ -100,6 +108,23 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
               </li>
             ))}
           </ul>
+          {pending.length ? (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <b style={{ color: '#C2520F' }}>⏳ מבקשים להצטרף ({pending.length})</b>
+              {pending.map((m) => (
+                <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <img src={avatarFace(m.avatar)} alt="" style={s.face} />
+                  <b style={{ flex: 1 }}>{m.name}</b>
+                  <button type="button" style={s.yes} onClick={() => decide(m, true)}>
+                    אישור
+                  </button>
+                  <button type="button" style={s.no} onClick={() => decide(m, false)} aria-label={`דחיית ${m.name}`}>
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
           {members.length < 2 ? <small style={{ color: '#55687A' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן.</small> : null}
           <small style={{ color: '#55687A' }}>🎁 כשכל המשתתפים מסיימים – כולם מקבלים בונוס. אחרי שיוצאים לדרך אי אפשר להצטרף.</small>
         </div>
@@ -116,5 +141,7 @@ const s = {
   members: { display: 'grid', gap: 8, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 16, padding: 12 },
   list: { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 },
   person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4E8', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
+  yes: { border: 0, borderRadius: 12, background: '#22A06B', color: '#fff', fontWeight: 800, padding: '8px 12px', boxShadow: '0 3px 0 #17784F', cursor: 'pointer', fontFamily: 'inherit' },
+  no: { border: 0, borderRadius: 12, background: '#EEF2F6', color: '#55687A', fontWeight: 800, width: 38, height: 38, cursor: 'pointer', fontFamily: 'inherit' },
   face: { width: 30, height: 30, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
 };

@@ -8,7 +8,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { loadProfile, restoreProfile } from '../../lib/profile';
-import { normalizeRegion } from '../../lib/regions';
+import { AREAS, areaOf, isArea, normalizeRegion } from '../../lib/regions';
 import { israelToday } from '../../lib/traffic';
 import OriginPicker from '../../components/OriginPicker';
 import EndPicker from '../../components/EndPicker';
@@ -33,7 +33,8 @@ function NewAdventure() {
   const params = useSearchParams();
   const { t } = useSite();
   const [mode, setMode] = useState(null);
-  const [region, setRegion] = useState('');
+  const [region, setRegion] = useState(''); // אזור מדויק, או רק צפון / מרכז / דרום
+  const [area, setArea] = useState(''); // צפון / מרכז / דרום
   const [duration, setDuration] = useState('');
   const [style, setStyle] = useState(''); // סגנון ההרפתקה
   const [types, setTypes] = useState([]); // מה בא לכם: מעיין / תצפית / מסלול (ריק = הכל)
@@ -52,7 +53,13 @@ function NewAdventure() {
     const d = normalizeDuration(params.get('duration'));
     const st = styleFrom(params.get('style'), params.get('level'));
     const m = params.get('mode');
-    if (REGIONS.includes(r)) setRegion(r);
+    if (REGIONS.includes(r)) {
+      setRegion(r);
+      setArea(areaOf(r) || '');
+    } else if (isArea(r)) {
+      setRegion(r);
+      setArea(r);
+    }
     if (DURATIONS.includes(d)) setDuration(d);
     if (st) setStyle(st);
     const ty = (params.get('types') || '').split(',').filter((x) => PICK_TYPES.includes(x));
@@ -174,7 +181,40 @@ function NewAdventure() {
                 {end ? (
                   <p style={{ margin: 0, fontSize: 14, color: '#3A4658' }}>🛣️ התחנות יהיו לאורך הדרך עד {end.label} – בלי סטייה גדולה ממנה.</p>
                 ) : (
-                  <div className="wrap">{chips(REGIONS, region, setRegion)}</div>
+                  <>
+                    {/* קודם צפון / מרכז / דרום, ואז אפשר (לא חובה) לדייק לאזור */}
+                    <div className="three">
+                      {Object.keys(AREAS).map((a) => (
+                        <button
+                          key={a}
+                          type="button"
+                          className={`chip${area === a ? ' on' : ''}`}
+                          aria-pressed={area === a}
+                          onClick={() => {
+                            setArea(a);
+                            setRegion(a);
+                          }}
+                        >
+                          {a}
+                        </button>
+                      ))}
+                    </div>
+                    {area ? (
+                      <div className="subAreas">
+                        <span className="subLabel">רוצים לדייק? (לא חובה)</span>
+                        <div className="wrap">
+                          <button type="button" className={`chip sub${region === area ? ' on' : ''}`} aria-pressed={region === area} onClick={() => setRegion(area)}>
+                            כל ה{area}
+                          </button>
+                          {AREAS[area].map((r) => (
+                            <button key={r} type="button" className={`chip sub${region === r ? ' on' : ''}`} aria-pressed={region === r} onClick={() => setRegion(r)}>
+                              {r}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </>
                 )}
               </div>
               <div className="group">
@@ -281,6 +321,10 @@ function NewAdventure() {
         .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
         .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
         .dateIn { width: 100%; box-sizing: border-box; text-align: center; font: inherit; font-weight: 700; min-height: 46px; }
+        .subAreas { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #F3F8FD; animation: thvIn .25s ease-out; }
+        .subLabel { font-size: 13px; font-weight: 700; color: #55687A; }
+        .chip.sub { font-size: 14px; min-height: 40px; }
+        @keyframes thvIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
         .departRow { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px; }
         .chip { border: 1px solid #D5DFEB; background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 12px; font-size: 13px; cursor: pointer; min-height: 36px; }
         .chip.on { border-color: var(--blue); background: var(--blue); color: #fff; }

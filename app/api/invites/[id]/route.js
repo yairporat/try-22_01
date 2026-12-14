@@ -1,16 +1,20 @@
 // הרפתקה קבוצתית אחת.
 // GET – ההרפתקה, מי הזמין, המשתתפים (שם, דמות, לאילו תחנות הגיעו, איפה הם עכשיו, מי סיים), האם התחילה.
 // POST { action }:
-//   'join' { avatar } – מצטרפים עם דמות (רק לפני שההרפתקה התחילה). גם להחלפת דמות
+//   'join' { avatar } – בקשה להצטרף עם דמות (רק לפני שההרפתקה התחילה) – מחכה לאישור של מי שיצר. גם להחלפת דמות
+//   'approve' / 'decline' { key } – מי שיצר את ההרפתקה מאשר / דוחה בקשה
+//   'end' – מי שיצר את ההרפתקה סיים אותה: אי אפשר יותר להצטרף או להמשיך
 //   'leave' – יוצאים (רק לפני שהתחילה)
 //   'start' – מי שהזמין יצא לדרך: מעכשיו אי אפשר להצטרף
 //   'progress' { reached, atStop, finished } – ההתקדמות שלי בהרפתקה
-import { cookieUser, getInvite, joinInvite, leaveInvite, saveProgress, startInvite } from '../../../../lib/invites';
+import { cookieUser, decideMember, endInvite, getInvite, joinInvite, leaveInvite, memberKey, saveProgress, startInvite } from '../../../../lib/invites';
 import { AVATARS, isAvatar } from '../../../../lib/avatars';
 
 export const dynamic = 'force-dynamic';
 
 const publicMember = (m) => ({
+  key: memberKey(m.email),
+  status: m.status || 'approved',
   name: m.name || 'מטייל/ת',
   avatar: m.avatar || null,
   isOwner: !!m.is_owner,
@@ -28,18 +32,24 @@ export async function GET(request, { params }) {
     if (!found) return Response.json({ error: 'ההזמנה לא נמצאה' }, { status: 404 });
     const { inv, members } = found;
     const me = user && members.find((m) => m.email === user.email);
-    const all = members.map(publicMember); // בלי אימיילים
+    const isOwner = !!user && user.email === inv.owner_email;
+    const active = members.filter((m) => m.status === 'approved');
+    const all = active.map(publicMember); // בלי אימיילים
     return Response.json({
       id,
       owner: inv.owner_name || '',
       date: inv.trip_date || '',
       adventure: inv.adventure,
       started: !!inv.started_at,
+      ended: !!inv.ended_at,
       members: all,
-      takenAvatars: members.filter((m) => m.avatar && m.email !== user?.email).map((m) => m.avatar),
+      // בקשות שמחכות לאישור – רק מי שיצר את ההרפתקה רואה אותן
+      pending: isOwner ? members.filter((m) => m.status === 'pending').map(publicMember) : [],
+      takenAvatars: members.filter((m) => m.avatar && m.email !== user?.email && m.status !== 'declined').map((m) => m.avatar),
       myAvatar: me?.avatar || null,
-      isOwner: !!user && user.email === inv.owner_email,
-      joined: !!me,
+      myStatus: me ? me.status : null,
+      isOwner,
+      joined: !!me && me.status === 'approved',
       loggedIn: !!user,
       // בונוס: כשיש לפחות שני משתתפים וכולם סיימו
       allFinished: all.length > 1 && all.every((m) => m.finished),
@@ -60,17 +70,26 @@ export async function POST(request, { params }) {
     if (!found) return Response.json({ error: 'ההזמנה לא נמצאה' }, { status: 404 });
     const { inv, members } = found;
     const isOwner = user.email === inv.owner_email;
-    const member = members.some((m) => m.email === user.email);
+    const mine = members.find((m) => m.email === user.email);
+    const member = !!mine && mine.status === 'approved';
 
-    if (body.action === 'start') {
+    if (body.action === 'approve' || body.action === 'decline') {
+      if (!isOwner) return Response.json({ error: 'רק מי שיצר את ההרפתקה מאשר משתתפים' }, { status: 403 });
+      if (inv.ended_at) return Response.json({ error: 'ההרפתקה כבר הסתיימה' }, { status: 409 });
+      await decideMember(id, String(body.key || ''), body.action === 'approve', members);
+    } else if (body.action === 'end') {
+      if (!isOwner) return Response.json({ error: 'רק מי שיצר את ההרפתקה מסיים אותה' }, { status: 403 });
+      await endInvite(id);
+    } else if (body.action === 'start') {
       if (!isOwner) return Response.json({ error: 'רק מי שיצר את ההרפתקה מתחיל אותה' }, { status: 403 });
       await startInvite(id);
     } else if (body.action === 'progress') {
       if (!member && !isOwner) return Response.json({ error: 'לא הצטרפת להרפתקה הזו' }, { status: 403 });
+      if (inv.ended_at) return Response.json({ error: 'ההרפתקה הסתיימה', ended: true }, { status: 409 });
       // הזמנה מלפני הדמויות: מי שיצר אותה עוד לא רשום כמשתתף – מוסיפים אותו עם דמות פנויה
-      if (!member) {
+      if (!mine) {
         const free = AVATARS.find((a) => !members.some((m) => m.avatar === a.id))?.id || 'hiker';
-        await joinInvite(id, user, free, members);
+        await joinInvite(id, user, free, members, { approved: true });
       }
       await saveProgress(id, user, body);
     } else if (body.action === 'leave') {
@@ -79,9 +98,10 @@ export async function POST(request, { params }) {
       await leaveInvite(id, user);
     } else {
       // join
+      if (inv.ended_at && !member) return Response.json({ error: 'ההרפתקה כבר הסתיימה', ended: true }, { status: 409 });
       if (inv.started_at && !member) return Response.json({ error: 'נראה שההרפתקה כבר התחילה', started: true }, { status: 409 });
       if (!isAvatar(body.avatar)) return Response.json({ error: 'בחרו דמות' }, { status: 400 });
-      await joinInvite(id, user, body.avatar, members);
+      await joinInvite(id, user, body.avatar, members, { approved: isOwner });
     }
     return Response.json({ ok: true });
   } catch (e) {
