@@ -8,7 +8,7 @@ import { REGIONS, LEVELS, TYPES } from '../../lib/adventure';
 import { TEXTS } from '../../lib/texts';
 import { useSite } from '../../components/Site';
 import { adjustCoins, loadWallet } from '../../lib/profile';
-import { SUBREGIONS, subregionOf } from '../../lib/subregions';
+import { AREAS } from '../../lib/regions';
 import { SCORE_CRITERIA, scoreAverage } from '../../lib/scores';
 
 export default function AdminPage() {
@@ -374,7 +374,7 @@ function PlacesTab({ imported, notify }) {
                 <span style={{ ...st.thumb, ...(p.image ? { backgroundImage: `url(${p.image})` } : null) }}>{p.image ? null : '📍'}</span>
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                   <b>{p.name}</b>
-                  <small style={st.muted}>{subregionOf(p) || p.region} · {p.type} · {p.difficulty} · {p.visitMinutes} דק'</small>
+                  <small style={st.muted}>{p.region} · {p.type} · {p.difficulty} · {p.visitMinutes} דק'</small>
                 </span>
                 {p.hidden && <span style={st.badgeGray}>מוסתר</span>}
                 {p.recommended && <span style={st.badge}>מומלץ</span>}
@@ -474,25 +474,18 @@ function PlaceForm({ place, onCancel, onSaved }) {
       </div>
       <Field label="שם המקום"><input value={p.name} onChange={set('name')} style={st.input} /></Field>
       <div style={st.grid3}>
-        <Field label="אזור"><select value={p.region} onChange={set('region')} style={st.input}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select></Field>
+        <Field label="אזור">
+          <select value={p.region} onChange={set('region')} style={st.input}>
+            {Object.entries(AREAS).map(([area, list]) => (
+              <optgroup key={area} label={area}>
+                {list.map((r) => <option key={r}>{r}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </Field>
         <Field label="סוג"><select value={p.type} onChange={set('type')} style={st.input}>{TYPES.map((r) => <option key={r}>{r}</option>)}</select></Field>
         <Field label="רמת קושי"><select value={p.difficulty} onChange={set('difficulty')} style={st.input}>{LEVELS.map((r) => <option key={r}>{r}</option>)}</select></Field>
       </div>
-      <Field label="תת-אזור" hint="האפליקציה מחברת רק מקומות מאותו תת-אזור או מתת-אזור צמוד">
-        <select value={p.subregion || ''} onChange={set('subregion')} style={st.input}>
-          <option value="">אוטומטי לפי המיקום{subregionOf({ ...p, subregion: '' }) ? ` (${subregionOf({ ...p, subregion: '' })})` : ''}</option>
-          {REGIONS.map((r) => (
-            <optgroup key={r} label={r}>
-              {SUBREGIONS.filter((x) => x.regions[0] === r && x.name !== 'כנרת').map((x) => (
-                <option key={x.name} value={x.name}>{x.name}</option>
-              ))}
-            </optgroup>
-          ))}
-          <optgroup label="כנרת">
-            <option value="כנרת">כנרת</option>
-          </optgroup>
-        </select>
-      </Field>
       <label style={st.check}>
         <input type="checkbox" checked={!!p.needsMore} onChange={set('needsMore')} /> צריך לבוא עם עוד תחנה (לא מוצע לבד)
       </label>
