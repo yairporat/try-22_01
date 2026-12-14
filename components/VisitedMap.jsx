@@ -106,7 +106,15 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
         map.addControl(new lib.NavigationControl({ showCompass: false }), 'top-left');
         mapRef.current = map;
         map.on('styleimagemissing', () => addCartoonImages(map));
+        // אם משהו בעיצוב או בנתונים נכשל – מראים הודעה קצרה (במקום מפה ריקה בלי הסבר)
+        let loaded = false;
+        map.on('error', (e) => {
+          if (!loaded) setFailed(String(e?.error?.message || 'שגיאה בטעינת המפה').slice(0, 160));
+        });
+        setTimeout(() => !loaded && !cancelled && setFailed((f) => f || 'המפה לא נטענה תוך 15 שניות'), 15000);
         map.on('load', () => {
+          loaded = true;
+          setFailed(false);
           addCartoonImages(map);
           map.addSource('region', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           map.addLayer({ id: 'region-fill', type: 'fill', source: 'region', paint: { 'fill-color': '#FFA14A', 'fill-opacity': 0.2 } });
@@ -122,7 +130,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
           draw(false);
         });
       })
-      .catch(() => setFailed(true));
+      .catch(() => setFailed('לא הצלחתי לטעון את ספריית המפה'));
     return () => {
       cancelled = true;
       allMarkers.current.forEach((m) => m.remove());
@@ -215,6 +223,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       {failed ? (
         <p style={{ position: 'absolute', inset: 0, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 20, color: '#55687A' }}>
           המפה לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.
+          {typeof failed === 'string' ? <small style={{ display: 'block', marginTop: 6, fontSize: 11, direction: 'ltr' }}>{failed}</small> : null}
         </p>
       ) : null}
       {/* מסגרת משחק: שמיים בפינות ועננים (לא חוסמים לחיצות) */}
