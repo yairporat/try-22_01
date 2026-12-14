@@ -158,19 +158,19 @@ export default function Home() {
       <TabBar active="home" />
 
       <style>{`
-        :root { --bg:#F6F9FC; --ink:#12324A; --muted:#55687A; --blue:#037AA4; --blueDark:#025F80; --orange:#F26B1D; --yellow:#F7B52C; --line:#E4ECF2; }
+        :root { --bg:#F6F9FC; --ink:#16324A; --muted:#55687A; --blue:#EE7A16; --blueDark:#C9621A; --orange:#F26B1D; --yellow:#F7B52C; --line:#E4ECF2; }
         html, body { margin: 0; background: var(--bg); color: var(--ink); }
         button { font: inherit; color: inherit; }
-        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: var(--bg); font-size: 16px; }
+        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #fff; font-size: 16px; }
         .screen { max-width: 520px; margin: 0 auto; padding: 22px 20px 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
 
         .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .hello { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); }
         .brand { margin: 2px 0 0; font-size: 12px; letter-spacing: 1.5px; font-weight: 700; color: var(--blue); }
-        .points { display: flex; align-items: center; gap: 6px; min-height: 44px; background: #FFF4D9; color: #8A5A00; border: 0; border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; cursor: pointer; }
+        .points { display: flex; align-items: center; gap: 6px; min-height: 44px; background: #fff; color: #16324A; border: 0; box-shadow: 0 3px 0 #BFE6FA; border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; cursor: pointer; }
         .points img { width: 26px; height: 26px; object-fit: contain; }
 
-        .hero { position: relative; display: flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border-radius: 28px; padding: 22px 20px; overflow: hidden; box-shadow: 0 12px 28px rgba(3,122,164,.25); }
+        .hero { position: relative; display: flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border-radius: 28px; padding: 22px 20px; overflow: hidden; box-shadow: 0 6px 0 #D9741F; }
         .hero::after { content: ""; position: absolute; left: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); }
         .heroText { flex: 1; min-width: 0; display: grid; gap: 8px; position: relative; z-index: 1; }
         .heroTitle { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
@@ -183,7 +183,7 @@ export default function Home() {
         .q { min-height: 84px; border: 0; border-radius: 20px; display: grid; justify-items: center; align-content: center; gap: 6px; font-size: 15px; font-weight: 700; cursor: pointer; padding: 10px 4px; }
         .qi { font-size: 24px; }
         .q1 { background: #FFEBDD; color: #9C3A06; }
-        .q2 { background: #DDF0F7; color: #025F80; }
+        .q2 { background: #DDF0F7; color: #C9621A; }
         .q3 { background: #FFF2CC; color: #7A5200; }
 
         .pageTitle { margin: 0; font-size: 28px; font-weight: 800; }
@@ -191,14 +191,14 @@ export default function Home() {
         .placeRow { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
         .placeRow::-webkit-scrollbar { display: none; }
         .placeRow .placeCard { flex: 0 0 46%; max-width: 220px; scroll-snap-align: start; }
-        .placeCard { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 8px; display: grid; gap: 4px; text-align: start; cursor: pointer; box-shadow: 0 6px 18px rgba(18,50,74,.06); }
+        .placeCard { background: #fff; border: 2px solid #E5EEF4; border-radius: 20px; padding: 8px; display: grid; gap: 4px; text-align: start; cursor: pointer; box-shadow: 0 5px 0 #E5EEF4; }
         .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #DDF0F7 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
         .placeName { font-size: 16px; font-weight: 700; padding: 0 4px; }
         .placeMeta { font-size: 13px; color: var(--muted); padding: 0 4px 4px; }
         .placeCard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
         .cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
         .cards::-webkit-scrollbar { display: none; }
-        .card { flex: 0 0 70%; max-width: 290px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: 0 6px 18px rgba(18,50,74,.06); }
+        .card { flex: 0 0 70%; max-width: 290px; scroll-snap-align: start; background: #fff; border: 2px solid #E5EEF4; border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: 0 5px 0 #E5EEF4; }
         .pic { display: block; position: relative; aspect-ratio: 1 / 0.7; border-radius: 18px; background: #DDF0F7 center / cover no-repeat; }
         .badge { position: absolute; top: 10px; right: 10px; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: var(--blueDark); }
         .cbody { display: grid; gap: 4px; padding: 0 6px 6px; }
@@ -209,7 +209,7 @@ export default function Home() {
         .addPic { display: flex !important; align-items: center; justify-content: center; font-size: 48px; color: var(--orange); background: #fff; border: 3px dashed #F7B48A; }
         .empty { margin: 0; padding: 24px; background: #fff; border-radius: 22px; color: var(--muted); text-align: center; }
 
-        .resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 2px solid #B7DCEB; border-radius: 20px; background: #EAF6FB; color: var(--ink); text-align: start; cursor: pointer; }
+        .resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 2px solid #FFC58F; box-shadow: 0 5px 0 #F0C49A; border-radius: 20px; background: #FFF0DF; color: var(--ink); text-align: start; cursor: pointer; }
         .resumeIcon { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto; }
         .resumeText { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 14px; color: var(--muted); }
         .resumeText b { font-size: 16px; color: var(--ink); }
@@ -246,7 +246,7 @@ function PlaceSheet({ id, onClose, onGo }) {
   }, [id]);
   return (
     <div role="dialog" aria-modal="true" aria-label={place?.name || 'פרטי המקום'} dir="rtl" onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 3000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '12px 18px calc(20px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12, fontFamily: '"Rubik", system-ui, sans-serif', color: '#12324A' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '12px 18px calc(20px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12, fontFamily: '"Rubik", system-ui, sans-serif', color: '#16324A' }}>
         <div style={{ width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' }} aria-hidden="true" />
         {!place ? (
           <p style={{ textAlign: 'center', color: '#55687A' }}>טוען...</p>
@@ -261,12 +261,12 @@ function PlaceSheet({ id, onClose, onGo }) {
               {place.visitMinutes ? ` · כ-${formatMinutes(place.visitMinutes)} במקום` : ''}
             </p>
             <PlaceInfo place={place} showSpot />
-            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' }}>
+            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 18, background: '#FFA14A', color: '#fff', boxShadow: '0 5px 0 #D9741F', fontWeight: 900, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' }}>
               🧭 יוצאים להרפתקה ב{place.region || 'אזור הזה'}
             </button>
           </>
         )}
-        <button type="button" onClick={onClose} style={{ minHeight: 48, border: '2px solid #E4ECF2', borderRadius: 16, background: '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#12324A' }}>
+        <button type="button" onClick={onClose} style={{ minHeight: 48, border: '2px solid #E4ECF2', borderRadius: 16, background: '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A' }}>
           סגירה
         </button>
       </div>

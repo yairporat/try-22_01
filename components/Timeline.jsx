@@ -151,7 +151,7 @@ function initialLegs(adv) {
 
 const MUTED = '#64748b';
 const st = {
-  box: { background: '#fff', borderRadius: 20, boxShadow: '0 6px 20px rgba(0,0,0,0.08)', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: '0 0 20px' },
+  box: { background: '#fff', borderRadius: 20, boxShadow: '0 5px 0 #E5EEF4', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: '0 0 20px' },
   title: { margin: 0, fontSize: 18 },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 },
   leg: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: MUTED, padding: '2px 4px', borderInlineStart: '3px dotted #cbd5e1', marginInlineStart: 14 },
@@ -162,7 +162,7 @@ const st = {
   visit: { fontSize: 13, color: MUTED, flex: '0 0 auto' },
   totals: { display: 'flex', gap: 8, marginTop: 4 },
   total: { flex: 1, background: '#f1f5f9', borderRadius: 12, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 2, fontSize: 16 },
-  totalStrong: { background: '#eaf2fe', color: '#1c5fb8' },
+  totalStrong: { background: '#FFF0DF', color: '#EE7A16' },
   totalLabel: { fontSize: 12, color: MUTED },
   note: { margin: 0, fontSize: 14, color: '#334155', lineHeight: 1.5 },
   small: { margin: 0, fontSize: 12, color: MUTED },

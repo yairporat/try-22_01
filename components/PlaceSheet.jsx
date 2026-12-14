@@ -88,7 +88,7 @@ export default function PlaceSheet({ id, visit, rating, onClose }) {
 const font = '"Rubik", system-ui, sans-serif';
 const s = {
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2500, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: font },
-  sheet: { position: 'relative', background: '#F6F9FC', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(22px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#14213D' },
+  sheet: { position: 'relative', background: '#F6F9FC', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(22px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#16324A' },
   handle: { width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' },
   x: { position: 'absolute', top: 10, left: 12, width: 34, height: 34, borderRadius: '50%', border: 0, background: '#fff', boxShadow: '0 2px 8px rgba(20,33,61,.12)', cursor: 'pointer', fontSize: 14, zIndex: 2 },
   gallery: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none' },
@@ -96,14 +96,14 @@ const s = {
   h2: { margin: 0, fontSize: 22, fontWeight: 800 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
   chip: { background: '#fff', border: '1px solid #E3EAF3', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600 },
-  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#EAF2FE', color: '#1557AD', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600 },
+  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#C9621A', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600 },
   visited: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 12, padding: '6px 10px', fontSize: 13, fontWeight: 700, justifySelf: 'start' },
   muted: { margin: 0, color: '#5B6677', fontSize: 14 },
   desc: { margin: 0, fontSize: 15, lineHeight: 1.6 },
   box: { background: '#fff', borderRadius: 16, padding: 12, border: '1px solid #E3EAF3', display: 'grid', gap: 6 },
   line: { margin: 0, fontSize: 14, lineHeight: 1.5 },
   navRow: { display: 'flex', gap: 10 },
-  nav: { flex: 1, textAlign: 'center', background: '#1E6FD9', color: '#fff', borderRadius: 999, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: '0 4px 0 #1557AD' },
+  nav: { flex: 1, textAlign: 'center', background: '#EE7A16', color: '#fff', borderRadius: 999, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: '0 4px 0 #C9621A' },
   waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: '0 4px 0 #1a9fd1' },
   again: { border: '2px solid #F26B1D', background: '#fff', color: '#C2520F', borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: font },
 };

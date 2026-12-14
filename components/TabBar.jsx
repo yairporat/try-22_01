@@ -128,7 +128,7 @@ export default function TabBar({ active }) {
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </button>
-              <span style={{ ...s.fabLabel, ...(active === 'new' ? s.on : null) }}>{t('tabs.new')}</span>
+              <span style={s.fabLabel}>{t('tabs.new')}</span>
             </>
           )}
         </div>
@@ -143,21 +143,22 @@ const s = {
   wrap: { position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000, display: 'flex', justifyContent: 'center', pointerEvents: 'none' },
   bar: {
     pointerEvents: 'auto', width: '100%', maxWidth: 520, height: 70, paddingBottom: 'env(safe-area-inset-bottom)', boxSizing: 'content-box',
-    background: '#fff', borderRadius: '26px 26px 0 0', boxShadow: '0 -6px 24px rgba(20,33,61,.08)',
+    background: '#fff', borderRadius: '26px 26px 0 0', borderTop: '2px solid #E5EEF4', boxShadow: '0 -6px 24px rgba(0,80,130,.07)',
     display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr 1fr 1fr', alignItems: 'center',
   },
   tab: {
     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 0', background: 'none', border: 0,
-    fontSize: 11, cursor: 'pointer', color: '#8A96A8', fontFamily: font,
+    fontSize: 11, fontWeight: 700, cursor: 'pointer', color: '#9AB0C2', fontFamily: font, borderRadius: 14, margin: '0 4px',
   },
-  on: { color: '#1E6FD9', fontWeight: 600 },
+  // הלשונית הפעילה: כתום על "גלולה" כתומה בהירה
+  on: { color: '#E8781E', fontWeight: 800, background: '#FFF0DF', boxShadow: 'inset 0 0 0 2px #FFC58F' },
   center: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, marginTop: -34 },
   fab: {
-    width: 62, height: 62, borderRadius: '50%', border: '5px solid #fff', background: 'linear-gradient(160deg,#F7893F,#F26B1D)',
-    boxShadow: '0 8px 18px rgba(242,107,29,.40)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
+    width: 62, height: 62, borderRadius: '50%', border: '5px solid #fff', background: '#FFA14A',
+    boxShadow: '0 5px 0 #D9741F, 0 8px 18px rgba(242,107,29,.30)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
   },
   fabTrip: { background: '#22A06B', boxShadow: '0 5px 0 #17784F, 0 6px 16px rgba(34,160,107,.35)', animation: 'thvTripPulse 2.4s ease-in-out infinite' },
   fabTripOn: { outline: '3px solid #BDEBD3' },
-  fabOn: { background: 'linear-gradient(160deg,#2F80ED,#1E6FD9)', boxShadow: '0 8px 18px rgba(30,111,217,.40)' },
-  fabLabel: { fontSize: 11, fontWeight: 700, color: '#C2520F', fontFamily: font, whiteSpace: 'nowrap' },
+  fabOn: { background: '#FF8A2A', boxShadow: '0 5px 0 #C9621A, 0 0 0 4px #FFD9B3' },
+  fabLabel: { fontSize: 11, fontWeight: 800, color: '#C2520F', fontFamily: font, whiteSpace: 'nowrap' },
 };

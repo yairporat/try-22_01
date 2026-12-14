@@ -209,5 +209,5 @@ const ed = {
   row: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 },
   save: { border: 0, borderRadius: 18, padding: '12px 0', fontSize: 16, fontWeight: 800, background: '#FFA14A', boxShadow: '0 5px 0 #D9741F', color: '#3B1C05', cursor: 'pointer', fontFamily: font },
   ghost: { border: '1px solid #D5DFEB', borderRadius: 999, background: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: font },
-  reset: { background: 'none', border: 0, color: '#1E6FD9', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: font, justifySelf: 'center' },
+  reset: { background: 'none', border: 0, color: '#EE7A16', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: font, justifySelf: 'center' },
 };
