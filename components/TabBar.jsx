@@ -3,9 +3,10 @@
 // הסרגל התחתון לכל העמודים: מומלצים (⭐) · מפה · [+ הרפתקאה חדשה] · מסע (התיבה) · פרופיל. המועדפים – דרך הפרופיל
 // הכפתור העגול באמצע פותח את מסך "הרפתקאה חדשה".
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSite } from './Site';
+import { activeTrip } from '../lib/history';
 
 const ICONS = {
   // "מומלצים" – כוכב
@@ -30,7 +31,7 @@ const ICONS = {
 };
 
 const SIDE_A = [
-  { id: 'home', href: '/' },
+  { id: 'home', href: '/recommended' },
   { id: 'map', href: '/map' },
 ];
 const SIDE_B = [
@@ -54,6 +55,9 @@ function blocksSwipe(el) {
 export default function TabBar({ active }) {
   const router = useRouter();
   const { t } = useSite();
+  // יש הרפתקה פעילה – הכפתור העגול באמצע הופך לירוק ומחזיר אליה (במקום "הרפתקה חדשה")
+  const [trip, setTrip] = useState(false);
+  useEffect(() => setTrip(!!activeTrip()), [active]);
 
   useEffect(() => {
     const i = ORDER.findIndex((x) => x.id === active);
@@ -103,15 +107,29 @@ export default function TabBar({ active }) {
 
   return (
     <nav style={s.wrap} aria-label="ניווט ראשי">
+      <style>{'@keyframes thvTripPulse{0%,100%{box-shadow:0 5px 0 #17784F,0 0 0 0 rgba(34,160,107,.45)}50%{box-shadow:0 5px 0 #17784F,0 0 0 10px rgba(34,160,107,0)}}@media (prefers-reduced-motion: reduce){button{animation:none!important}}'}</style>
       <div style={s.bar}>
         {SIDE_A.map(tab)}
         <div style={s.center}>
-          <button type="button" style={{ ...s.fab, ...(active === 'new' ? s.fabOn : null) }} onClick={() => router.push('/new')} aria-label={t('tabs.new')}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-          <span style={{ ...s.fabLabel, ...(active === 'new' ? s.on : null) }}>{t('tabs.new')}</span>
+          {trip ? (
+            <>
+              <button type="button" style={{ ...s.fab, ...s.fabTrip, ...(active === 'go' ? s.fabTripOn : null) }} onClick={() => active !== 'go' && router.push('/adventure/go')} aria-label="יש הרפתקה פעילה – חזרה להרפתקה">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
+                </svg>
+              </button>
+              <span style={{ ...s.fabLabel, color: '#1F7A4D', fontWeight: 800 }}>הרפתקה פעילה</span>
+            </>
+          ) : (
+            <>
+              <button type="button" style={{ ...s.fab, ...(active === 'new' ? s.fabOn : null) }} onClick={() => router.push('/new')} aria-label={t('tabs.new')}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+              <span style={{ ...s.fabLabel, ...(active === 'new' ? s.on : null) }}>{t('tabs.new')}</span>
+            </>
+          )}
         </div>
         {SIDE_B.map(tab)}
       </div>
@@ -137,6 +155,8 @@ const s = {
     width: 62, height: 62, borderRadius: '50%', border: '5px solid #fff', background: 'linear-gradient(160deg,#F7893F,#F26B1D)',
     boxShadow: '0 8px 18px rgba(242,107,29,.40)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
   },
+  fabTrip: { background: '#22A06B', boxShadow: '0 5px 0 #17784F, 0 6px 16px rgba(34,160,107,.35)', animation: 'thvTripPulse 2.4s ease-in-out infinite' },
+  fabTripOn: { outline: '3px solid #BDEBD3' },
   fabOn: { background: 'linear-gradient(160deg,#2F80ED,#1E6FD9)', boxShadow: '0 8px 18px rgba(30,111,217,.40)' },
   fabLabel: { fontSize: 11, fontWeight: 700, color: '#C2520F', fontFamily: font, whiteSpace: 'nowrap' },
 };

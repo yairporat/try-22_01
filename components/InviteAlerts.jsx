@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { BTN } from '../lib/ui';
 import { groupGet, markGroupBonus, myGroups } from '../lib/invitesClient';
-import { GROUP_BONUS } from '../lib/avatars';
+import { GROUP_BONUS, avatarFace } from '../lib/avatars';
 import { awardAdventure } from '../lib/profile';
 
 // בונוס קבוצתי: בודקים את ההרפתקאות הקבוצתיות שלי – כשכל המשתתפים סיימו, כל אחד מקבל את הבונוס (פעם אחת)
@@ -48,10 +48,20 @@ export default function InviteAlerts() {
     };
   }, []);
 
+  // אישור / דחייה של בקשה להצטרף
+  async function decide(j, approve) {
+    setJoins((list) => list.filter((x) => x !== j));
+    await fetch(`/api/invites/${encodeURIComponent(j.invite_id)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: approve ? 'approve' : 'decline', key: j.key }),
+    }).catch(() => {});
+  }
+
   async function ack() {
-    const ids = [...new Set(joins.map((j) => j.invite_id))];
+    const ids = [...new Set(joins.filter((j) => j.status !== 'pending').map((j) => j.invite_id))];
     setOpen(false);
-    setJoins([]);
+    setJoins((list) => list.filter((j) => j.status === 'pending'));
     await fetch('/api/invites/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }).catch(() => {});
   }
 
@@ -71,32 +81,57 @@ export default function InviteAlerts() {
 
   if (!joins.length) return bonusToast;
   const first = joins[0];
+  const asking = joins.filter((j) => j.status === 'pending');
+  const joined = joins.filter((j) => j.status !== 'pending');
   return (
     <>
       {bonusToast}
-      <button type="button" style={s.tab} onClick={() => setOpen(true)} aria-label={`${joins.length} הצטרפו להרפתקה שלך`}>
+      <button type="button" style={s.tab} onClick={() => setOpen(true)} aria-label={`${joins.length} בקשות והצטרפויות להרפתקה שלך`}>
         <span style={s.badge}>{joins.length}</span>
-        <span style={s.tabText}>🙋 {joins.length === 1 ? `${first.name || 'מישהו'} הצטרף/ה!` : 'הצטרפו חדשים!'}</span>
+        <span style={s.tabText}>
+          🙋 {joins.length > 1 ? (asking.length ? 'מבקשים להצטרף!' : 'הצטרפו חדשים!') : first.status === 'pending' ? `${first.name || 'מישהו'} רוצה להצטרף` : `${first.name || 'מישהו'} הצטרף/ה!`}
+        </span>
       </button>
 
       {open && (
         <div role="dialog" aria-modal="true" aria-label="מי הצטרף" dir="rtl" style={s.back} onClick={() => setOpen(false)}>
           <div style={s.sheet} onClick={(e) => e.stopPropagation()}>
-            <h3 style={s.title}>🙋 הצטרפו להרפתקה שלך</h3>
+            <h3 style={s.title}>{asking.length ? '🙋 מבקשים להצטרף להרפתקה שלך' : '🙋 הצטרפו להרפתקה שלך'}</h3>
             <ul style={s.list}>
-              {joins.map((j, i) => (
-                <li key={i} style={s.row}>
-                  <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>
-                  <span style={{ display: 'grid' }}>
+              {asking.map((j) => (
+                <li key={j.invite_id + j.key} style={s.row}>
+                  {j.avatar ? <img src={avatarFace(j.avatar)} alt="" style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
+                  <span style={{ display: 'grid', flex: 1, minWidth: 0 }}>
                     <b>{j.name || 'מטייל/ת'}</b>
+                    <small style={{ color: '#55687A' }}>{j.title}</small>
+                  </span>
+                  <button type="button" style={s.yes} onClick={() => decide(j, true)}>
+                    אישור
+                  </button>
+                  <button type="button" style={s.no} onClick={() => decide(j, false)} aria-label={`דחיית ${j.name}`}>
+                    ✕
+                  </button>
+                </li>
+              ))}
+              {joined.map((j, i) => (
+                <li key={i} style={s.row}>
+                  {j.avatar ? <img src={avatarFace(j.avatar)} alt="" style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
+                  <span style={{ display: 'grid' }}>
+                    <b>{j.name || 'מטייל/ת'} הצטרף/ה</b>
                     <small style={{ color: '#55687A' }}>{j.title}</small>
                   </span>
                 </li>
               ))}
             </ul>
-            <button type="button" style={BTN} onClick={ack}>
-              קיבלתי
-            </button>
+            {joined.length ? (
+              <button type="button" style={BTN} onClick={ack}>
+                קיבלתי
+              </button>
+            ) : (
+              <button type="button" style={{ ...BTN, background: '#FFE2C2', boxShadow: '0 5px 0 #F0B47A' }} onClick={() => setOpen(false)}>
+                אחר כך
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -115,5 +150,8 @@ const s = {
   title: { margin: 0, fontSize: 20, textAlign: 'center' },
   list: { margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 10, maxHeight: '45vh', overflow: 'auto' },
   row: { display: 'flex', alignItems: 'center', gap: 10 },
+  face: { width: 42, height: 42, borderRadius: '50%', flex: '0 0 auto', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
+  yes: { border: 0, borderRadius: 14, background: '#22A06B', color: '#fff', fontWeight: 800, padding: '10px 14px', boxShadow: '0 4px 0 #17784F', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 },
+  no: { border: 0, borderRadius: 14, background: '#EEF2F6', color: '#55687A', fontWeight: 800, width: 42, height: 42, cursor: 'pointer', fontFamily: 'inherit', fontSize: 16 },
   avatar: { width: 38, height: 38, borderRadius: '50%', background: '#FFA14A', color: '#3B1C05', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 17, flex: '0 0 auto' },
 };

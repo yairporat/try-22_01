@@ -22,9 +22,11 @@ import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements
 import { adventurePoints, awardAdventure, loadProfile } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
 import HoldButton from '../../../components/HoldButton';
+import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
 import { GroupStrip, StopFaces, useGroup } from '../../../components/GroupProgress';
+import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
 const DEFAULT_RADIUS = 400; // מטרים, כשלמקום לא הוגדר רדיוס
@@ -110,6 +112,19 @@ export default function GoPage() {
     return { reached, atStop: trip.ended || open < 0 ? null : open, finished };
   }, [trip]);
   const group = useGroup(trip?.invite || null, progress);
+  // הרפתקה קבוצתית: מי שיצר אותה סיים – ההרפתקה מסתיימת לכולם (אי אפשר להצטרף או להמשיך)
+  useEffect(() => {
+    if (!trip?.invite || !group || !trip.ended || !group.isOwner || trip.groupEndSent) return;
+    groupPost(trip.invite, { action: 'end' });
+    update({ ...trip, groupEndSent: true });
+  }, [trip?.ended, group?.isOwner]);
+  // משתתף: מי שיצר את ההרפתקה סיים אותה – גם אצלי היא מסתיימת
+  useEffect(() => {
+    if (!trip || trip.ended || !group?.ended || group.isOwner) return;
+    const st = trip.adventure.stops;
+    const all = st.every((x) => trip.verified?.[x.id]);
+    update({ ...trip, ended: { status: all ? 'completed' : 'ended_early', reason: 'group_ended', by: group.owner || '', at: Date.now() } });
+  }, [group?.ended]);
 
   // אם ההרפתקה נפתחה בלי חיבור לשרת – פותחים אותה עכשיו
   async function ensureRun(t) {
@@ -183,7 +198,14 @@ export default function GoPage() {
     window.scrollTo(0, 0);
   }
 
+  // מי שיצר הרפתקה קבוצתית ועוד יש משתתפים באמצע – שואלים לפני שמסיימים לכולם
+  const othersGoing = group?.isOwner ? (group.members || []).filter((m) => !m.isOwner && !m.finished) : [];
   function finishAll() {
+    if (othersGoing.length && ending !== 'groupFinishYes') {
+      setEnding('groupFinish');
+      return;
+    }
+    setEnding(null);
     update({ ...trip, ended: { status: 'completed', at: Date.now() } });
     removeSaved(`stops:${stops.map((x) => x.id).join(',')}`); // סיימו – כבר לא צריך לשמור אותה ב"ההרפתקאות שלי"
     window.scrollTo(0, 0);
@@ -395,7 +417,7 @@ export default function GoPage() {
       {/* טיול בכיוון אחד: אחרי כל התחנות, לפני שמסיימים – עוד מקום ליד נקודת הסיום */}
       {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
 
-      <footer style={st.footer}>
+      <footer style={{ ...st.footer, bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))', paddingBottom: 26 }}>
         <div style={st.footInner}>
           {allHandled ? (
             <>
@@ -424,6 +446,7 @@ export default function GoPage() {
         <Modal onClose={() => setEnding(null)}>
           <h2 style={st.modalTitle}>לסיים את ההרפתקה?</h2>
           <p style={st.modalText}>בטוח שאתה רוצה לסיים למרות שלא הגעת לכל המקומות? המטבעות ניתנים רק כשמגיעים לכל התחנות.</p>
+          {othersGoing.length ? <p style={{ ...st.modalText, color: '#B42318', fontWeight: 700 }}>זו הרפתקה קבוצתית: אם תסיים, היא תסתיים לכולם – {othersGoing.map((m) => m.name).join(', ')} לא יוכלו להמשיך, ואף אחד לא יקבל את הבונוס.</p> : null}
           <div style={st.modalActions}>
             <button
               type="button"
@@ -443,6 +466,31 @@ export default function GoPage() {
           </div>
         </Modal>
       )}
+      {ending === 'groupFinish' && (
+        <Modal onClose={() => setEnding(null)}>
+          <h2 style={st.modalTitle}>לסיים לפני שכולם סיימו?</h2>
+          <p style={st.modalText}>
+            {othersGoing.map((m) => m.name).join(', ')} עוד באמצע ההרפתקה. אם תסיים עכשיו, ההרפתקה תסתיים לכולם: הם לא יוכלו להמשיך, ואף אחד לא יקבל את הבונוס הקבוצתי.
+          </p>
+          <div style={st.modalActions}>
+            <button
+              type="button"
+              style={st.danger}
+              onClick={() => {
+                setEnding(null);
+                update({ ...trip, ended: { status: 'completed', at: Date.now() } });
+                removeSaved(`stops:${stops.map((x) => x.id).join(',')}`);
+                window.scrollTo(0, 0);
+              }}
+            >
+              כן, לסיים לכולם
+            </button>
+            <button type="button" style={st.secondary} onClick={() => setEnding(null)}>
+              לחכות להם
+            </button>
+          </div>
+        </Modal>
+      )}
       {ending === 'reason' && (
         <ReasonModal
           onCancel={() => setEnding(null)}
@@ -453,6 +501,8 @@ export default function GoPage() {
           }}
         />
       )}
+      {/* הסרגל התחתון נשאר גם בזמן הרפתקה – הכפתור האמצעי ירוק ומחזיר לכאן */}
+      <TabBar active="go" />
     </main>
   );
 }
@@ -780,6 +830,7 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
         <div style={{ fontSize: 52 }} aria-hidden="true">{complete ? '🏆' : '🏁'}</div>
         <h1 style={{ ...st.h1, textAlign: 'center' }}>{complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה נעצרה'}</h1>
         <p style={st.progressText}>{trip.adventure.title} · {done} מתוך {stops.length} תחנות</p>
+        {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>🧭 {trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
         {complete ? (
           <div style={st.reward} role="status"><img src="/coin.png" alt="" style={st.coin} /><b><bdi dir="ltr">+{adventurePoints(trip.adventure.stops)}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
         ) : (
@@ -1049,7 +1100,7 @@ const st = {
   doneHead: { display: 'grid', justifyItems: 'center', gap: 4, marginTop: 10, textAlign: 'center' },
   reward: { display: 'flex', alignItems: 'center', gap: 8, background: '#FFF8E1', border: '2px solid #F6D58B', borderRadius: 999, padding: '8px 16px', marginTop: 6, fontSize: 16, color: '#8A5A00' },
   coin: { width: 28, height: 28, objectFit: 'contain' },
-  listPage: { minHeight: '100vh', background: 'linear-gradient(180deg,#9CC9EE 0%,#F6F9FC 320px)', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', paddingBottom: 230, boxSizing: 'border-box' },
+  listPage: { minHeight: '100vh', background: 'linear-gradient(180deg,#9CC9EE 0%,#F6F9FC 320px)', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', paddingBottom: 310, boxSizing: 'border-box' },
   hero: { borderRadius: '0 0 28px 28px', overflow: 'hidden' },
   listSheet: { position: 'relative', marginTop: -26, background: '#fff', borderRadius: '28px 28px 0 0', padding: '20px 20px 10px', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -8px 24px rgba(20,33,61,.08)', zIndex: 2 },
   tourTitle: { margin: '6px 0 0', fontSize: 24, fontWeight: 800, fontFamily: 'Georgia, "Rubik", serif', color: '#1F2A44' },
