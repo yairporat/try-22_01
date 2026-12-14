@@ -30,7 +30,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
 
   useImperativeHandle(ref, () => ({
     // מסמן אזור על המפה (הקו שלו) ומתמקד בו. בלי שם – מוריד את הסימון
-    showRegion(name) {
+    showRegion(name, points = []) {
       const map = mapRef.current;
       const L = LRef.current;
       if (!map || !L) return;
@@ -38,7 +38,9 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
         map.removeLayer(regionRef.current);
         regionRef.current = null;
       }
-      const shape = REGION_SHAPES[name];
+      // הקו: סביב המקומות של האזור (מרווח קטן), ואם אין מספיק מקומות – הקו המשוער של האזור
+      const pts = points.filter(hasCoords);
+      const shape = pts.length >= 3 ? hullAround(pts) : REGION_SHAPES[name];
       if (!shape) return;
       regionRef.current = L.polygon(shape, { color: '#F26B1D', weight: 3, fillColor: '#FFA14A', fillOpacity: 0.2, interactive: false }).addTo(map);
       map.flyToBounds(regionRef.current.getBounds(), { padding: [24, 24], duration: 0.6 });
@@ -221,3 +223,25 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
 export default VisitedMap;
 
 const mapBtn = { height: 40, background: '#fff', color: '#037AA4', border: 0, borderRadius: 14, padding: '0 14px', fontWeight: 800, fontSize: 13, boxShadow: '0 3px 0 rgba(18,50,74,.18), 0 2px 8px rgba(0,0,0,.15)', cursor: 'pointer', fontFamily: 'inherit' };
+
+// מעטפת (convex hull) סביב נקודות, עם מרווח של כ-3 ק"מ – כדי לסמן אזור על המפה
+function hullAround(pts) {
+  const P = [];
+  const pad = 0.03;
+  pts.forEach((p) => {
+    for (let k = 0; k < 8; k++) P.push([p.lat + pad * Math.sin((k * Math.PI) / 4), p.lng + pad * 1.15 * Math.cos((k * Math.PI) / 4)]);
+  });
+  P.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const cross = (o, a, b) => (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]);
+  const lower = [];
+  for (const p of P) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (const p of [...P].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}

@@ -115,7 +115,7 @@ export default function MapPage() {
                     onClick={() => {
                       const next = shownRegion === r.name ? null : r.name;
                       setShownRegion(next);
-                      mapRef.current?.showRegion(next);
+                      mapRef.current?.showRegion(next, next ? allPlaces.filter((p) => p.region === next) : []);
                       if (next) window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     style={{ ...st.region, ...(r.seen ? null : st.regionLocked), ...(shownRegion === r.name ? st.regionOn : null) }}
