@@ -1,5 +1,6 @@
 'use client';
 
+import NoFreshModal from '../../components/NoFreshModal';
 import Face from '../../components/Face';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -50,6 +51,7 @@ function AdventurePreview() {
   const [adventure, setAdventure] = useState(null);
   const [removed, setRemoved] = useState([]); // תחנות שהסרתי (אפשר להחזיר)
   const [error, setError] = useState('');
+  const [noFresh, setNoFresh] = useState(null); // אין מקומות חדשים – שואלים מה לעשות
   const [fitClosed, setFitClosed] = useState(false);
   const [originVersion, setOriginVersion] = useState(0); // משתנה כשבוחרים נקודת יציאה אחרת
   const [swapping, setSwapping] = useState(null); // מספר התחנה שמחליפים עכשיו
@@ -85,6 +87,7 @@ function AdventurePreview() {
       };
     }
     setAdventure(null);
+    setNoFresh(null);
     setRemoved([]);
     resolveOrigin().then((origin) => {
       if (!alive) return;
@@ -108,6 +111,7 @@ function AdventurePreview() {
         .then((data) => {
           if (!alive) return;
           if (data.error) return setError(data.error);
+          if (data.noFresh) return setNoFresh({ region: data.region });
           if (data.surprise) recordSurprise(data.surprise);
           setAdventure(data);
         });
@@ -420,6 +424,7 @@ function AdventurePreview() {
       </div>
     ) : null;
 
+  if (noFresh) return <NoFreshModal region={noFresh.region} query={query} />;
   if (error || !adventure) {
     return (
       <main dir="rtl" style={st.page}>

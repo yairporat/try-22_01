@@ -1,11 +1,11 @@
 import { AREAS, normalizeRegion } from '../../../lib/regions';
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning } from '../../../lib/adventure';
-import { fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
+import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureOn } from '../../../lib/traffic';
 import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
-import { hasCoords } from '../../../lib/travel';
+import { hasCoords, osrmDrive } from '../../../lib/travel';
 import { SCORE_CRITERIA } from '../../../lib/scores';
 import { getPublicRatings } from '../../../lib/runs';
 
@@ -58,7 +58,9 @@ export async function GET(request) {
   const firstStop = (q.get('stops') || '').split(',')[0];
   const stopRegion = firstStop && places.find((p) => p.id === firstStop)?.region;
   const asked = normalizeRegion(q.get('region')) || null;
-  const regionParam = AREAS[asked] && AREAS[asked].includes(stopRegion) ? stopRegion : pickRegion(asked, places, origin);
+  // "רק מקומות שלא הייתי בהם": מגרילים רק מבין האזורים שיש בהם מקומות חדשים
+  const seenIds = new Set((q.get('exclude') || '').split(',').filter(Boolean));
+  const regionParam = AREAS[asked] && AREAS[asked].includes(stopRegion) ? stopRegion : pickRegion(asked, places.filter((p) => !seenIds.has(p.id)), origin);
   // מה שנלמד מהמשוב של המטיילים – משפיע על בחירת המקומות והשילובים
   setLearning(await getLearning(places).catch(() => null));
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
@@ -70,6 +72,7 @@ export async function GET(request) {
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור
   const region = regionParam;
   const withWay = async (adv) => {
+    adv = { ...adv };
     const r = REGIONS.includes(adv.region) ? adv.region : REGIONS.includes(region) ? region : null;
     const stops = adv.stops.map((s) => ({ ...s, onTheWay: s.onTheWay || !!(r && s.region !== r) }));
     let wayStops = [];
@@ -77,7 +80,8 @@ export async function GET(request) {
       try {
         const removed = (q.get('removed') || '').split(',').filter(Boolean);
         const skip = [...stops.map((s) => s.id), ...exclude, ...removed];
-        wayStops = await findWayStops(places, { origin, stops, skip, end });
+        // לא בשליש הראשון של הנסיעה אל התחנה הראשונה
+        wayStops = await findWayStops(places, { origin, stops, skip, end, minFromOrigin: (adv.plan?.toStart?.minutes || 0) / 3 });
         // נסיעה של יותר משעה וחצי – ממליצים על עצירה באמצע הדרך
         const plan = adv.plan || {};
         const legs = [
@@ -93,7 +97,11 @@ export async function GET(request) {
     }
     // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
     wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
-    const route = q.get('noRoute') === '1' ? null : await routeLine(origin, stops, end);
+    const [route, plan] = await Promise.all([q.get('noRoute') === '1' ? null : routeLine(origin, stops, end), realTimes(adv.plan, origin, stops, end, departAt)]);
+    if (plan) {
+      adv = { ...adv, plan, totalMinutes: plan.visitMinutes + plan.betweenMinutes };
+      if (adv.fit) adv.fit = { ...adv.fit, totalMinutes: plan.totalMinutes };
+    }
     // "מומלץ לעצירה": ההצעה שהכי משלימה את ההרפתקה – מעיין+תצפית או מסלול+תצפית – והכי קרובה (הכי מעט דקות נוספות)
     if (wayStops.length) {
       const have = new Set(stops.map((s) => s.type));
@@ -163,6 +171,7 @@ export async function GET(request) {
       exclude,
       noSuggestion: true,
     };
+    if (exclude.length && findAdventure(places, choice).noFresh) return Response.json({ noFresh: true, region: regionParam });
     const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
     // בונים כמה הרפתקאות שונות לפי הבחירה, ומשאירים את אלה ש-accept מאשר
     const collect = (ch, accept, tries = 20) => {
@@ -320,6 +329,7 @@ export async function GET(request) {
       exclude,
   };
   let adv = findAdventure(places, base);
+  if (adv.noFresh) return Response.json({ noFresh: true, region: adv.region || regionParam });
   // טיול בכיוון אחד: בודקים בזמני נסיעה אמיתיים (TomTom) כמה כל תחנה מאריכה את הדרך הכי מהירה.
   // תחנה שמאריכה ביותר מ-25 דקות – מחליפים (עד פעמיים)
   if (end && fastest && hasLiveRoutes()) {
@@ -344,6 +354,35 @@ async function bigDetours(origin, end, stops, baseMinutes, departAt) {
   return Object.entries(d)
     .filter(([, m]) => m > MAX_DETOUR_MIN)
     .map(([id]) => id);
+}
+
+// זמני הנסיעה בהרפתקה לפי הכבישים האמיתיים (במקום הערכה לפי מרחק):
+// TomTom עם הפקקים בשעת היציאה (אם יש מפתח), אחרת לפי הכבישים (OSRM) + הפקקים הצפויים מההערכה.
+// כל קטע שלא הצלחנו לבדוק – נשאר עם ההערכה
+const PARK_MIN = 5;
+async function realTimes(plan, origin, stops, end, departAt) {
+  if (!plan?.toStart && !plan?.between?.length) return null;
+  const pts = [origin, ...stops, end || origin];
+  const legs = [plan.toStart, ...(plan.between || []), plan.back];
+  const fixed = await Promise.all(
+    legs.map(async (l, i) => {
+      const a = pts[i], b = pts[i + 1];
+      if (!l || !hasCoords(a) || !hasCoords(b)) return l;
+      const live = await driveLeg(a, b, l.at || departAt).catch(() => null);
+      if (live) return { ...l, minutes: live.minutes + PARK_MIN, km: live.km, trafficMinutes: live.trafficMinutes, estimated: false };
+      const road = await osrmDrive(a, b).catch(() => null);
+      if (road) return { ...l, minutes: road.minutes + (l.trafficMinutes || 0) + PARK_MIN, km: Math.round(road.km * 10) / 10, estimated: false };
+      return l;
+    }),
+  );
+  const [toStart, ...rest] = fixed;
+  const back = rest.pop();
+  const between = rest;
+  const betweenMinutes = between.reduce((n, l) => n + (l?.minutes || 0), 0);
+  const outsideMinutes = (toStart?.minutes || 0) + (back?.minutes || 0);
+  const trafficMinutes = fixed.filter(Boolean).reduce((n, l) => n + (l.trafficMinutes || 0), 0);
+  const totalMinutes = plan.visitMinutes + betweenMinutes + outsideMinutes + (plan.breakMinutes || 0);
+  return { ...plan, toStart, between, back, betweenMinutes, outsideMinutes, trafficMinutes, totalMinutes };
 }
 
 // "צפון" / "מרכז" / "דרום" → אחד מהאזורים שבו שיש בו מקומות, בהגרלה לפי קרבה ומספר המקומות
