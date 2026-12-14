@@ -45,7 +45,7 @@ const ORDER = [...SIDE_A, { id: 'new', href: '/new' }, ...SIDE_B];
 // לא מחליקים בין דפים כשההחלקה התחילה על מפה, שדה טקסט, שורה שמחליקים כדי למחוק, או רשימה שגוללת הצידה
 function blocksSwipe(el) {
   for (let n = el; n && n !== document.body; n = n.parentElement) {
-    if (n.matches?.('.leaflet-container, input, textarea, select, [data-noswipe], [role="dialog"]')) return true;
+    if (n.matches?.('.leaflet-container, .maplibregl-map, input, textarea, select, [data-noswipe], [role="dialog"]')) return true;
     const ox = getComputedStyle(n).overflowX;
     if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
   }
@@ -65,7 +65,8 @@ export default function TabBar({ active }) {
     let start = null;
     const down = (e) => {
       const p = e.touches[0];
-      start = blocksSwipe(e.target) ? null : { x: p.clientX, y: p.clientY, t: Date.now() };
+      // שתי אצבעות (הגדלה) או התחלה על מפה – לא מחליקים בין דפים
+      start = e.touches.length > 1 || blocksSwipe(e.target) ? null : { x: p.clientX, y: p.clientY, t: Date.now() };
     };
     const up = (e) => {
       if (!start) return;
