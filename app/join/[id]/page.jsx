@@ -214,7 +214,7 @@ export default function JoinPage({ params }) {
 }
 
 const st = {
-  page: { maxWidth: 520, margin: '0 auto', minHeight: '100dvh', padding: '28px 20px 40px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#12324A', background: '#F6F9FC' },
+  page: { maxWidth: 520, margin: '0 auto', minHeight: '100dvh', padding: '28px 20px 40px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#16324A', background: '#F6F9FC' },
   bird: { width: 84, alignSelf: 'center', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.15))' },
   kicker: { margin: 0, textAlign: 'center', color: '#C2520F', fontWeight: 800 },
   h1: { margin: 0, textAlign: 'center', fontSize: 26, lineHeight: 1.25 },

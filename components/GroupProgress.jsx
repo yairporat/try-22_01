@@ -97,5 +97,5 @@ const s = {
   faces: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 999, padding: '2px 8px 2px 2px' },
   mini: { width: 24, height: 24, borderRadius: '50%', border: '2px solid', boxSizing: 'border-box' },
-  chipName: { fontSize: 11, fontWeight: 800, color: '#12324A' },
+  chipName: { fontSize: 11, fontWeight: 800, color: '#16324A' },
 };

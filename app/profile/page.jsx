@@ -782,7 +782,7 @@ function Profile({ profile, onChange }) {
             <input type="checkbox" checked={!profile.mapHidden} onChange={(e) => onChange(updateProfile({ mapHidden: !e.target.checked }))} />
             המפה שלי גלויה לכולם
             {profile.username && !profile.mapHidden ? (
-              <a href={`/u/${profile.username}`} style={{ color: '#1f78a8', fontWeight: 700 }}>
+              <a href={`/u/${profile.username}`} style={{ color: '#EE7A16', fontWeight: 700 }}>
                 (לצפייה)
               </a>
             ) : null}
@@ -817,10 +817,10 @@ function Stat({ n, label }) {
   );
 }
 
-const INK = '#14212b';
+const INK = '#16324A';
 const MUTED = '#6b7b88';
-const LINE = '#e3e9ef';
-const card = { background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 20 };
+const LINE = '#E5EEF4';
+const card = { background: '#fff', border: `2px solid ${LINE}`, boxShadow: `0 5px 0 ${LINE}`, borderRadius: 22 };
 
 const st = {
   heroCard: { borderRadius: 26, padding: '18px 16px 14px', background: 'linear-gradient(135deg, #F26B1D 0%, #FF9A3C 55%, #FFC93C 100%)', color: '#fff', display: 'grid', gap: 14, boxShadow: '0 10px 24px rgba(242,107,29,.30)', borderBottom: '5px solid #C2520F' },
@@ -828,19 +828,19 @@ const st = {
   handle: { margin: '2px 0 0', color: 'rgba(255,255,255,.9)', fontWeight: 700, fontSize: '0.9rem', textAlign: 'right' },
   heroSmall: { margin: '2px 0 0', fontSize: '0.85rem', opacity: 0.9 },
   heroStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
-  heroStat: { background: 'rgba(255,255,255,.95)', color: '#14212b', borderRadius: 16, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 0 },
+  heroStat: { background: 'rgba(255,255,255,.95)', color: '#16324A', borderRadius: 16, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 0 },
   heroNum: { fontSize: '1.35rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 },
   heroLabel: { color: '#6b7b88', fontSize: 12, fontWeight: 600 },
   tabs: { display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0', scrollbarWidth: 'none' },
-  tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#14212b', whiteSpace: 'nowrap' },
-  tabOn: { background: '#14212b', borderColor: '#14212b', color: '#fff' },
-  switchLink: { background: 'none', border: 0, padding: 8, color: '#1E6FD9', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A', whiteSpace: 'nowrap' },
+  tabOn: { background: '#FFF0DF', borderColor: '#FFA14A', color: '#B3561A' },
+  switchLink: { background: 'none', border: 0, padding: 8, color: '#EE7A16', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF6E5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
-  bar: { height: 6, borderRadius: 999, background: '#E3EAF3', marginTop: 6, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 999, background: '#F26B1D' },
+  bar: { height: 12, borderRadius: 999, background: '#F3E7D7', marginTop: 6, overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#FFC24A,#FF8A2A)' },
   favOpen: { flex: 1, minWidth: 0, background: 'none', border: 0, padding: 0, textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' },
   favX: { width: 40, height: 40, borderRadius: '50%', border: '1px solid #F5C9CB', background: '#FFF0F0', color: '#E5484D', fontSize: 18, cursor: 'pointer', flex: '0 0 auto' },
-  app: { minHeight: '100dvh', background: '#f7f9fc', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
+  app: { minHeight: '100dvh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #FFFFFF', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hero: { display: 'grid', justifyItems: 'center', textAlign: 'center', gap: 6, marginTop: 10 },
   heroBird: { width: 110, height: 110, objectFit: 'contain' },
@@ -851,18 +851,18 @@ const st = {
   input: { font: 'inherit', fontSize: '1rem', padding: 12, border: `2px solid ${LINE}`, borderRadius: 12, background: '#fff', color: INK, width: '100%', boxSizing: 'border-box' },
   inputError: { borderColor: '#d92d20' },
   error: { margin: 0, color: '#b42318', fontSize: '0.85rem' },
-  primary: { marginTop: 6, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#3B1C05', background: '#FFA14A', border: 0, boxShadow: '0 5px 0 #D9741F', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { marginTop: 6, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', textShadow: '0 1px 0 rgba(150,60,0,.25)', background: '#FFA14A', border: 0, boxShadow: '0 5px 0 #D9741F', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
   note: { margin: 0, fontSize: '0.8rem', color: MUTED, textAlign: 'center' },
   suggestWrap: { position: 'relative', height: 0 },
-  suggest: { position: 'absolute', top: 4, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 2, textAlign: 'start', background: '#fff', border: '2px solid #1f78a8', borderRadius: 12, padding: '10px 12px', boxShadow: '0 6px 18px rgba(20,33,43,.12)', cursor: 'pointer', font: 'inherit', color: INK },
-  suggestTitle: { fontSize: '0.8rem', fontWeight: 700, color: '#1f78a8' },
+  suggest: { position: 'absolute', top: 4, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 2, textAlign: 'start', background: '#fff', border: '2px solid #EE7A16', borderRadius: 12, padding: '10px 12px', boxShadow: '0 6px 18px rgba(20,33,43,.12)', cursor: 'pointer', font: 'inherit', color: INK },
+  suggestTitle: { fontSize: '0.8rem', fontWeight: 700, color: '#EE7A16' },
   suggestBody: { fontSize: '0.95rem', fontWeight: 700 },
   suggestEmail: { fontSize: '0.9rem', color: MUTED, textAlign: 'right' },
   head: { display: 'flex', alignItems: 'center', gap: 14 },
-  avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', border: '3px solid #fff', boxShadow: '0 0 0 2px #1f78a8', display: 'grid', placeItems: 'center', flex: '0 0 auto' },
+  avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', border: '3px solid #fff', boxShadow: '0 0 0 2px #EE7A16', display: 'grid', placeItems: 'center', flex: '0 0 auto' },
   avatarImg: { width: 58, height: 58, objectFit: 'contain' },
   name: { margin: 0, fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.2 },
-  link: { background: 'none', border: 0, color: '#1f78a8', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', padding: 0, fontFamily: 'inherit' },
+  link: { background: 'none', border: 0, color: '#EE7A16', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', padding: 0, fontFamily: 'inherit' },
   email: { margin: '2px 0 0', color: MUTED, fontSize: '0.9rem', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis' },
   since: { margin: '2px 0 0', color: MUTED, fontSize: '0.8rem' },
   coins: { ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', background: '#fff8e1', borderColor: '#f6d58b' },
@@ -886,13 +886,13 @@ const st = {
   two: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
   likes: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
   like: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px 6px', borderRadius: 12, border: `2px solid ${LINE}`, background: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer', color: INK },
-  likeOn: { borderColor: '#1E6FD9', background: '#EAF2FE' },
+  likeOn: { borderColor: '#EE7A16', background: '#FFF0DF' },
   likeBox: { width: 18, height: 18, borderRadius: 5, border: '1.5px solid #9AA8BA', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 },
-  likeBoxOn: { borderColor: '#1E6FD9', background: '#1E6FD9', color: '#fff' },
+  likeBoxOn: { borderColor: '#EE7A16', background: '#EE7A16', color: '#fff' },
   avatarPick: { display: 'grid', justifyItems: 'center', gap: 6, marginBottom: 4 },
   cityList: { position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10, listStyle: 'none', margin: '4px 0 0', padding: 4, background: '#fff', border: `2px solid ${LINE}`, borderRadius: 12, boxShadow: '0 10px 24px rgba(20,33,61,.12)' },
   cityHit: { display: 'block', width: '100%', textAlign: 'right', background: 'none', border: 0, padding: '8px 10px', font: 'inherit', fontSize: 14, cursor: 'pointer', color: INK, borderRadius: 8 },
-  pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#1f78a8', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 6 },
-  favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#14212b', marginTop: 8 },
+  pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#EE7A16', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 6 },
+  favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A', marginTop: 8 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };

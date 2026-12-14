@@ -164,7 +164,7 @@ function Dots({ value, label }) {
 }
 
 const st = {
-  page: { maxWidth: 560, margin: '0 auto', padding: '16px 16px 40px', display: 'grid', gap: 16, fontFamily: 'Rubik, sans-serif', color: '#14213D' },
+  page: { maxWidth: 560, margin: '0 auto', padding: '16px 16px 40px', display: 'grid', gap: 16, fontFamily: 'Rubik, sans-serif', color: '#16324A' },
   back: { justifySelf: 'start', border: 0, background: '#fff', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit', color: 'inherit' },
   h1: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: '-8px 0 0', color: '#5B6475' },
@@ -181,5 +181,5 @@ const st = {
   scores: { background: '#FFF8E8', borderRadius: 16, padding: '10px 12px', display: 'grid', gap: 8 },
   scoreRow: { display: 'flex', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: '50%', display: 'inline-block' },
-  pick: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' },
+  pick: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#fff', textShadow: '0 1px 0 rgba(150,60,0,.25)', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' },
 };
