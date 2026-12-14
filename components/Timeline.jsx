@@ -66,7 +66,7 @@ export default function Timeline({ adventure }) {
       </li>,
     );
   });
-  if (breaks) rows.push(<Leg key="break" leg={{ minutes: breaks }} text="הפסקות, אוכל ועצירות בדרך" icon="🥪" />);
+  if (breaks) rows.push(<Leg key="break" leg={{ minutes: breaks, park: false }} text="הפסקות, אוכל ועצירות בדרך" icon="🥪" />);
   const backLeg = legFor('back', 0);
   if (backLeg)
     rows.push(
@@ -99,6 +99,7 @@ export default function Timeline({ adventure }) {
       {trafficMin > 0 || legs.some((l) => l.traffic) ? (
         <p style={st.small}>🚦 זמני הנסיעה כוללים עומסי תנועה צפויים לשעות שבהן תהיו בדרך{trafficMin > 0 ? ` (בערך ${formatMinutes(trafficMin)} נוספות)` : ''}.</p>
       ) : null}
+      <p style={st.small}>🅿️ הסה״כ כולל גם כ-{PARK_MINUTES} דק' חניה והתארגנות בכל תחנה.</p>
       {legs.some((l) => l.estimated) ? <p style={st.small}>זמני נסיעה שמסומנים ב"כ-" הם הערכה.</p> : null}
     </section>
   );
@@ -111,7 +112,8 @@ function Leg({ leg, text, icon = '🚗' }) {
       <span style={{ flex: 1 }}>{text}</span>
       <span style={st.legTime}>
         {leg.estimated ? 'כ-' : ''}
-        {formatMinutes(leg.minutes)}
+        {/* זמן הנסיעה עצמו (כמו בוויז). 5 הדקות לחניה נספרות רק בסה"כ */}
+        {formatMinutes(leg.park === false ? leg.minutes : Math.max(1, leg.minutes - PARK_MINUTES))}
         {leg.km ? ` · ${formatKm(leg.km)}` : ''}
       </span>
     </li>
