@@ -1,14 +1,12 @@
 'use client';
 
-// "הזמנת משתתפים" במסך ההרפתקה, לפני היציאה (רק למי שיצר את ההרפתקה): בוחרים את הדמות שלי,
-// ויוצרים הזמנה שפותחת את וואטסאפ עם הודעה מוכנה (מה ההרפתקה, תאריך, שעה, זמן ותחנות + קישור להצטרפות).
+// "הזמנת משתתפים" במסך ההרפתקה, לפני היציאה (רק למי שיצר את ההרפתקה): יוצרים הזמנה (הסימון שלי – תמונת הפרופיל) שפותחת את וואטסאפ עם הודעה מוכנה (מה ההרפתקה, תאריך, שעה, זמן ותחנות + קישור להצטרפות).
 // מתחת – מי כבר הצטרף, עם הדמויות.
 
+import Face from './Face';
 import { useEffect, useState } from 'react';
 import { loadProfile } from '../lib/profile';
-import { createInviteLink, groupGet, groupPost, inviteFor, inviteMessage, myAvatar, openWhatsApp, rememberGroup, saveInviteFor, setMyAvatar } from '../lib/invitesClient';
-import { avatarFace } from '../lib/avatars';
-import AvatarPicker from './AvatarPicker';
+import { createInviteLink, groupGet, groupPost, inviteFor, inviteMessage, myPhoto, openWhatsApp, rememberGroup, saveInviteFor } from '../lib/invitesClient';
 import { BTN_SOFT } from '../lib/ui';
 
 export default function InviteBox({ adventure, dateStr, originLabel }) {
@@ -16,15 +14,11 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
   const [inviteId, setInviteId] = useState(null);
   const [members, setMembers] = useState([]);
   const [pending, setPending] = useState([]); // מבקשים להצטרף – מחכים לאישור שלי
-  const [taken, setTaken] = useState([]);
-  const [avatar, setAvatar] = useState('hiker');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [choosing, setChoosing] = useState(false); // פתחו את ההזמנה – בוחרים דמות ושולחים
 
   useEffect(() => {
     setInviteId(inviteFor(adventure));
-    setAvatar(myAvatar());
   }, [key]);
 
   const load = () =>
@@ -33,8 +27,6 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
       if (!d) return;
       setMembers(d.members || []);
       setPending(d.pending || []);
-      setTaken(d.takenAvatars || []);
-      if (d.myAvatar) setAvatar(d.myAvatar);
     });
   useEffect(() => {
     if (!inviteId) return setMembers([]);
@@ -42,15 +34,6 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
     const t = setInterval(load, 30000);
     return () => clearInterval(t);
   }, [inviteId]);
-
-  async function pick(id) {
-    setAvatar(id);
-    setMyAvatar(id);
-    if (inviteId) {
-      await groupPost(inviteId, { action: 'join', avatar: id }); // מחליף את הדמות שלי בהזמנה
-      load();
-    }
-  }
 
   async function decide(m, approve) {
     setPending((p) => p.filter((x) => x.key !== m.key));
@@ -68,7 +51,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
       let url;
       if (id) url = `${window.location.origin}/join/${id}`;
       else {
-        ({ id, url } = await createInviteLink(adv, dateStr, avatar));
+        ({ id, url } = await createInviteLink(adv, dateStr, await myPhoto()));
         saveInviteFor(adventure, id);
         rememberGroup(id, adventure.title);
         setInviteId(id);
@@ -83,14 +66,8 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
 
   return (
     <section style={s.box} aria-label="הזמנת משתתפים">
-      {inviteId || choosing ? (
-        <div style={s.pickBox}>
-          <b style={{ fontSize: 15 }}>הדמות שלך בהרפתקה</b>
-          <AvatarPicker compact value={avatar} taken={taken} onChange={pick} />
-        </div>
-      ) : null}
-      <button type="button" style={{ ...BTN_SOFT, ...s.btn }} onClick={inviteId || choosing ? invite : () => setChoosing(true)} disabled={busy}>
-        {busy ? 'רגע...' : inviteId ? '👥 שליחת ההזמנה שוב בוואטסאפ' : choosing ? '📲 שליחת ההזמנה בוואטסאפ' : '👥 הזמנת משתתפים'}
+      <button type="button" style={{ ...BTN_SOFT, ...s.btn }} onClick={invite} disabled={busy}>
+        {busy ? 'רגע...' : '👥 הזמנת משתתפים'}
       </button>
       {error ? (
         <p role="alert" style={s.err}>
@@ -103,7 +80,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
           <ul style={s.list}>
             {members.map((m, i) => (
               <li key={i} style={s.person}>
-                <img src={avatarFace(m.avatar)} alt="" style={s.face} />
+                <Face avatar={m.avatar} name={m.name} style={s.face} />
                 {m.isOwner ? 'את/ה' : m.name}
               </li>
             ))}
@@ -113,7 +90,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
               <b style={{ color: '#C2520F' }}>⏳ מבקשים להצטרף ({pending.length})</b>
               {pending.map((m) => (
                 <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <img src={avatarFace(m.avatar)} alt="" style={s.face} />
+                  <Face avatar={m.avatar} name={m.name} style={s.face} />
                   <b style={{ flex: 1 }}>{m.name}</b>
                   <button type="button" style={s.yes} onClick={() => decide(m, true)}>
                     אישור

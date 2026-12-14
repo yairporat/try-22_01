@@ -1,5 +1,6 @@
 'use client';
 
+import Face from '../../components/Face';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AdventureMap from '../../components/AdventureMap';
@@ -566,7 +567,7 @@ function AdventurePreview() {
         <div style={st.groupNote}>
           <span style={{ display: 'flex' }}>
             {(group.members || []).map((m, i) => (
-              <img key={i} src={avatarFace(m.avatar)} alt={m.name} title={m.name} style={{ ...st.groupFace, marginInlineStart: i ? -10 : 0 }} />
+              <Face key={i} avatar={m.avatar} name={m.name} title={m.name} style={{ ...st.groupFace, marginInlineStart: i ? -10 : 0 }} />
             ))}
           </span>
           <span style={{ flex: 1 }}>

@@ -501,6 +501,20 @@ export default function GoPage() {
           }}
         />
       )}
+      {/* סיימתם את כל התחנות – חלון: עוד עצירה באזור או בדרך הביתה (לא בהרפתקה קבוצתית – שם התחנות משותפות) */}
+      {allHandled && !trip.ended && !trip.extraAsked && !trip.invite ? (
+        <ExtraStopModal
+          lastStop={stops[stops.length - 1]}
+          target={plan.end || plan.origin}
+          oneWay={!!plan.end}
+          skip={stops.map((s) => s.id)}
+          onClose={() => update({ ...trip, extraAsked: true })}
+          onAdd={(place) => {
+            update({ ...trip, extraAsked: true, current: stops.length, adventure: { ...trip.adventure, stops: [...stops, place] } });
+            window.scrollTo(0, 0);
+          }}
+        />
+      ) : null}
       {/* הסרגל התחתון נשאר גם בזמן הרפתקה – הכפתור האמצעי ירוק ומחזיר לכאן */}
       <TabBar active="go" />
     </main>
@@ -931,6 +945,88 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
 }
 
 // הדרך חזרה לנקודת היציאה
+// חלון אחרי שהשלמתם את כל התחנות: "רוצים עוד עצירה?" – באזור (ליד התחנה האחרונה) או בדרך הביתה / לנקודת הסיום.
+// בוחרים מקום – הוא נוסף כתחנה נוספת בהרפתקה
+function ExtraStopModal({ lastStop, target, oneWay, skip, onAdd, onClose }) {
+  const [area, setArea] = useState(null);
+  const [way, setWay] = useState(null);
+  const [adding, setAdding] = useState(null);
+  useEffect(() => {
+    if (!hasCoords(lastStop)) {
+      setArea([]);
+      setWay([]);
+      return;
+    }
+    const at = `lat=${lastStop.lat.toFixed(5)}&lng=${lastStop.lng.toFixed(5)}&skip=${skip.join(',')}`;
+    fetch(`/api/near-end?${at}`)
+      .then((r) => r.json())
+      .then((d) => setArea(d.stops || []))
+      .catch(() => setArea([]));
+    if (hasCoords(target))
+      fetch(`/api/way-home?${at}&olat=${target.lat.toFixed(5)}&olng=${target.lng.toFixed(5)}`)
+        .then((r) => r.json())
+        .then((d) => setWay(d.stops || []))
+        .catch(() => setWay([]));
+    else setWay([]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function add(w) {
+    setAdding(w.id);
+    // הפרטים המלאים של המקום (תיאור, חניה, תמונות...) – כמו בשאר התחנות
+    const full = await fetch(`/api/places?id=${encodeURIComponent(w.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.place || (d?.id ? d : null))
+      .catch(() => null);
+    onAdd({ ...w, ...(full || {}) });
+  }
+
+  const loading = area === null || way === null;
+  const wayShown = (way || []).filter((w) => !(area || []).some((a) => a.id === w.id));
+  // אין שום מקום קרוב – סוגרים את החלון בלי להציג אותו
+  const none = !loading && !area.length && !wayShown.length;
+  useEffect(() => {
+    if (none) onClose();
+  }, [none]); // eslint-disable-line react-hooks/exhaustive-deps
+  const home = oneWay ? 'בדרך לנקודת הסיום' : 'בדרך הביתה';
+  const row = (w, note) => (
+    <div key={w.id} style={st.homeStop}>
+      <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
+      <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+        <b>{w.name}</b>
+        <small style={{ color: MUTED }}>{[w.type, note, w.visitMinutes ? `ביקור כ-${formatMinutes(w.visitMinutes)}` : ''].filter(Boolean).join(' · ')}</small>
+      </div>
+      <button type="button" style={{ ...BTN, width: 'auto', minHeight: 40, padding: '8px 14px', fontSize: 15 }} disabled={!!adding} onClick={() => add(w)}>
+        {adding === w.id ? '...' : 'להוסיף'}
+      </button>
+    </div>
+  );
+  if (none) return null;
+  return (
+    <Modal onClose={onClose}>
+      <h2 style={st.modalTitle}>🎉 השלמתם את כל התחנות!</h2>
+      <p style={st.modalText}>רוצים עוד עצירה לפני שמסיימים?</p>
+      {loading ? <p style={st.modalText}>מחפש מקומות קרובים...</p> : null}
+      {area?.length ? (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <b>📍 עוד עצירה באזור</b>
+          <div style={st.homeStops}>{area.map((w) => row(w, w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה` : ''))}</div>
+        </div>
+      ) : null}
+      {wayShown.length ? (
+        <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+          <b>🏠 עצירה {home}</b>
+          <div style={st.homeStops}>{wayShown.map((w) => row(w, w.extraMinutes ? `מאריך את הדרך בכ-${formatMinutes(w.extraMinutes)}` : ''))}</div>
+        </div>
+      ) : null}
+      <div style={st.modalActions}>
+        <button type="button" style={st.secondary} onClick={onClose}>
+          לא תודה, לסיים
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function NearEnd({ end, skip }) {
   const [list, setList] = useState(null);
   useEffect(() => {

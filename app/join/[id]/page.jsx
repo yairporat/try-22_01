@@ -5,12 +5,11 @@
 // מי שיצר את ההרפתקה צריך לאשר. מי שלא רשום – נרשם קודם וחוזר לכאן.
 // אחרי שמי שהזמין יצא לדרך – אי אפשר להצטרף ("נראה שההרפתקה כבר התחילה"), ואחרי שסיים – גם לא להמשיך.
 
+import Face from '../../../components/Face';
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatMinutes } from '../../../lib/travel';
-import { formatTripDate, groupAdventureLink, rememberGroup } from '../../../lib/invitesClient';
-import { avatarFace, avatarFull, avatarName } from '../../../lib/avatars';
-import AvatarPicker from '../../../components/AvatarPicker';
+import { formatTripDate, groupAdventureLink, myPhoto, rememberGroup } from '../../../lib/invitesClient';
 import { BTN, BTN_SOFT } from '../../../lib/ui';
 
 export default function JoinPage({ params }) {
@@ -19,8 +18,6 @@ export default function JoinPage({ params }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [avatar, setAvatar] = useState(null);
-  const [changing, setChanging] = useState(false);
 
   const load = () =>
     fetch(`/api/invites/${encodeURIComponent(id)}`, { cache: 'no-store' })
@@ -28,7 +25,6 @@ export default function JoinPage({ params }) {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'ההזמנה לא נמצאה');
         setData(d);
-        if (d.myAvatar) setAvatar(d.myAvatar);
         if (d.joined) rememberGroup(id, d.adventure?.title);
       })
       .catch((e) => setError(e.message));
@@ -51,9 +47,8 @@ export default function JoinPage({ params }) {
     setBusy(true);
     setError('');
     try {
-      const r = await fetch(`/api/invites/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, avatar }) });
+      const r = await fetch(`/api/invites/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, avatar: action === 'join' ? await myPhoto() : undefined }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'משהו השתבש');
-      setChanging(false);
       await load();
     } catch (e) {
       setError(e.message);
@@ -142,7 +137,7 @@ export default function JoinPage({ params }) {
         <ul style={st.people}>
           {data.members.map((m, i) => (
             <li key={i} style={st.person}>
-              <img src={avatarFace(m.avatar)} alt="" style={st.face} />
+              <Face avatar={m.avatar} name={m.name} style={st.face} />
               {m.name}
               {m.isOwner ? <small style={st.ownerTag}>מארגן/ת</small> : null}
             </li>
@@ -150,25 +145,6 @@ export default function JoinPage({ params }) {
         </ul>
         <p style={{ ...st.muted, marginTop: 10, fontSize: 13 }}>🎁 כשכל המשתתפים מסיימים את ההרפתקה – כולם מקבלים בונוס.</p>
       </section>
-
-      {/* חלון בחירת הדמות – לפני שמצטרפים (או כשמחליפים דמות) */}
-      {changing ? (
-        <div role="dialog" aria-modal="true" aria-label="בחירת דמות" style={st.back} onClick={() => setChanging(false)}>
-          <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ ...st.h2, textAlign: 'center', fontSize: 20 }}>איך תופיעו בהרפתקה?</h2>
-            <p style={{ ...st.muted, margin: '-4px 0 4px', fontSize: 14, textAlign: 'center' }}>הדמות תופיע ליד התחנות, כדי שכולם יראו איפה אתם.</p>
-            <div style={{ maxHeight: '52vh', overflow: 'auto' }}>
-              <AvatarPicker value={avatar} taken={data.takenAvatars || []} onChange={setAvatar} />
-            </div>
-            <button type="button" style={{ ...BTN, ...(avatar ? null : { opacity: 0.5 }) }} disabled={busy || !avatar} onClick={() => act('join')}>
-              {!avatar ? 'בחרו דמות' : data.joined ? 'שמירת הדמות' : '🙋 שליחת בקשה להצטרף'}
-            </button>
-            <button type="button" style={st.cancel} onClick={() => setChanging(false)}>
-              ביטול
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {error ? (
         <p role="alert" style={{ color: '#B42318', margin: 0 }}>
@@ -180,7 +156,7 @@ export default function JoinPage({ params }) {
         {data.isOwner ? null : pendingMe ? (
           <>
             <div style={st.waitBox}>
-              <img src={avatarFull(data.myAvatar)} alt="" style={{ width: 64, height: 64, objectFit: 'contain' }} />
+              <Face avatar={data.myAvatar} name={data.myName} style={{ width: 56, height: 56, border: '3px solid #FFA14A' }} />
               <span style={{ display: 'grid' }}>
                 <b>⏳ הבקשה נשלחה!</b>
                 <small style={st.muted}>מחכים ש{data.owner || 'מי שיצר את ההרפתקה'} יאשר/תאשר אותך. הדף יתעדכן לבד.</small>
@@ -200,16 +176,11 @@ export default function JoinPage({ params }) {
         ) : data.joined ? (
           <>
             <div style={st.okBox}>
-              <img src={avatarFull(data.myAvatar)} alt="" style={{ width: 70, height: 70, objectFit: 'contain' }} />
+              <Face avatar={data.myAvatar} name={data.myName} style={{ width: 60, height: 60, border: '3px solid #22A06B' }} />
               <span style={{ display: 'grid' }}>
                 <b style={st.ok}>✓ הצטרפת להרפתקה!</b>
                 <small style={st.muted}>
-                  את/ה {avatarName(data.myAvatar)} ·{' '}
-                  {!data.started ? (
-                    <button type="button" style={st.link} onClick={() => setChanging(true)}>
-                      החלפת דמות
-                    </button>
-                  ) : null}
+                  נתראה בהרפתקה!
                 </small>
               </span>
             </div>
@@ -227,7 +198,7 @@ export default function JoinPage({ params }) {
             type="button"
             style={BTN}
             disabled={busy}
-            onClick={() => (data.loggedIn ? setChanging(true) : router.push(`/profile?mode=signup&next=${encodeURIComponent(`/join/${id}`)}`))}
+            onClick={() => act('join')}
           >
             {data.loggedIn ? '🙋 אני רוצה להצטרף' : '🙋 נרשמים ומצטרפים'}
           </button>
