@@ -2,6 +2,7 @@
 
 // התראה בצד המסך למי שהזמין: "מישהו הצטרף להרפתקה". לחיצה פותחת מי הצטרף, ו"קיבלתי" מעלים את ההתראה.
 
+import Face from './Face';
 import { useEffect, useState } from 'react';
 import { BTN } from '../lib/ui';
 import { groupGet, markGroupBonus, myGroups } from '../lib/invitesClient';
@@ -100,7 +101,7 @@ export default function InviteAlerts() {
             <ul style={s.list}>
               {asking.map((j) => (
                 <li key={j.invite_id + j.key} style={s.row}>
-                  {j.avatar ? <img src={avatarFace(j.avatar)} alt="" style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
+                  {j.avatar ? <Face avatar={j.avatar} name={j.name} style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
                   <span style={{ display: 'grid', flex: 1, minWidth: 0 }}>
                     <b>{j.name || 'מטייל/ת'}</b>
                     <small style={{ color: '#55687A' }}>{j.title}</small>
@@ -115,7 +116,7 @@ export default function InviteAlerts() {
               ))}
               {joined.map((j, i) => (
                 <li key={i} style={s.row}>
-                  {j.avatar ? <img src={avatarFace(j.avatar)} alt="" style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
+                  {j.avatar ? <Face avatar={j.avatar} name={j.name} style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
                   <span style={{ display: 'grid' }}>
                     <b>{j.name || 'מטייל/ת'} הצטרף/ה</b>
                     <small style={{ color: '#55687A' }}>{j.title}</small>

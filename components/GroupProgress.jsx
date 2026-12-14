@@ -5,6 +5,7 @@
 // GroupStrip – פס עליון: מי בקבוצה, איפה כל אחד, ומה עם הבונוס.
 // StopFaces – העיגולים הקטנים ליד תחנה: מי כבר הגיע (✓ ירוק) ומי בדרך אליה עכשיו (כתום).
 
+import Face from './Face';
 import { useEffect, useRef, useState } from 'react';
 import { groupGet, groupPost } from '../lib/invitesClient';
 import { GROUP_BONUS, avatarFace } from '../lib/avatars';
@@ -52,7 +53,7 @@ export function GroupStrip({ group, stops }) {
       <ul style={s.people}>
         {group.members.map((m, i) => (
           <li key={i} style={s.person}>
-            <img src={avatarFace(m.avatar)} alt="" style={{ ...s.face, borderColor: m.finished ? '#22A06B' : '#F26B1D' }} />
+            <Face avatar={m.avatar} name={m.name} style={{ ...s.face, borderColor: m.finished ? '#22A06B' : '#F26B1D' }} />
             <span style={{ display: 'grid', lineHeight: 1.2 }}>
               <b style={{ fontSize: 13 }}>{firstName(m.name)}</b>
               <small style={{ fontSize: 11, color: '#55687A' }}>
@@ -76,7 +77,7 @@ export function StopFaces({ group, stop, index }) {
         const reached = m.reached.includes(stop.id);
         return (
           <span key={i} style={s.chip} title={`${m.name}: ${reached ? 'הגיע/ה לכאן' : 'בדרך לכאן'}`}>
-            <img src={avatarFace(m.avatar)} alt="" style={{ ...s.mini, borderColor: reached ? '#22A06B' : '#F26B1D' }} />
+            <Face avatar={m.avatar} name={m.name} style={{ ...s.mini, borderColor: reached ? '#22A06B' : '#F26B1D' }} />
             <span style={s.chipName}>
               {firstName(m.name)} {reached ? '✓' : '…'}
             </span>
