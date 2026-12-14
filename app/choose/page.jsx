@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { TeaserMap } from '../../components/AdventureTeaser';
 import { resolveOrigin } from '../../lib/origin';
 import { loadVisited } from '../../lib/visited';
+import NoFreshModal from '../../components/NoFreshModal';
 import { formatMinutes } from '../../lib/travel';
 import { dropCurrentNav, navBack } from '../../lib/nav';
 
@@ -54,8 +55,9 @@ function Choose() {
       .then((d) => {
         if (!alive) return;
         if (d.error) return setError(d.error);
+        if (d.noFresh) return setData({ options: [], noFresh: true, region: d.region });
         // אין אפשרויות שנכנסות בזמן – ממשיכים כמו קודם (שם מוצעות חלופות)
-        if (!d.options?.length) return router.replace(`/adventure?${query}`);
+        if (!d.noFresh && !d.options?.length) return router.replace(`/adventure?${query}`);
         setData(d);
       })
       .catch(() => alive && setError('לא הצלחנו לטעון אפשרויות. בדקו את החיבור ונסו שוב.'));
@@ -85,6 +87,7 @@ function Choose() {
 
       {data?.notice ? <p style={st.notice}>💡 {data.notice}</p> : null}
       {error ? <p style={st.status}>{error}</p> : null}
+      {data?.noFresh ? <NoFreshModal region={data.region} query={query} /> : null}
       {!data && !error ? <p style={st.status}>מחפשים את ההרפתקאות הכי טובות...</p> : null}
 
       {data?.options.map((o, i) => (

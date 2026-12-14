@@ -47,7 +47,8 @@ export async function GET(request) {
   const factor = trafficFactor(when);
   try {
     const r = await osrmDrive(a, b);
-    return Response.json({ ...r, minutes: Math.max(1, Math.round(r.minutes * factor)), traffic: factor > 1, source: 'osrm' });
+    // הפקקים לא על כל הדרך: רק חלק מהעומס נוסף לזמן (מכפיל מלא הגזים בנסיעות ארוכות בכביש מהיר)
+    return Response.json({ ...r, minutes: Math.max(1, Math.round(r.minutes * (1 + (factor - 1) * 0.6))), traffic: factor > 1, source: 'osrm' });
   } catch {
     const e = estimateDrive(a, b);
     return Response.json({ ...e, minutes: Math.max(1, Math.round(e.minutes * factor)), traffic: factor > 1, source: 'estimate' });

@@ -1,0 +1,41 @@
+'use client';
+
+// "רק מקומות שלא הייתי בהם" – ואין מקומות חדשים שמתאימים: שואלים מה לעשות,
+// במקום לערבב בשקט מקומות שכבר ביקרו בהם
+import { useRouter } from 'next/navigation';
+import { BTN, BTN_SOFT } from '../lib/ui';
+
+export default function NoFreshModal({ region, query }) {
+  const router = useRouter();
+  const withVisited = () => {
+    const q = new URLSearchParams(query);
+    q.set('newOnly', '0');
+    q.delete('exclude');
+    q.set('t', String(Date.now()));
+    router.replace(`${window.location.pathname}?${q.toString()}`);
+  };
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="nofresh-title" style={st.back}>
+      <div style={st.sheet}>
+        <div style={{ fontSize: 44, textAlign: 'center' }} aria-hidden="true">🗺️</div>
+        <h2 id="nofresh-title" style={st.title}>
+          כבר הייתם בכל המקומות {region ? `ב${region}` : 'שמתאימים'}!
+        </h2>
+        <p style={st.text}>אין מקומות חדשים שמתאימים למה שבחרתם. מה עושים?</p>
+        <button type="button" style={BTN} onClick={withVisited}>
+          🔁 להראות גם מקומות שכבר הייתי בהם
+        </button>
+        <button type="button" style={BTN_SOFT} onClick={() => router.push('/new')}>
+          🧭 לשנות את ההרפתקה
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const st = {
+  back: { position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 60, padding: 12 },
+  sheet: { background: '#fff', borderRadius: 24, padding: '20px 18px', width: '100%', maxWidth: 460, display: 'grid', gap: 12, direction: 'rtl', boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
+  title: { margin: 0, fontSize: 21, textAlign: 'center' },
+  text: { margin: 0, textAlign: 'center', color: '#5B6B7A' },
+};

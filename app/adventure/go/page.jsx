@@ -17,7 +17,7 @@ import { BTN, BTN_SOFT } from '../../../lib/ui';
 import PlaceInfo from '../../../components/PlaceInfo';
 import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink, driveApps, openNavApp } from '../../../lib/travel';
 import { equipmentFor } from '../../../lib/equipment';
-import { recordVisit } from '../../../lib/visited';
+import { loadVisited, recordVisit } from '../../../lib/visited';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
@@ -945,79 +945,63 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
 }
 
 // הדרך חזרה לנקודת היציאה
-// חלון אחרי שהשלמתם את כל התחנות: "רוצים עוד עצירה?" – באזור (ליד התחנה האחרונה) או בדרך הביתה / לנקודת הסיום.
-// בוחרים מקום – הוא נוסף כתחנה נוספת בהרפתקה
+// חלון אחרי שהשלמתם את כל התחנות: הצעה אחת לעצירה נוספת – בדרך הביתה (/ לנקודת הסיום), ואם אין – באזור.
+// רק מקום שעוד לא ביקרו בו. בוחרים – הוא נוסף כתחנה נוספת בהרפתקה
 function ExtraStopModal({ lastStop, target, oneWay, skip, onAdd, onClose }) {
-  const [area, setArea] = useState(null);
-  const [way, setWay] = useState(null);
-  const [adding, setAdding] = useState(null);
+  const [offer, setOffer] = useState(undefined); // undefined = מחפש, null = אין
+  const [adding, setAdding] = useState(false);
   useEffect(() => {
-    if (!hasCoords(lastStop)) {
-      setArea([]);
-      setWay([]);
-      return;
-    }
-    const at = `lat=${lastStop.lat.toFixed(5)}&lng=${lastStop.lng.toFixed(5)}&skip=${skip.join(',')}`;
-    fetch(`/api/near-end?${at}`)
-      .then((r) => r.json())
-      .then((d) => setArea(d.stops || []))
-      .catch(() => setArea([]));
-    if (hasCoords(target))
-      fetch(`/api/way-home?${at}&olat=${target.lat.toFixed(5)}&olng=${target.lng.toFixed(5)}`)
-        .then((r) => r.json())
-        .then((d) => setWay(d.stops || []))
-        .catch(() => setWay([]));
-    else setWay([]);
+    if (!hasCoords(lastStop)) return setOffer(null);
+    const seen = Object.keys(loadVisited());
+    const at = `lat=${lastStop.lat.toFixed(5)}&lng=${lastStop.lng.toFixed(5)}&skip=${[...skip, ...seen].slice(0, 50).join(',')}`;
+    const get = (url) => fetch(url).then((r) => r.json()).then((d) => d.stops || []).catch(() => []);
+    (async () => {
+      const way = hasCoords(target) ? await get(`/api/way-home?${at}&olat=${target.lat.toFixed(5)}&olng=${target.lng.toFixed(5)}`) : [];
+      if (way[0]) return setOffer({ ...way[0], kind: 'way' });
+      const area = await get(`/api/near-end?${at}`);
+      setOffer(area[0] ? { ...area[0], kind: 'area' } : null);
+    })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // אין שום מקום מתאים – סוגרים בלי להציג
+  useEffect(() => {
+    if (offer === null) onClose();
+  }, [offer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function add(w) {
-    setAdding(w.id);
+  async function add() {
+    setAdding(true);
     // הפרטים המלאים של המקום (תיאור, חניה, תמונות...) – כמו בשאר התחנות
-    const full = await fetch(`/api/places?id=${encodeURIComponent(w.id)}`)
+    const full = await fetch(`/api/places?id=${encodeURIComponent(offer.id)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d?.place || (d?.id ? d : null))
       .catch(() => null);
-    onAdd({ ...w, ...(full || {}) });
+    const { kind, ...place } = offer;
+    onAdd({ ...place, ...(full?.id ? full : {}) });
   }
 
-  const loading = area === null || way === null;
-  const wayShown = (way || []).filter((w) => !(area || []).some((a) => a.id === w.id));
-  // אין שום מקום קרוב – סוגרים את החלון בלי להציג אותו
-  const none = !loading && !area.length && !wayShown.length;
-  useEffect(() => {
-    if (none) onClose();
-  }, [none]); // eslint-disable-line react-hooks/exhaustive-deps
-  const home = oneWay ? 'בדרך לנקודת הסיום' : 'בדרך הביתה';
-  const row = (w, note) => (
-    <div key={w.id} style={st.homeStop}>
-      <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
-      <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
-        <b>{w.name}</b>
-        <small style={{ color: MUTED }}>{[w.type, note, w.visitMinutes ? `ביקור כ-${formatMinutes(w.visitMinutes)}` : ''].filter(Boolean).join(' · ')}</small>
-      </div>
-      <button type="button" style={{ ...BTN, width: 'auto', minHeight: 40, padding: '8px 14px', fontSize: 15 }} disabled={!!adding} onClick={() => add(w)}>
-        {adding === w.id ? '...' : 'להוסיף'}
-      </button>
-    </div>
-  );
-  if (none) return null;
+  if (offer === null) return null;
+  const w = offer;
+  const note = !w ? '' : w.kind === 'way' ? (w.extraMinutes ? `מאריך את הדרך ${oneWay ? 'לנקודת הסיום' : 'הביתה'} בכ-${formatMinutes(w.extraMinutes)}` : '') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה מכאן` : '';
   return (
     <Modal onClose={onClose}>
       <h2 style={st.modalTitle}>🎉 השלמתם את כל התחנות!</h2>
-      <p style={st.modalText}>רוצים עוד עצירה לפני שמסיימים?</p>
-      {loading ? <p style={st.modalText}>מחפש מקומות קרובים...</p> : null}
-      {area?.length ? (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <b>📍 עוד עצירה באזור</b>
-          <div style={st.homeStops}>{area.map((w) => row(w, w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה` : ''))}</div>
-        </div>
-      ) : null}
-      {wayShown.length ? (
-        <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-          <b>🏠 עצירה {home}</b>
-          <div style={st.homeStops}>{wayShown.map((w) => row(w, w.extraMinutes ? `מאריך את הדרך בכ-${formatMinutes(w.extraMinutes)}` : ''))}</div>
-        </div>
-      ) : null}
+      {!w ? (
+        <p style={st.modalText}>מחפש עוד מקום שווה בסביבה...</p>
+      ) : (
+        <>
+          <p style={st.modalText}>{w.kind === 'way' ? `רוצים לעצור עוד פעם ${oneWay ? 'בדרך' : 'בדרך הביתה'}?` : 'רוצים עוד עצירה באזור?'}</p>
+          <div style={st.homeStop}>
+            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">
+              {w.image ? null : '📍'}
+            </span>
+            <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+              <b>{w.name}</b>
+              <small style={{ color: MUTED }}>{[w.type, note, w.visitMinutes ? `ביקור כ-${formatMinutes(w.visitMinutes)}` : ''].filter(Boolean).join(' · ')}</small>
+            </div>
+          </div>
+          <button type="button" style={BTN} disabled={adding} onClick={add}>
+            {adding ? 'מוסיף...' : '➕ להוסיף עצירה'}
+          </button>
+        </>
+      )}
       <div style={st.modalActions}>
         <button type="button" style={st.secondary} onClick={onClose}>
           לא תודה, לסיים
