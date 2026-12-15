@@ -441,10 +441,8 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                       share
                       title="איך היה במקום?"
                       submitLabel="שמירה והתקדמות 🦅"
-                      skipLabel="בלי דירוג – להתקדם"
                       busy={busy}
                       onSubmit={(r) => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps', ...r })}
-                      onSkip={() => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps' })}
                     />
                   </>
                 )}

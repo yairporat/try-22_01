@@ -25,7 +25,7 @@ import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
-import { GroupStrip, StopFaces, useGroup } from '../../../components/GroupProgress';
+import { useGroup } from '../../../components/GroupProgress'; // ההתקדמות של החברים לא מוצגת במסע – רק הבונוס בסוף
 import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
@@ -332,7 +332,6 @@ export default function GoPage() {
       </div>
 
       <section style={st.listSheet}>
-        <GroupStrip group={group} stops={stops} />
         <header style={st.top}>
           <div style={{ minWidth: 0 }}>
             <p style={st.kicker}>מצב הרפתקה</p>
@@ -406,7 +405,6 @@ export default function GoPage() {
                     </button>
                   </div>
                   {/* הרפתקה קבוצתית: מי כבר הגיע לתחנה הזו ומי בדרך אליה */}
-                  <StopFaces group={group} stop={s} index={i} />
                 </div>
               </li>
             );
@@ -745,9 +743,7 @@ function RateModal({ stop, onSave, onSkip }) {
         share
         title="איך הייתה התחנה?"
         onSubmit={(r) => onSave({ ...r, photos })}
-        onSkip={() => (photos.length ? onSave({ photos }) : onSkip())}
         submitLabel="שמירה והמשך"
-        skipLabel="דלג"
         busy={uploading}
       />
       <div style={st.photoRow}>
@@ -867,7 +863,6 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
         {/* הרפתקה קבוצתית: מי סיים, והבונוס כשכולם מסיימים */}
         {group ? (
           <div style={{ marginTop: 12, width: '100%' }}>
-            <GroupStrip group={group} stops={stops} />
             {!group.allFinished ? <p style={st.small}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס. נעדכן אותך כשזה יקרה.</p> : null}
           </div>
         ) : null}
