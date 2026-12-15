@@ -219,7 +219,7 @@ export default function QuestPage() {
             })()}
             {/* הציפור – על התחנה הנוכחית, ועפה לבאה */}
             <img
-              src="/phoenix-pin.png"
+              src="/phoenix-3d.webp"
               alt=""
               aria-hidden="true"
               style={{ ...st.bird, left: birdAt.x - 4, top: birdAt.y - NODE / 2 - 56 }}
