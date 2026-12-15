@@ -4,6 +4,7 @@
 // במקום לערבב בשקט מקומות שכבר ביקרו בהם
 import { useRouter } from 'next/navigation';
 import { BTN, BTN_SOFT } from '../lib/ui';
+import { resetNavTo } from '../lib/nav';
 
 export default function NoFreshModal({ region, query }) {
   const router = useRouter();
@@ -12,6 +13,8 @@ export default function NoFreshModal({ region, query }) {
     q.set('newOnly', '0');
     q.delete('exclude');
     q.set('t', String(Date.now()));
+    // "חזרה" מהתוצאות מובילה למסך בחירת ההרפתקה, לא בחזרה לחלון הזה
+    resetNavTo('/new');
     router.replace(`${window.location.pathname}?${q.toString()}`);
   };
   return (

@@ -801,6 +801,7 @@ function Profile({ profile, onChange }) {
       ) : (
         <button type="button" style={st.logout} onClick={() => setConfirmOut(true)}>התנתקות</button>
       )}
+      <ResetVisited />
       <a href="/admin" style={st.adminLink}>כניסת מנהל</a>
         </div>
       ) : null}
@@ -896,3 +897,36 @@ const st = {
   favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A', marginTop: 8 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };
+
+// איפוס כל המקומות שביקרתי בהם (גם במכשירים אחרים – דרך הסנכרון). המטבעות וההישגים נשארים
+function ResetVisited() {
+  const [ask, setAsk] = useState(false);
+  const [done, setDone] = useState(false);
+  if (done) return <p style={{ ...st.since, color: '#1C8B5A', fontWeight: 700 }}>✓ המקומות שביקרת בהם אופסו</p>;
+  return ask ? (
+    <div style={st.confirm}>
+      <span>לאפס את כל המקומות שביקרת בהם? המפה שלי תתרוקן, ואי אפשר לבטל. המטבעות וההישגים נשארים.</span>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button
+          type="button"
+          style={{ ...st.small, flex: 1, background: '#D92D20', color: '#fff' }}
+          onClick={() => {
+            try {
+              localStorage.setItem('thv-visited', '{}'); // נשלח גם לשרת, ומשם לשאר המכשירים
+            } catch {}
+            setDone(true);
+          }}
+        >
+          כן, לאפס
+        </button>
+        <button type="button" style={{ ...st.small, flex: 1 }} onClick={() => setAsk(false)}>
+          ביטול
+        </button>
+      </div>
+    </div>
+  ) : (
+    <button type="button" style={st.logout} onClick={() => setAsk(true)}>
+      🗺️ איפוס המקומות שביקרתי בהם
+    </button>
+  );
+}

@@ -60,7 +60,7 @@ export async function GET(request) {
   const asked = normalizeRegion(q.get('region')) || null;
   // "רק מקומות שלא הייתי בהם": מגרילים רק מבין האזורים שיש בהם מקומות חדשים
   const seenIds = new Set((q.get('exclude') || '').split(',').filter(Boolean));
-  const regionParam = AREAS[asked] && AREAS[asked].includes(stopRegion) ? stopRegion : pickRegion(asked, places.filter((p) => !seenIds.has(p.id)), origin);
+  let regionParam = AREAS[asked] && AREAS[asked].includes(stopRegion) ? stopRegion : pickRegion(asked, places.filter((p) => !seenIds.has(p.id)), origin);
   // מה שנלמד מהמשוב של המטיילים – משפיע על בחירת המקומות והשילובים
   setLearning(await getLearning(places).catch(() => null));
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
@@ -70,7 +70,7 @@ export async function GET(request) {
   const fastest = end ? await fastestRoute(origin, end, departAt) : null;
   setTripPath(fastest?.points || null);
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור
-  const region = regionParam;
+  let region = regionParam;
   const withWay = async (adv) => {
     adv = { ...adv };
     const r = REGIONS.includes(adv.region) ? adv.region : REGIONS.includes(region) ? region : null;
@@ -171,7 +171,9 @@ export async function GET(request) {
       exclude,
       noSuggestion: true,
     };
-    if (exclude.length && findAdventure(places, choice).noFresh) return Response.json({ noFresh: true, region: regionParam });
+    // "רק מקומות חדשים" ואין אף מקום חדש – גם באף אחד מתתי-האזורים (כשביקשו אזור שלם)
+    const checkRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
+    if (exclude.length && checkRegions.some((r) => places.some((p) => p.region === r)) && checkRegions.every((r) => !places.some((p) => p.region === r) || findAdventure(places, { ...choice, region: r }).noFresh)) return Response.json({ noFresh: true, region: AREAS[asked] ? asked : regionParam });
     const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
     // בונים כמה הרפתקאות שונות לפי הבחירה, ומשאירים את אלה ש-accept מאשר
     const collect = (ch, accept, tries = 20) => {
@@ -199,7 +201,11 @@ export async function GET(request) {
     const STY = ['ברגוע', 'קצת מזיעים', 'באים לעבוד'];
     let notice = null;
     // 1. בדיוק לפי מה שביקשו (אם הסגנון ירד – אחרי אלה שבסגנון המבוקש)
-    let found = collect(choice, fits).sort((x, y) => !!x.a.styleFallback - !!y.a.styleFallback);
+    // ביקשו אזור שלם (צפון / מרכז / דרום): בודקים את כל תתי-האזורים שבו, ולוקחים את ההרפתקאות הכי רלוונטיות מכולם
+    const subRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked].filter((r) => places.some((p) => p.region === r)) : null;
+    let found = (subRegions ? subRegions.flatMap((r) => collect({ ...choice, region: r }, fits, 8)) : collect(choice, fits))
+      .sort((x, y) => y.rank - x.rank)
+      .sort((x, y) => !!x.a.styleFallback - !!y.a.styleFallback);
     // 2. אין – אוספים את הכי קרובות למה שביקשו, ומדרגים לפי כל הנתונים יחד: זמן, סגנון, מיקום וסוגי מקומות
     if (!found.length && choice.region) {
       const center = (r) => {
@@ -329,6 +335,27 @@ export async function GET(request) {
       exclude,
   };
   let adv = findAdventure(places, base);
+  // ביקשו אזור שלם (צפון / מרכז / דרום): בונים הרפתקה בכל אחד מתתי-האזורים, ולוקחים את הכי רלוונטית –
+  // שנכנסת בזמן, עם המקומות הכי טובים (לפי הדירוגים), והכי פחות נסיעה
+  if (AREAS[asked] && !AREAS[asked].includes(stopRegion)) {
+    const scored = new Map((await loadPlaces({ withScores: true }).catch(() => [])).map((p) => [p.id, p.scores || {}]));
+    const quality = (s) => {
+      const v = Object.values(scored.get(s.id) || {}).filter((x) => typeof x === 'number');
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 3;
+    };
+    const rel = (a) =>
+      !a?.stops?.length ? -Infinity : (a.fit?.fits ? 100 : 0) + a.stops.reduce((n, s) => n + quality(s), 0) / a.stops.length * 6 + Math.min(a.stops.length, 3) * 3 - (a.plan?.outsideMinutes || 0) / 15 - (a.styleFallback ? 8 : 0);
+    let best = adv;
+    for (const r of AREAS[asked]) {
+      if (r === base.region || !places.some((p) => p.region === r)) continue;
+      const a = findAdventure(places, { ...base, region: r });
+      if (rel(a) > rel(best)) best = a;
+    }
+    if (best !== adv) {
+      adv = best;
+      region = adv.region || region;
+    }
+  }
   if (adv.noFresh) return Response.json({ noFresh: true, region: adv.region || regionParam });
   // טיול בכיוון אחד: בודקים בזמני נסיעה אמיתיים (TomTom) כמה כל תחנה מאריכה את הדרך הכי מהירה.
   // תחנה שמאריכה ביותר מ-25 דקות – מחליפים (עד פעמיים)
