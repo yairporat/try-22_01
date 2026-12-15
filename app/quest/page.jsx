@@ -18,8 +18,76 @@ const postJson = (url, body) => fetch(url, { method: 'POST', headers: { 'Content
 
 const KEY = 'thv-quest';
 const NODE = 92; // גודל עיגול
-const GAP = 150; // מרחק בין תחנות (גובה)
-const XS = [0.3, 0.68, 0.36, 0.7, 0.32, 0.66]; // איפה כל תחנה לרוחב (זיגזג)
+const GAP = 175; // מרחק בין תחנות (גובה)
+const XS = [0.3, 0.7, 0.3, 0.7, 0.3, 0.7]; // איפה כל תחנה לרוחב (זיגזג)
+// אייקון לפי סוג המקום (בתחנה שכבר הגעתם אליה)
+const TYPE_ICON = { מעיין: '💧', מפל: '💦', תצפית: '🔭', מסלול: '🥾', היסטוריה: '🏛️', נחל: '🏞️', יער: '🌲', מערה: '🦇', חוף: '🏖️', אגם: '🛶' };
+const iconFor = (p) => TYPE_ICON[p.type] || Object.entries(TYPE_ICON).find(([k]) => (p.type || '').includes(k))?.[1] || '📍';
+// צבעים לתחנות שהושלמו – כל תחנה בצבע משלה, כמו במשחק
+const DONE_COLORS = [
+  ['#2EA8F5', '#1A86CC'],
+  ['#B27BF2', '#8E55D6'],
+  ['#FF9F43', '#E07A1F'],
+  ['#FF7A6B', '#E0564A'],
+];
+
+// הנוף של המסע: יער ירוק עם שביל רחב ומתפתל, עצים צבעוניים, שיחים, פטריות ונחל בתחתית (בלי מפה)
+function ForestScene({ width, height, d, pos, n }) {
+  const tree = (x, y, s, color, k) => (
+    <g key={`t${k}`} transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="2" rx="16" ry="5" fill="#5DAE3A" opacity=".5" />
+      <rect x="-2.5" y="-30" width="5" height="32" rx="2" fill="#B86B3C" />
+      <path d="M0 -92 C 22 -92 24 -60 22 -44 C 20 -28 10 -22 0 -22 C -10 -22 -20 -28 -22 -44 C -24 -60 -22 -92 0 -92 Z" fill={color} />
+      <path d="M0 -84 V -30 M0 -60 L 10 -70 M0 -48 L -9 -58" stroke="#B86B3C" strokeWidth="2.5" strokeLinecap="round" opacity=".55" fill="none" />
+    </g>
+  );
+  const bush = (x, y, s, k) => (
+    <g key={`b${k}`} transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M0 0 C -4 -20 -14 -26 -18 -30 C -8 -26 -4 -18 -2 -10 C -2 -24 2 -34 8 -40 C 4 -28 4 -16 4 -8 C 8 -18 16 -24 22 -26 C 14 -18 8 -8 6 0 Z" fill="#2F9E6A" />
+    </g>
+  );
+  const mushroom = (x, y, k) => (
+    <g key={`m${k}`} transform={`translate(${x} ${y})`}>
+      <rect x="-3" y="-10" width="6" height="11" rx="2" fill="#F4E6C8" />
+      <path d="M-12 -9 C -12 -22 12 -22 12 -9 Z" fill="#E0563F" />
+      <circle cx="-4" cy="-15" r="2" fill="#fff" />
+      <circle cx="5" cy="-13" r="1.6" fill="#fff" />
+    </g>
+  );
+  const COLORS = ['#F08A7A', '#F2C46B', '#F5A35C'];
+  const deco = [];
+  for (let i = 0; i <= n; i++) {
+    const p = pos(i);
+    const other = p.x < width / 2 ? width * 0.8 : width * 0.18; // בצד השני של השביל
+    deco.push(tree(other, p.y + 40, i % 2 ? 0.85 : 1, COLORS[i % 3], i));
+    deco.push(bush(other + (p.x < width / 2 ? -46 : 44), p.y + 58, 0.9, i));
+    if (i % 2 === 0) deco.push(mushroom(p.x < width / 2 ? width * 0.93 : width * 0.07, p.y - 70, i));
+    deco.push(<ellipse key={`p${i}`} cx={p.x < width / 2 ? width * 0.9 : width * 0.1} cy={p.y + 10} rx="22" ry="7" fill="#6FC04A" opacity=".6" />);
+  }
+  return (
+    <svg width={width} height={height} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
+      <defs>
+        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8ED65A" />
+          <stop offset="1" stopColor="#7CCB48" />
+        </linearGradient>
+      </defs>
+      <rect width={width} height={height} fill="url(#grass)" />
+      {/* כתמי דשא כהים */}
+      {Array.from({ length: Math.ceil(height / 220) }, (_, i) => (
+        <rect key={`g${i}`} x={i % 2 ? width * 0.08 : width * 0.42} y={i * 220 + 70} width={width * 0.5} height="56" rx="28" fill="#74C042" opacity=".55" />
+      ))}
+      {/* השביל: קצה ירוק-בהיר, ואז שביל בהיר */}
+      <path d={d} fill="none" stroke="#B8E27E" strokeWidth="48" strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#E6F7B0" strokeWidth="36" strokeLinecap="round" />
+      {deco}
+      {/* נחל בתחתית */}
+      <path d={`M 0 ${height - 70} C ${width * 0.3} ${height - 40}, ${width * 0.6} ${height - 95}, ${width} ${height - 55} L ${width} ${height} L 0 ${height} Z`} fill="#2FA4E7" />
+      <path d={`M 0 ${height - 70} C ${width * 0.3} ${height - 40}, ${width * 0.6} ${height - 95}, ${width} ${height - 55}`} fill="none" stroke="#3C8F3A" strokeWidth="8" />
+      <path d={`M 0 ${height - 40} C ${width * 0.3} ${height - 18}, ${width * 0.6} ${height - 62}, ${width} ${height - 28} L ${width} ${height} L 0 ${height} Z`} fill="#1E86CC" />
+    </svg>
+  );
+}
 
 const loadQuest = () => {
   try {
@@ -77,8 +145,8 @@ export default function QuestPage() {
   const current = places.findIndex((p) => !quest.done[p.id]); // -1 = הכל הושלם
   const allDone = n > 0 && current === -1;
   // מיקום כל תחנה על המסך: התחנה הראשונה למטה, והשביל עולה למעלה. התיבה בראש
-  const H = (n + 1) * GAP + 60;
-  const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - 70 - i * GAP }); // i === n → התיבה
+  const H = (n + 1) * GAP + 110; // מקום למטה לנחל
+  const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - 175 - i * GAP }); // i === n → התיבה. מקום למטה לשם של התחנה הראשונה
   const birdAt = pos(allDone ? n : Math.max(0, current));
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
@@ -120,10 +188,7 @@ export default function QuestPage() {
         ) : (
           <div ref={box} style={{ ...st.board, height: H }}>
             <style>{CHEST_CSS}</style>
-            <svg width={width} height={H} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
-              <path d={d} fill="none" stroke="rgba(20,33,61,.35)" strokeWidth="9" strokeDasharray="12 12" strokeLinecap="round" />
-              <path d={d} fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="12 12" strokeLinecap="round" />
-            </svg>
+            <ForestScene width={width} height={H} d={d} pos={pos} n={n} />
             {places.map((p, i) => {
               const { x, y } = pos(i);
               const done = !!quest.done[p.id];
@@ -134,10 +199,11 @@ export default function QuestPage() {
                   type="button"
                   onClick={() => setOpen(i)}
                   className={isCur ? 'thv-node-cur' : ''}
-                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? st.nodeDone : isCur ? st.nodeCur : st.nodeLocked) }}
+                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? { background: DONE_COLORS[i % 4][0], boxShadow: `0 6px 0 ${DONE_COLORS[i % 4][1]}, 0 0 0 9px rgba(230,247,176,.7)` } : isCur ? st.nodeCur : st.nodeLocked) }}
                   aria-label={`${i + 1}. ${done ? p.name : isCur ? 'התחנה הבאה' : 'נעול'}${done ? ' – הושלם' : ''}`}
                 >
-                  <span style={{ fontSize: 26 }} aria-hidden="true">{done ? '✓' : isCur ? '❓' : '🔒'}</span>
+                  <span style={{ fontSize: 34, lineHeight: 1 }} aria-hidden="true">{done ? iconFor(p) : isCur ? '❓' : '🔒'}</span>
+                  {done ? <span style={st.star} aria-hidden="true">✓</span> : null}
                   {/* השם נחשף רק אחרי שמגיעים למקום */}
                   <small style={st.nodeLabel}>{done ? p.name : `תחנה ${i + 1}`}</small>
                 </button>
@@ -161,7 +227,7 @@ export default function QuestPage() {
             })()}
             {/* הציפור – על התחנה הנוכחית, ועפה לבאה */}
             <img
-              src="/phoenix-pin.png"
+              src="/phoenix-3d.webp"
               alt=""
               aria-hidden="true"
               style={{ ...st.bird, left: birdAt.x - 4, top: birdAt.y - NODE / 2 - 56 }}
@@ -375,10 +441,8 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                       share
                       title="איך היה במקום?"
                       submitLabel="שמירה והתקדמות 🦅"
-                      skipLabel="דלג והתקדם"
                       busy={busy}
                       onSubmit={(r) => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps', ...r })}
-                      onSkip={() => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps' })}
                     />
                   </>
                 )}
@@ -418,34 +482,36 @@ const CHEST_CSS = `
 @media (prefers-reduced-motion: reduce) { .thv-chest-anim, .thv-chest-shake, .thv-chest-lid, .thv-burst, .thv-spark, .thv-done-card { animation-duration: .01s !important; animation-delay: 0s !important; } }
 `;
 
-const INK = '#14213D';
+const INK = '#16324A';
 const st = {
   chestBtn: { position: 'absolute', width: 120, height: 124, border: 0, background: 'none', padding: 0, cursor: 'pointer' },
   chestImg: { width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLocked: { filter: 'grayscale(.55) brightness(.85) drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 16, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
   celebrate: { position: 'fixed', inset: 0, zIndex: 2100, background: 'rgba(14,22,44,.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, overflow: 'hidden' },
-  app: { minHeight: '100dvh', background: '#F4F8FC', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
+  app: { minHeight: '100dvh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #fff', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 14px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
   title: { margin: 0, fontSize: 28, fontWeight: 800 },
   sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
-  progress: { height: 10, borderRadius: 999, background: '#DDE7F2', overflow: 'hidden', marginTop: 6 },
-  progressFill: { height: '100%', background: '#F26B1D', borderRadius: 999, transition: 'width .6s' },
-  board: { position: 'relative', borderRadius: 32, background: '#2E8BD8 url(/art/quest-bg.jpg) center bottom / cover no-repeat', overflow: 'hidden', boxShadow: '0 10px 30px rgba(20,33,61,.18)' },
-  node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '46% 54% 52% 48% / 52% 46% 54% 48%', border: '4px solid #fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', boxShadow: '0 8px 0 rgba(0,0,0,.15), 0 12px 24px rgba(0,0,0,.18)', padding: 6 },
-  // כל התחנות צהובות. התחנה הנוכחית – גדולה ובוהקת. תחנה שהושלמה – ירוקה
-  nodeLocked: { background: '#FFC93C', color: '#7A5200' },
-  nodeCur: { background: '#FFB21E', transform: 'scale(1.22)', zIndex: 2, boxShadow: '0 0 0 6px rgba(255,214,90,.55), 0 0 28px 8px rgba(255,200,40,.9), 0 8px 0 rgba(0,0,0,.15)' },
-  nodeDone: { background: '#0E7A5C' },
-  nodeLabel: { fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', maxWidth: NODE - 10, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+  progress: { height: 14, borderRadius: 999, background: '#fff', overflow: 'hidden', marginTop: 6, boxShadow: 'inset 0 0 0 2px #E5EEF4' },
+  progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#FF8A2A)', borderRadius: 999, transition: 'width .6s' },
+  // היער מצויר ב-ForestScene – הלוח רק מסגרת
+  board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 6px 0 #5DAE3A, 0 14px 30px rgba(40,100,20,.18)' },
+  // תחנה: עיגול גדול עם הילה בהירה (כמו בשביל של משחק); השם מתחת לעיגול
+  node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '50%', border: '5px solid rgba(255,255,255,.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', padding: 0 },
+  // נעולה: ירוקה, עם מנעול. הנוכחית: כתום, גדולה ובוהקת. שהושלמה: צבעונית עם ✓ (DONE_COLORS)
+  nodeLocked: { background: '#9BDB6E', color: '#fff', boxShadow: '0 6px 0 #6FB24A, 0 0 0 9px rgba(230,247,176,.6)' },
+  nodeCur: { background: '#FFA14A', transform: 'scale(1.18)', zIndex: 2, boxShadow: '0 0 0 9px rgba(255,214,90,.55), 0 0 28px 8px rgba(255,200,40,.9), 0 6px 0 #D9741F' },
+  nodeLabel: { position: 'absolute', top: '100%', marginTop: 12, left: '50%', transform: 'translateX(-50%)', width: 130, fontSize: 15, fontWeight: 900, lineHeight: 1.15, textAlign: 'center', color: '#fff', textShadow: '0 2px 0 rgba(40,100,20,.75), 0 0 10px rgba(40,100,20,.5)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+  star: { position: 'absolute', top: -10, left: -8, width: 32, height: 32, borderRadius: '50%', background: '#FFC93C', border: '3px solid #fff', color: '#7A4A00', fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 0 #D9A020' },
   bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },
   overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '20px 18px calc(20px + env(safe-area-inset-bottom))', display: 'grid', gap: 10, boxSizing: 'border-box' },
   sheetImg: { height: 170, borderRadius: 18, background: '#EEF1F5 center/cover no-repeat' },
   sheetTitle: { margin: 0, fontSize: 22, fontWeight: 800 },
   navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
-  photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#1E6FD9', fontWeight: 700, cursor: 'pointer' },
-  primary: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
+  photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#EE7A16', fontWeight: 700, cursor: 'pointer' },
+  primary: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#fff', fontWeight: 900, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
   adminBtn: { border: '2px dashed #8A63D2', borderRadius: 999, background: '#F4EEFF', color: '#5B3FA8', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
   modal: { background: '#fff', borderRadius: 28, padding: '22px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10, position: 'relative', zIndex: 1, boxSizing: 'border-box' },
