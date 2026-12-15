@@ -27,56 +27,64 @@ const iconFor = (p) => TYPE_ICON[p.type] || Object.entries(TYPE_ICON).find(([k])
 const DONE_COLORS = [
   ['#2EA8F5', '#1A86CC'],
   ['#B27BF2', '#8E55D6'],
+  ['#FF9F43', '#E07A1F'],
   ['#FF7A6B', '#E0564A'],
-  ['#3CC173', '#2A9A57'],
 ];
 
-// הנוף של המסע: מדבר חולי עם דיונות, שביל רחב ומתפתל, קקטוסים ואבנים (בלי מפה)
-function DesertScene({ width, height, d, pos, n }) {
-  const cactus = (x, y, s = 1, k = 0) => (
-    <g key={`c${k}`} transform={`translate(${x} ${y}) scale(${s})`}>
-      <ellipse cx="0" cy="2" rx="16" ry="5" fill="#D9A55C" opacity=".45" />
-      <rect x="-7" y="-46" width="14" height="48" rx="7" fill="#4FAE62" />
-      <rect x="-20" y="-32" width="10" height="20" rx="5" fill="#4FAE62" />
-      <rect x="-20" y="-18" width="16" height="9" rx="4.5" fill="#4FAE62" />
-      <rect x="10" y="-40" width="10" height="22" rx="5" fill="#4FAE62" />
-      <rect x="4" y="-24" width="16" height="9" rx="4.5" fill="#4FAE62" />
-      <rect x="-3" y="-42" width="3" height="40" rx="1.5" fill="#7ACB86" opacity=".7" />
-      {k % 3 === 0 ? <circle cx="0" cy="-48" r="4" fill="#FF7FA8" /> : null}
+// הנוף של המסע: יער ירוק עם שביל רחב ומתפתל, עצים צבעוניים, שיחים, פטריות ונחל בתחתית (בלי מפה)
+function ForestScene({ width, height, d, pos, n }) {
+  const tree = (x, y, s, color, k) => (
+    <g key={`t${k}`} transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="2" rx="16" ry="5" fill="#5DAE3A" opacity=".5" />
+      <rect x="-2.5" y="-30" width="5" height="32" rx="2" fill="#B86B3C" />
+      <path d="M0 -92 C 22 -92 24 -60 22 -44 C 20 -28 10 -22 0 -22 C -10 -22 -20 -28 -22 -44 C -24 -60 -22 -92 0 -92 Z" fill={color} />
+      <path d="M0 -84 V -30 M0 -60 L 10 -70 M0 -48 L -9 -58" stroke="#B86B3C" strokeWidth="2.5" strokeLinecap="round" opacity=".55" fill="none" />
     </g>
   );
+  const bush = (x, y, s, k) => (
+    <g key={`b${k}`} transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M0 0 C -4 -20 -14 -26 -18 -30 C -8 -26 -4 -18 -2 -10 C -2 -24 2 -34 8 -40 C 4 -28 4 -16 4 -8 C 8 -18 16 -24 22 -26 C 14 -18 8 -8 6 0 Z" fill="#2F9E6A" />
+    </g>
+  );
+  const mushroom = (x, y, k) => (
+    <g key={`m${k}`} transform={`translate(${x} ${y})`}>
+      <rect x="-3" y="-10" width="6" height="11" rx="2" fill="#F4E6C8" />
+      <path d="M-12 -9 C -12 -22 12 -22 12 -9 Z" fill="#E0563F" />
+      <circle cx="-4" cy="-15" r="2" fill="#fff" />
+      <circle cx="5" cy="-13" r="1.6" fill="#fff" />
+    </g>
+  );
+  const COLORS = ['#F08A7A', '#F2C46B', '#F5A35C'];
   const deco = [];
   for (let i = 0; i <= n; i++) {
     const p = pos(i);
-    const other = p.x < width / 2 ? width * 0.82 : width * 0.16; // בצד השני של השביל
-    if (i % 2 === 0) deco.push(cactus(other, p.y + 30, 1, i));
-    else deco.push(cactus(other, p.y + 46, 0.8, i));
-    deco.push(<ellipse key={`r${i}`} cx={other + (i % 2 ? -40 : 34)} cy={p.y - 48} rx="9" ry="6" fill="#EBC07E" />);
-    deco.push(<ellipse key={`g${i}`} cx={p.x < width / 2 ? width * 0.93 : width * 0.06} cy={p.y - 80} rx="6" ry="4" fill="#E2B46F" />);
+    const other = p.x < width / 2 ? width * 0.8 : width * 0.18; // בצד השני של השביל
+    deco.push(tree(other, p.y + 40, i % 2 ? 0.85 : 1, COLORS[i % 3], i));
+    deco.push(bush(other + (p.x < width / 2 ? -46 : 44), p.y + 58, 0.9, i));
+    if (i % 2 === 0) deco.push(mushroom(p.x < width / 2 ? width * 0.93 : width * 0.07, p.y - 70, i));
+    deco.push(<ellipse key={`p${i}`} cx={p.x < width / 2 ? width * 0.9 : width * 0.1} cy={p.y + 10} rx="22" ry="7" fill="#6FC04A" opacity=".6" />);
   }
   return (
     <svg width={width} height={height} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
       <defs>
-        <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FCD9A0" />
-          <stop offset="1" stopColor="#F6C47C" />
+        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8ED65A" />
+          <stop offset="1" stopColor="#7CCB48" />
         </linearGradient>
       </defs>
-      <rect width={width} height={height} fill="url(#sand)" />
-      {/* דיונות */}
-      {Array.from({ length: Math.ceil(height / 260) }, (_, i) => (
-        <path
-          key={`d${i}`}
-          d={`M -20 ${i * 260 + 140} C ${width * 0.25} ${i * 260 + 90}, ${width * 0.55} ${i * 260 + 190}, ${width + 20} ${i * 260 + 120} L ${width + 20} ${i * 260 + 210} C ${width * 0.6} ${i * 260 + 260}, ${width * 0.3} ${i * 260 + 170}, -20 ${i * 260 + 230} Z`}
-          fill={i % 2 ? '#F9CF8E' : '#FFE0AC'}
-          opacity=".7"
-        />
+      <rect width={width} height={height} fill="url(#grass)" />
+      {/* כתמי דשא כהים */}
+      {Array.from({ length: Math.ceil(height / 220) }, (_, i) => (
+        <rect key={`g${i}`} x={i % 2 ? width * 0.08 : width * 0.42} y={i * 220 + 70} width={width * 0.5} height="56" rx="28" fill="#74C042" opacity=".55" />
       ))}
-      {/* השביל: קצה כהה, ואז חול בהיר */}
-      <path d={d} fill="none" stroke="#EDB467" strokeWidth="46" strokeLinecap="round" />
-      <path d={d} fill="none" stroke="#FFEFC9" strokeWidth="34" strokeLinecap="round" />
-      <path d={d} fill="none" stroke="#FFF7E2" strokeWidth="10" strokeLinecap="round" opacity=".8" />
+      {/* השביל: קצה ירוק-בהיר, ואז שביל בהיר */}
+      <path d={d} fill="none" stroke="#B8E27E" strokeWidth="48" strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#E6F7B0" strokeWidth="36" strokeLinecap="round" />
       {deco}
+      {/* נחל בתחתית */}
+      <path d={`M 0 ${height - 70} C ${width * 0.3} ${height - 40}, ${width * 0.6} ${height - 95}, ${width} ${height - 55} L ${width} ${height} L 0 ${height} Z`} fill="#2FA4E7" />
+      <path d={`M 0 ${height - 70} C ${width * 0.3} ${height - 40}, ${width * 0.6} ${height - 95}, ${width} ${height - 55}`} fill="none" stroke="#3C8F3A" strokeWidth="8" />
+      <path d={`M 0 ${height - 40} C ${width * 0.3} ${height - 18}, ${width * 0.6} ${height - 62}, ${width} ${height - 28} L ${width} ${height} L 0 ${height} Z`} fill="#1E86CC" />
     </svg>
   );
 }
@@ -137,8 +145,8 @@ export default function QuestPage() {
   const current = places.findIndex((p) => !quest.done[p.id]); // -1 = הכל הושלם
   const allDone = n > 0 && current === -1;
   // מיקום כל תחנה על המסך: התחנה הראשונה למטה, והשביל עולה למעלה. התיבה בראש
-  const H = (n + 1) * GAP + 60;
-  const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - 115 - i * GAP }); // i === n → התיבה. מקום למטה לשם של התחנה הראשונה
+  const H = (n + 1) * GAP + 110; // מקום למטה לנחל
+  const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - 175 - i * GAP }); // i === n → התיבה. מקום למטה לשם של התחנה הראשונה
   const birdAt = pos(allDone ? n : Math.max(0, current));
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
@@ -180,7 +188,7 @@ export default function QuestPage() {
         ) : (
           <div ref={box} style={{ ...st.board, height: H }}>
             <style>{CHEST_CSS}</style>
-            <DesertScene width={width} height={H} d={d} pos={pos} n={n} />
+            <ForestScene width={width} height={H} d={d} pos={pos} n={n} />
             {places.map((p, i) => {
               const { x, y } = pos(i);
               const done = !!quest.done[p.id];
@@ -191,7 +199,7 @@ export default function QuestPage() {
                   type="button"
                   onClick={() => setOpen(i)}
                   className={isCur ? 'thv-node-cur' : ''}
-                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? { background: DONE_COLORS[i % 4][0], boxShadow: `0 6px 0 ${DONE_COLORS[i % 4][1]}, 0 0 0 9px rgba(255,248,225,.7)` } : isCur ? st.nodeCur : st.nodeLocked) }}
+                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? { background: DONE_COLORS[i % 4][0], boxShadow: `0 6px 0 ${DONE_COLORS[i % 4][1]}, 0 0 0 9px rgba(230,247,176,.7)` } : isCur ? st.nodeCur : st.nodeLocked) }}
                   aria-label={`${i + 1}. ${done ? p.name : isCur ? 'התחנה הבאה' : 'נעול'}${done ? ' – הושלם' : ''}`}
                 >
                   <span style={{ fontSize: 34, lineHeight: 1 }} aria-hidden="true">{done ? iconFor(p) : isCur ? '❓' : '🔒'}</span>
@@ -489,14 +497,14 @@ const st = {
   sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
   progress: { height: 14, borderRadius: 999, background: '#fff', overflow: 'hidden', marginTop: 6, boxShadow: 'inset 0 0 0 2px #E5EEF4' },
   progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#FF8A2A)', borderRadius: 999, transition: 'width .6s' },
-  // המדבר מצויר ב-DesertScene – הלוח רק מסגרת
-  board: { position: 'relative', borderRadius: 32, background: '#F6C47C', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 6px 0 #E8B26A, 0 14px 30px rgba(150,90,20,.18)' },
+  // היער מצויר ב-ForestScene – הלוח רק מסגרת
+  board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 6px 0 #5DAE3A, 0 14px 30px rgba(40,100,20,.18)' },
   // תחנה: עיגול גדול עם הילה בהירה (כמו בשביל של משחק); השם מתחת לעיגול
   node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '50%', border: '5px solid rgba(255,255,255,.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', padding: 0 },
-  // נעולה: חול, עם מנעול. הנוכחית: כתום, גדולה ובוהקת. שהושלמה: צבעונית עם ✓ (DONE_COLORS)
-  nodeLocked: { background: '#F2CC8C', color: '#9A6A2A', boxShadow: '0 6px 0 #D9A55C, 0 0 0 9px rgba(255,248,225,.55)' },
+  // נעולה: ירוקה, עם מנעול. הנוכחית: כתום, גדולה ובוהקת. שהושלמה: צבעונית עם ✓ (DONE_COLORS)
+  nodeLocked: { background: '#9BDB6E', color: '#fff', boxShadow: '0 6px 0 #6FB24A, 0 0 0 9px rgba(230,247,176,.6)' },
   nodeCur: { background: '#FFA14A', transform: 'scale(1.18)', zIndex: 2, boxShadow: '0 0 0 9px rgba(255,214,90,.55), 0 0 28px 8px rgba(255,200,40,.9), 0 6px 0 #D9741F' },
-  nodeLabel: { position: 'absolute', top: '100%', marginTop: 12, left: '50%', transform: 'translateX(-50%)', width: 130, fontSize: 15, fontWeight: 900, lineHeight: 1.15, textAlign: 'center', color: '#fff', textShadow: '0 2px 0 rgba(140,80,15,.75), 0 0 10px rgba(140,80,15,.55)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+  nodeLabel: { position: 'absolute', top: '100%', marginTop: 12, left: '50%', transform: 'translateX(-50%)', width: 130, fontSize: 15, fontWeight: 900, lineHeight: 1.15, textAlign: 'center', color: '#fff', textShadow: '0 2px 0 rgba(40,100,20,.75), 0 0 10px rgba(40,100,20,.5)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
   star: { position: 'absolute', top: -10, left: -8, width: 32, height: 32, borderRadius: '50%', background: '#FFC93C', border: '3px solid #fff', color: '#7A4A00', fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 0 #D9A020' },
   bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },
   overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
