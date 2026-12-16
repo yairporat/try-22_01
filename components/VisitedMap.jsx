@@ -7,7 +7,8 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { hasCoords } from '../lib/travel';
-import { REGION_SHAPES } from '../lib/regions';
+import { AREAS, REGION_SHAPES } from '../lib/regions';
+import { REGION_OUTLINES } from '../lib/regionOutlines';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 
 const LIB = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl';
@@ -67,10 +68,13 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       const map = mapRef.current;
       if (!map || !map.getSource('region')) return;
       const pts = points.filter(hasCoords);
-      const shape = name ? (pts.length >= 3 ? hullAround(pts) : REGION_SHAPES[name]) : null;
-      const ring = shape ? [...shape.map(([la, ln]) => [ln, la]), [shape[0][1], shape[0][0]]] : null;
-      map.getSource('region').setData(ring ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } } : { type: 'FeatureCollection', features: [] });
-      if (ring) map.fitBounds(bbox(ring.map(([lng, lat]) => ({ lat, lng }))), { padding: 30, duration: 600 });
+      // הצורה האמיתית של האזור (לפי החוף, הגבולות, הירדן...). צפון / מרכז / דרום – כל תתי-האזורים שלו יחד
+      const names = !name ? [] : AREAS[name] ? AREAS[name] : [name];
+      const shapes = names.map((n) => REGION_OUTLINES[n]).filter(Boolean);
+      if (name && !shapes.length) shapes.push(pts.length >= 3 ? hullAround(pts) : REGION_SHAPES[name]);
+      const rings = shapes.filter(Boolean).map((sh) => [...sh.map(([la, ln]) => [ln, la]), [sh[0][1], sh[0][0]]]);
+      map.getSource('region').setData(rings.length ? { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: rings.map((r) => [r]) } } : { type: 'FeatureCollection', features: [] });
+      if (rings.length) map.fitBounds(bbox(rings.flat().map(([lng, lat]) => ({ lat, lng }))), { padding: 30, duration: 600 });
     },
     focus(id) {
       const map = mapRef.current;

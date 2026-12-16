@@ -500,7 +500,8 @@ export default function GoPage() {
         />
       )}
       {/* סיימתם את כל התחנות – חלון: עוד עצירה באזור או בדרך הביתה (לא בהרפתקה קבוצתית – שם התחנות משותפות) */}
-      {allHandled && !trip.ended && !trip.extraAsked && !trip.invite ? (
+      {/* רק אחרי שדירגו ושלחו את המשוב על התחנה האחרונה */}
+      {allHandled && rateFor === null && stops.every((s) => skipped[s.id] || 'rating' in (trip.verified[s.id] || {})) && !trip.ended && !trip.extraAsked && !trip.invite ? (
         <ExtraStopModal
           lastStop={stops[stops.length - 1]}
           target={plan.end || plan.origin}
