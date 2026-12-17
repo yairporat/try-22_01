@@ -170,13 +170,25 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   function addPlace(lib, map, p) {
     const el = document.createElement('div');
     el.className = 'thv-pin';
-    el.innerHTML = '<div class="thv-bird"><img src="/phoenix-pin.png" alt=""></div>';
+    if (p.person) {
+      // משתתף בהרפתקה קבוצתית: עיגול עם תמונת הפרופיל (או האות הראשונה)
+      const face = document.createElement('div');
+      face.style.cssText = 'width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 0 #D9741F,0 4px 10px rgba(0,0,0,.25);background:#FFA14A;color:#fff;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;overflow:hidden';
+      if (p.photo) {
+        const img = document.createElement('img');
+        img.src = p.photo;
+        img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+        face.append(img);
+      } else face.textContent = (p.name || '?').trim().charAt(0);
+      el.append(face);
+    } else el.innerHTML = '<div class="thv-bird"><img src="/phoenix-pin.png" alt=""></div>';
     el.title = p.name;
     const box = document.createElement('div');
     const b = document.createElement('b');
     b.textContent = p.name;
     const small = document.createElement('div');
-    small.textContent = 'ביקרת כאן';
+    small.textContent = p.note || 'ביקרת כאן';
     box.append(b, small);
     const popup = new lib.Popup({ offset: 34, closeButton: false }).setDOMContent(box);
     const marker = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);

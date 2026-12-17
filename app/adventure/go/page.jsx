@@ -25,7 +25,8 @@ import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
-import { useGroup } from '../../../components/GroupProgress'; // ההתקדמות של החברים לא מוצגת במסע – רק הבונוס בסוף
+import { useGroup } from '../../../components/GroupProgress';
+import GroupLive from '../../../components/GroupLive';
 import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
@@ -125,6 +126,13 @@ export default function GoPage() {
     const all = st.every((x) => trip.verified?.[x.id]);
     update({ ...trip, ended: { status: all ? 'completed' : 'ended_early', reason: 'group_ended', by: group.owner || '', at: Date.now() } });
   }, [group?.ended]);
+
+  // ההרפתקה הסתיימה – מפסיקים לשתף את המיקום עם הקבוצה ומוחקים אותו
+  useEffect(() => {
+    if (!trip?.invite || !trip.ended || !trip.shareLoc) return;
+    groupPost(trip.invite, { action: 'loc', loc: null });
+    update({ ...trip, shareLoc: false });
+  }, [trip?.ended]);
 
   // אם ההרפתקה נפתחה בלי חיבור לשרת – פותחים אותה עכשיו
   async function ensureRun(t) {
@@ -404,13 +412,15 @@ export default function GoPage() {
                       פרטי התחנה
                     </button>
                   </div>
-                  {/* הרפתקה קבוצתית: מי כבר הגיע לתחנה הזו ומי בדרך אליה */}
                 </div>
               </li>
             );
           })}
         </ol>
       </section>
+
+      {/* הרפתקה קבוצתית: איפה כל המשתתפים עכשיו (מי שבחר לשתף) */}
+      {trip.invite ? <GroupLive inviteId={trip.invite} sharing={!!trip.shareLoc} onSharing={(on) => update({ ...trip, shareLoc: on })} /> : null}
 
       {/* טיול בכיוון אחד: אחרי כל התחנות, לפני שמסיימים – עוד מקום ליד נקודת הסיום */}
       {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
@@ -419,7 +429,7 @@ export default function GoPage() {
         <div style={st.footInner}>
           {allHandled ? (
             <>
-              <p style={st.eta}>🎉 עברת את כל התחנות!</p>
+              <p style={st.eta}>{stops.some((s) => skipped[s.id]) ? '🏁 סיימת את המסלול (דילגת על חלק מהתחנות)' : '🎉 עברת את כל התחנות!'}</p>
               <HoldButton onConfirm={finishAll} />
             </>
           ) : (
@@ -504,6 +514,7 @@ export default function GoPage() {
       {allHandled && rateFor === null && stops.every((s) => skipped[s.id] || 'rating' in (trip.verified[s.id] || {})) && !trip.ended && !trip.extraAsked && !trip.invite ? (
         <ExtraStopModal
           lastStop={stops[stops.length - 1]}
+          someSkipped={stops.some((s) => skipped[s.id])}
           target={plan.end || plan.origin}
           oneWay={!!plan.end}
           skip={stops.map((s) => s.id)}
@@ -943,7 +954,7 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
 // הדרך חזרה לנקודת היציאה
 // חלון אחרי שהשלמתם את כל התחנות: הצעה אחת לעצירה נוספת – בדרך הביתה (/ לנקודת הסיום), ואם אין – באזור.
 // רק מקום שעוד לא ביקרו בו. בוחרים – הוא נוסף כתחנה נוספת בהרפתקה
-function ExtraStopModal({ lastStop, target, oneWay, skip, onAdd, onClose }) {
+function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, onClose }) {
   const [offer, setOffer] = useState(undefined); // undefined = מחפש, null = אין
   const [adding, setAdding] = useState(false);
   useEffect(() => {
@@ -978,7 +989,7 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, onAdd, onClose }) {
   const note = !w ? '' : w.kind === 'way' ? (w.extraMinutes ? `מאריך את הדרך ${oneWay ? 'לנקודת הסיום' : 'הביתה'} בכ-${formatMinutes(w.extraMinutes)}` : '') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה מכאן` : '';
   return (
     <Modal onClose={onClose}>
-      <h2 style={st.modalTitle}>🎉 השלמתם את כל התחנות!</h2>
+      <h2 style={st.modalTitle}>{someSkipped ? '🏁 סיימתם את המסלול!' : '🎉 השלמתם את כל התחנות!'}</h2>
       {!w ? (
         <p style={st.modalText}>מחפש עוד מקום שווה בסביבה...</p>
       ) : (
