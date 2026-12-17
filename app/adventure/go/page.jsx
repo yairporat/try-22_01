@@ -13,6 +13,7 @@ import PhoenixRating from '../../../components/PhoenixRating';
 import TypeIcon from '../../../components/TypeIcon';
 import Reviews from '../../../components/Reviews';
 import NavButtons from '../../../components/NavButtons';
+import WalkMap from '../../../components/WalkMap';
 import { BTN, BTN_SOFT } from '../../../lib/ui';
 import PlaceInfo from '../../../components/PlaceInfo';
 import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink, driveApps, openNavApp } from '../../../lib/travel';
@@ -617,6 +618,7 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
 // ---------- דף פרטי תחנה ----------
 function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, locStatus, lastFix, admin, onBack, onArrived, onSkip }) {
   const [drive, setDrive] = useState(null);
+  const [walkOpen, setWalkOpen] = useState(false); // מפת מסלול ההליכה
   const v = useVerify(stop, lastFix, onArrived);
   const images = [stop.image, ...(stop.gallery || [])].filter(Boolean);
   const gear = useMemo(() => equipmentFor(stop), [stop]);
@@ -670,6 +672,13 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
       <footer style={st.footer}>
         <div style={st.footInner}>
           <NavButtons place={stop} row />
+          {/* מסלול ההליכה מהחניה לנקודה – על מפה, עם המיקום שלי */}
+          {typeof stop.spotLat === 'number' || stop.hasWalkPath ? (
+            <button type="button" onClick={() => setWalkOpen(true)} style={st.walkBtn}>
+              🥾 מסלול ההליכה על המפה
+            </button>
+          ) : null}
+          {walkOpen ? <WalkMap stop={stop} onClose={() => setWalkOpen(false)} /> : null}
           {isCurrent && !done && (
           <>
             {userPos && hasCoords(stop) && (
@@ -1182,6 +1191,7 @@ const st = {
   listPage: { minHeight: '100vh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #FFFFFF', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', paddingBottom: 310, boxSizing: 'border-box' },
   hero: { borderRadius: '0 0 28px 28px', overflow: 'hidden' },
   listSheet: { position: 'relative', marginTop: -26, background: '#fff', borderRadius: '28px 28px 0 0', padding: '20px 20px 10px', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -8px 24px rgba(0,80,130,.08)', zIndex: 2 },
+  walkBtn: { width: '100%', minHeight: 46, border: '2px solid #FFC58F', background: '#fff', color: '#B3561A', borderRadius: 16, boxShadow: '0 4px 0 #F0C49A', fontWeight: 900, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   tourTitle: { margin: '6px 0 0', fontSize: 24, fontWeight: 900, color: INK },
   timeline: { listStyle: 'none', margin: 0, padding: 0 },
   tItem: { display: 'flex', gap: 12 },
