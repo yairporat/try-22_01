@@ -19,6 +19,16 @@ export async function GET(request) {
 const str = (v, max = 4000) => String(v ?? '').trim().slice(0, max);
 
 // שמירת מקום (חדש או קיים)
+// שביל: עד 1000 נקודות [lat, lng] תקינות בתחום ישראל והסביבה. אחרת – null (שביל מחושב)
+function cleanPath(v) {
+  if (!Array.isArray(v)) return null;
+  const pts = v
+    .slice(0, 1000)
+    .map((x) => (Array.isArray(x) ? [Number(x[0]), Number(x[1])] : null))
+    .filter((x) => x && x[0] > 28 && x[0] < 34.5 && x[1] > 33 && x[1] < 37);
+  return pts.length > 1 ? pts : null;
+}
+
 export async function POST(request) {
   const denied = requireAdmin(request);
   if (denied) return denied;
@@ -57,6 +67,8 @@ export async function POST(request) {
     needsMore: !!b.needsMore,
     roads: str(b.roads, 200),
     scores: cleanScores(b.scores),
+    atCar: !!b.atCar, // המקום ליד הרכב – בלי ניווט ברגל
+    walkPath: cleanPath(b.walkPath), // שביל ההליכה מקובץ GPX / KML
   };
   const radius = Math.round(Number(b.radius));
   if (radius > 0) place.radius = radius;
