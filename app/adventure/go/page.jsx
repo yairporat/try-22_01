@@ -673,7 +673,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
         <div style={st.footInner}>
           <NavButtons place={stop} row />
           {/* מסלול ההליכה מהחניה לנקודה – על מפה, עם המיקום שלי */}
-          {typeof stop.spotLat === 'number' || stop.hasWalkPath ? (
+          {!stop.atCar && (typeof stop.spotLat === 'number' || stop.hasWalkPath) ? (
             <button type="button" onClick={() => setWalkOpen(true)} style={st.walkBtn}>
               🥾 מסלול ההליכה על המפה
             </button>
