@@ -65,9 +65,21 @@ function AdventurePreview() {
   const [group, setGroup] = useState(null);
   useEffect(() => {
     const inv = params.get('invite');
-    if (inv) groupGet(inv).then((d) => d && setGroup({ ...d, id: inv }));
+    if (!inv) return;
+    let alive = true;
+    const load = () => groupGet(inv).then((d) => alive && d && setGroup({ ...d, id: inv }));
+    load();
+    // משתתף מחכה שמי שיצר את ההרפתקה יתחיל – בודקים כל 15 שניות
+    const t = setInterval(load, 15000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
   }, [params]);
-  const guest = !!group && !group.isOwner;
+  // עם הזמנה – נעול לעריכה עד שיודעים בוודאות שאני מי שיצר את ההרפתקה
+  const guest = !!params.get('invite') && !group?.isOwner;
+  // רק מי שיצר את ההרפתקה מתחיל אותה. משתתפים יוצאים לדרך אחרי שהוא התחיל
+  const waitOwner = guest && !group?.started;
   const query = params.toString();
 
   // קודם מבררים מאיפה יוצאים (המיקום שלי או עיר), ואז שולחים את הבחירות ומקבלים הרפתקה מתאימה
@@ -568,7 +580,7 @@ function AdventurePreview() {
       ) : null}
 
       {/* הזמנת משתתפים בוואטסאפ, ומי כבר הצטרף – רק למי שיצר את ההרפתקה */}
-      {guest ? (
+      {guest && !group ? null : guest ? (
         <div style={st.groupNote}>
           <span style={{ display: 'flex' }}>
             {(group.members || []).map((m, i) => (
@@ -773,7 +785,13 @@ function AdventurePreview() {
           >
             {isFav ? '✓ נשמר' : `🔖 ${t('adventure.save')}`}
           </button>
-          <HoldButton onConfirm={handleStart} disabled={starting} label={starting ? 'יוצאים...' : t('adventure.hold')} holdingLabel="ממשיכים להחזיק..." style={{ flex: 1 }} />
+          {waitOwner ? (
+            <div style={st.waitOwner} role="status">
+              ⏳ מחכים ש{group?.owner || 'מי שיצר את ההרפתקה'} יתחיל/תתחיל את ההרפתקה
+            </div>
+          ) : (
+            <HoldButton onConfirm={handleStart} disabled={starting} label={starting ? 'יוצאים...' : t('adventure.hold')} holdingLabel="ממשיכים להחזיק..." style={{ flex: 1 }} />
+          )}
         </div>
       </footer>
     </main>
@@ -784,6 +802,7 @@ const INK = '#16324A';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  waitOwner: { flex: 1, minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', borderRadius: 18, background: '#FFF0DF', border: '2px solid #FFC58F', color: '#B3561A', fontWeight: 800, fontSize: 15, padding: '8px 12px' },
   groupNote: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF4E8', border: '2px solid #FFD2A6', borderRadius: 16, padding: 10, fontSize: 14, lineHeight: 1.45 },
   groupFace: { width: 34, height: 34, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
   beenHere: { display: 'block', color: '#0E7A5C', fontSize: 12, fontWeight: 600, marginTop: 2 },

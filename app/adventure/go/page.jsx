@@ -25,7 +25,7 @@ import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
-import { useGroup } from '../../../components/GroupProgress'; // ההתקדמות של החברים לא מוצגת במסע – רק הבונוס בסוף
+import { GroupStrip, useGroup } from '../../../components/GroupProgress';
 import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
@@ -404,13 +404,15 @@ export default function GoPage() {
                       פרטי התחנה
                     </button>
                   </div>
-                  {/* הרפתקה קבוצתית: מי כבר הגיע לתחנה הזו ומי בדרך אליה */}
                 </div>
               </li>
             );
           })}
         </ol>
       </section>
+
+      {/* הרפתקה קבוצתית: הסטטוס של כל משתתף – באיזו תחנה הוא, כמה תחנות עבר, ואם סיים */}
+      {trip.invite ? <GroupStrip group={group} stops={stops} /> : null}
 
       {/* טיול בכיוון אחד: אחרי כל התחנות, לפני שמסיימים – עוד מקום ליד נקודת הסיום */}
       {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
@@ -419,7 +421,7 @@ export default function GoPage() {
         <div style={st.footInner}>
           {allHandled ? (
             <>
-              <p style={st.eta}>🎉 עברת את כל התחנות!</p>
+              <p style={st.eta}>{stops.some((s) => skipped[s.id]) ? '🏁 סיימת את המסלול (דילגת על חלק מהתחנות)' : '🎉 עברת את כל התחנות!'}</p>
               <HoldButton onConfirm={finishAll} />
             </>
           ) : (
@@ -504,6 +506,7 @@ export default function GoPage() {
       {allHandled && rateFor === null && stops.every((s) => skipped[s.id] || 'rating' in (trip.verified[s.id] || {})) && !trip.ended && !trip.extraAsked && !trip.invite ? (
         <ExtraStopModal
           lastStop={stops[stops.length - 1]}
+          someSkipped={stops.some((s) => skipped[s.id])}
           target={plan.end || plan.origin}
           oneWay={!!plan.end}
           skip={stops.map((s) => s.id)}
@@ -943,7 +946,7 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
 // הדרך חזרה לנקודת היציאה
 // חלון אחרי שהשלמתם את כל התחנות: הצעה אחת לעצירה נוספת – בדרך הביתה (/ לנקודת הסיום), ואם אין – באזור.
 // רק מקום שעוד לא ביקרו בו. בוחרים – הוא נוסף כתחנה נוספת בהרפתקה
-function ExtraStopModal({ lastStop, target, oneWay, skip, onAdd, onClose }) {
+function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, onClose }) {
   const [offer, setOffer] = useState(undefined); // undefined = מחפש, null = אין
   const [adding, setAdding] = useState(false);
   useEffect(() => {
@@ -978,7 +981,7 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, onAdd, onClose }) {
   const note = !w ? '' : w.kind === 'way' ? (w.extraMinutes ? `מאריך את הדרך ${oneWay ? 'לנקודת הסיום' : 'הביתה'} בכ-${formatMinutes(w.extraMinutes)}` : '') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה מכאן` : '';
   return (
     <Modal onClose={onClose}>
-      <h2 style={st.modalTitle}>🎉 השלמתם את כל התחנות!</h2>
+      <h2 style={st.modalTitle}>{someSkipped ? '🏁 סיימתם את המסלול!' : '🎉 השלמתם את כל התחנות!'}</h2>
       {!w ? (
         <p style={st.modalText}>מחפש עוד מקום שווה בסביבה...</p>
       ) : (
