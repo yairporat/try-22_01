@@ -2,7 +2,7 @@
 
 // הרפתקה קבוצתית – מה רואים בזמן ההרפתקה:
 // useGroup – טוען את מצב הקבוצה (כל 20 שניות) ושולח את ההתקדמות שלי (לאילו תחנות הגעתי, איפה אני, אם סיימתי).
-// GroupStrip – פס עליון: מי בקבוצה, איפה כל אחד, ומה עם הבונוס.
+// GroupStrip – הסטטוס של כל משתתף: באיזו תחנה הוא, כמה תחנות עבר, ואם סיים. ומה עם הבונוס.
 // StopFaces – העיגולים הקטנים ליד תחנה: מי כבר הגיע (✓ ירוק) ומי בדרך אליה עכשיו (כתום).
 
 import Face from './Face';
@@ -57,7 +57,13 @@ export function GroupStrip({ group, stops }) {
             <span style={{ display: 'grid', lineHeight: 1.2 }}>
               <b style={{ fontSize: 13 }}>{firstName(m.name)}</b>
               <small style={{ fontSize: 11, color: '#55687A' }}>
-                {m.finished ? 'סיים/ה ✓' : Number.isInteger(m.atStop) && stops[m.atStop] ? `בדרך ל${stops[m.atStop].name}` : m.reached.length ? `${m.reached.length}/${stops.length} תחנות` : 'עוד לא יצא/ה'}
+                {m.finished
+                  ? `סיים/ה ✓ · ${m.reached.length}/${stops.length} תחנות`
+                  : Number.isInteger(m.atStop) && stops[m.atStop]
+                    ? `תחנה ${m.atStop + 1}/${stops.length} · ${stops[m.atStop].name}`
+                    : m.reached.length
+                      ? `${m.reached.length}/${stops.length} תחנות`
+                      : 'עוד לא יצא/ה'}
               </small>
             </span>
           </li>

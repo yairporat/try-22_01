@@ -7,7 +7,7 @@
 //   'leave' – יוצאים (רק לפני שהתחילה)
 //   'start' – מי שהזמין יצא לדרך: מעכשיו אי אפשר להצטרף
 //   'progress' { reached, atStop, finished } – ההתקדמות שלי בהרפתקה
-import { cookieUser, decideMember, endInvite, getInvite, joinInvite, leaveInvite, memberKey, saveLocation, saveProgress, startInvite } from '../../../../lib/invites';
+import { cookieUser, decideMember, endInvite, getInvite, joinInvite, leaveInvite, memberKey, saveProgress, startInvite } from '../../../../lib/invites';
 import { cleanAvatar } from '../../../../lib/invites';
 
 export const dynamic = 'force-dynamic';
@@ -43,13 +43,6 @@ export async function GET(request, { params }) {
       started: !!inv.started_at,
       ended: !!inv.ended_at,
       members: all,
-      // איפה כולם עכשיו – רק למשתתפים בהרפתקה, ורק מי שבחר לשתף (מיקום מהשעה האחרונה)
-      locations:
-        (me && me.status === 'approved') || isOwner
-          ? active
-              .filter((m) => m.loc_at && Date.now() - new Date(m.loc_at).getTime() < 60 * 60 * 1000 && Number.isFinite(m.loc_lat))
-              .map((m) => ({ name: m.name || '', avatar: m.avatar || '', lat: m.loc_lat, lng: m.loc_lng, at: m.loc_at, me: m.email === user?.email }))
-          : [],
       // בקשות שמחכות לאישור – רק מי שיצר את ההרפתקה רואה אותן
       pending: isOwner ? members.filter((m) => m.status === 'pending').map(publicMember) : [],
       myAvatar: me?.avatar || null,
@@ -96,11 +89,6 @@ export async function POST(request, { params }) {
       // הזמנה ישנה: מי שיצר אותה עוד לא רשום כמשתתף – מוסיפים אותו (עם התמונה שלו, אם נשלחה)
       if (!mine) await joinInvite(id, user, cleanAvatar(body.avatar), members, { approved: true });
       await saveProgress(id, user, body);
-    } else if (body.action === 'loc') {
-      // שיתוף המיקום שלי עם הקבוצה (או הפסקת השיתוף: loc: null)
-      if (!member && !isOwner) return Response.json({ error: 'לא הצטרפת להרפתקה הזו' }, { status: 403 });
-      if (inv.ended_at && body.loc) return Response.json({ error: 'ההרפתקה הסתיימה', ended: true }, { status: 409 });
-      await saveLocation(id, user, body.loc || null);
     } else if (body.action === 'leave') {
       if (isOwner) return Response.json({ error: 'מי שיצר את ההרפתקה לא יכול לצאת ממנה' }, { status: 400 });
       if (inv.started_at) return Response.json({ error: 'ההרפתקה כבר התחילה' }, { status: 409 });

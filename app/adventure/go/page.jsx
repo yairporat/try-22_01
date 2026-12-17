@@ -25,8 +25,7 @@ import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
-import { useGroup } from '../../../components/GroupProgress';
-import GroupLive from '../../../components/GroupLive';
+import { GroupStrip, useGroup } from '../../../components/GroupProgress';
 import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
@@ -126,13 +125,6 @@ export default function GoPage() {
     const all = st.every((x) => trip.verified?.[x.id]);
     update({ ...trip, ended: { status: all ? 'completed' : 'ended_early', reason: 'group_ended', by: group.owner || '', at: Date.now() } });
   }, [group?.ended]);
-
-  // ההרפתקה הסתיימה – מפסיקים לשתף את המיקום עם הקבוצה ומוחקים אותו
-  useEffect(() => {
-    if (!trip?.invite || !trip.ended || !trip.shareLoc) return;
-    groupPost(trip.invite, { action: 'loc', loc: null });
-    update({ ...trip, shareLoc: false });
-  }, [trip?.ended]);
 
   // אם ההרפתקה נפתחה בלי חיבור לשרת – פותחים אותה עכשיו
   async function ensureRun(t) {
@@ -419,8 +411,8 @@ export default function GoPage() {
         </ol>
       </section>
 
-      {/* הרפתקה קבוצתית: איפה כל המשתתפים עכשיו (מי שבחר לשתף) */}
-      {trip.invite ? <GroupLive inviteId={trip.invite} sharing={!!trip.shareLoc} onSharing={(on) => update({ ...trip, shareLoc: on })} /> : null}
+      {/* הרפתקה קבוצתית: הסטטוס של כל משתתף – באיזו תחנה הוא, כמה תחנות עבר, ואם סיים */}
+      {trip.invite ? <GroupStrip group={group} stops={stops} /> : null}
 
       {/* טיול בכיוון אחד: אחרי כל התחנות, לפני שמסיימים – עוד מקום ליד נקודת הסיום */}
       {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
