@@ -15,7 +15,7 @@ const LIB = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl';
 const RTL = 'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js';
 let loading = null;
 // טוען את ספריית המפה פעם אחת (ואת התוסף שמסדר טקסט בעברית)
-function loadLib() {
+export function loadLib() {
   if (window.maplibregl) return Promise.resolve(window.maplibregl);
   if (loading) return loading;
   loading = new Promise((resolve, reject) => {

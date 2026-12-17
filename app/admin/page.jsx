@@ -501,6 +501,7 @@ function PlaceForm({ place, onCancel, onSaved }) {
         <input value={p.spotLocation || ''} onChange={set('spotLocation')} style={st.input} dir="ltr" placeholder="https://maps.app.goo.gl/..." />
       </Field>
       {typeof p.spotLat === 'number' && <p style={st.muted}>📍 המקום עצמו: {p.spotLat.toFixed(5)}, {p.spotLng.toFixed(5)}</p>}
+      <WalkPathField value={p.walkPath} onChange={(walkPath) => setP((x) => ({ ...x, walkPath }))} />
       <Field label="על המקום (תיאור)"><textarea value={p.description} onChange={set('description')} rows={5} style={st.input} /></Field>
       <Field label="איך מגיעים"><textarea value={p.directions || ''} onChange={set('directions')} rows={3} style={st.input} /></Field>
       <PhotosField
@@ -1228,3 +1229,69 @@ const st = {
   loginBox: { display: 'grid', gap: 12, background: '#fff', borderRadius: 26, padding: 22, boxShadow: '0 10px 30px rgba(20,33,61,.08)', width: '100%', maxWidth: 380, margin: '0 auto', boxSizing: 'border-box' },
   toast: { position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)', background: INK, color: '#fff', borderRadius: 999, padding: '10px 18px', fontSize: 14, zIndex: 5000, boxShadow: '0 8px 20px rgba(0,0,0,.2)' },
 };
+
+// שביל ההליכה מהחניה לנקודה (או מסלול): בלי קובץ – האפליקציה מחשבת שביל לבד לפי שבילים מסומנים.
+// אפשר להעלות קובץ GPX (או KML) – למשל ממפות עמוד ענן, Wikiloc או Strava – והוא יחליף את השביל המחושב
+function parseTrack(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  let pts = [...doc.querySelectorAll('trkpt, rtept')].map((n) => [Number(n.getAttribute('lat')), Number(n.getAttribute('lon'))]);
+  if (!pts.length) {
+    // KML: "lng,lat[,alt] lng,lat ..."
+    const c = [...doc.getElementsByTagName('coordinates')].map((n) => n.textContent).join(' ');
+    pts = c
+      .trim()
+      .split(/\s+/)
+      .map((t) => t.split(',').map(Number))
+      .filter((x) => x.length >= 2)
+      .map(([lng, lat]) => [lat, lng]);
+  }
+  pts = pts.filter(([la, ln]) => Number.isFinite(la) && Number.isFinite(ln));
+  // עד 600 נקודות (מספיק לשביל, והמקום נשמר מהר)
+  const step = Math.max(1, Math.ceil(pts.length / 600));
+  const out = pts.filter((_, i) => i % step === 0);
+  if (pts.length && out[out.length - 1] !== pts[pts.length - 1]) out.push(pts[pts.length - 1]);
+  return out.map(([la, ln]) => [Math.round(la * 1e5) / 1e5, Math.round(ln * 1e5) / 1e5]);
+}
+function trackKm(pts) {
+  let km = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    km += Math.hypot(b[0] - a[0], (b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180)) * 111.2;
+  }
+  return km;
+}
+function WalkPathField({ value, onChange }) {
+  const [err, setErr] = useState('');
+  const has = Array.isArray(value) && value.length > 1;
+  return (
+    <Field label="🥾 שביל ההליכה (לא חובה)" hint="בלי קובץ – השביל מהחניה לנקודה מחושב לבד. אפשר להעלות GPX או KML של השביל המדויק או של כל המסלול">
+      {has ? (
+        <p style={st.muted}>
+          ✓ שביל מקובץ: {value.length} נקודות · {trackKm(value).toFixed(1)} ק״מ{' '}
+          <button type="button" onClick={() => onChange(null)} style={{ border: 0, background: 'none', color: '#B42318', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            מחיקה (חזרה לשביל המחושב)
+          </button>
+        </p>
+      ) : null}
+      <input
+        type="file"
+        accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          setErr('');
+          try {
+            const pts = parseTrack(await f.text());
+            if (pts.length < 2) return setErr('לא מצאתי שביל בקובץ. צריך קובץ GPX או KML עם מסלול.');
+            onChange(pts);
+          } catch {
+            setErr('לא הצלחתי לקרוא את הקובץ');
+          }
+        }}
+        style={st.input}
+      />
+      {err ? <p style={{ ...st.muted, color: '#B42318' }}>{err}</p> : null}
+    </Field>
+  );
+}
