@@ -49,6 +49,7 @@ export async function GET(request) {
             spotLat: p.spotLat,
             spotLng: p.spotLng,
             spotLink: p.spotLink || '',
+            atCar: !!p.atCar,
             mapsLink: mapsLinkFor(p),
             radius: p.radius || null,
             visitMinutes: p.visitMinutes,

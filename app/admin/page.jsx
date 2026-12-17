@@ -501,7 +501,10 @@ function PlaceForm({ place, onCancel, onSaved }) {
         <input value={p.spotLocation || ''} onChange={set('spotLocation')} style={st.input} dir="ltr" placeholder="https://maps.app.goo.gl/..." />
       </Field>
       {typeof p.spotLat === 'number' && <p style={st.muted}>📍 המקום עצמו: {p.spotLat.toFixed(5)}, {p.spotLng.toFixed(5)}</p>}
-      <WalkPathField value={p.walkPath} onChange={(walkPath) => setP((x) => ({ ...x, walkPath }))} />
+      <label style={st.check}>
+        <input type="checkbox" checked={!!p.atCar} onChange={set('atCar')} /> 🚗 המקום ליד הרכב – בלי ניווט לנקודה ברגל ובלי מסלול הליכה
+      </label>
+      {!p.atCar ? <WalkPathField value={p.walkPath} onChange={(walkPath) => setP((x) => ({ ...x, walkPath }))} /> : null}
       <Field label="על המקום (תיאור)"><textarea value={p.description} onChange={set('description')} rows={5} style={st.input} /></Field>
       <Field label="איך מגיעים"><textarea value={p.directions || ''} onChange={set('directions')} rows={3} style={st.input} /></Field>
       <PhotosField
@@ -1275,7 +1278,6 @@ function WalkPathField({ value, onChange }) {
       ) : null}
       <input
         type="file"
-        accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml"
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';

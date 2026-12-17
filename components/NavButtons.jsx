@@ -22,10 +22,11 @@ export default function NavButtons({ place, showWalk = true, row = false }) {
     <div style={row ? s.row : s.wrap}>
       {drive.length ? (
         <button type="button" style={row ? { ...BTN, ...s.half } : BTN} onClick={() => setOpen('drive')}>
-          🚗 {row ? 'לחנייה' : 'ניווט לחנייה'}
+          🚗 {p.atCar ? (row ? 'ניווט למקום' : 'ניווט למקום (ברכב)') : row ? 'לחנייה' : 'ניווט לחנייה'}
         </button>
       ) : null}
-      {showWalk && walk.length ? (
+      {/* מקום ליד הרכב (המנהל סימן) – בלי ניווט ברגל */}
+      {showWalk && !p.atCar && walk.length ? (
         <button type="button" style={row ? { ...BTN_SOFT, ...s.half } : BTN_SOFT} onClick={() => setOpen('walk')}>
           🥾 {row ? 'לנקודה ברגל' : 'ניווט לנקודה (ברגל)'}
         </button>
