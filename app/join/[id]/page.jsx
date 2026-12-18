@@ -61,7 +61,7 @@ export default function JoinPage({ params }) {
   if (error && !data)
     return (
       <main dir="rtl" style={st.page}>
-        <h1 style={st.h1}>😕 {error}</h1>
+        <h1 style={st.h1}>{error}</h1>
         <button type="button" style={BTN} onClick={() => router.push('/new')}>
           לאפליקציה
         </button>
@@ -81,7 +81,7 @@ export default function JoinPage({ params }) {
         </p>
         <div style={{ flex: 1 }} />
         <button type="button" style={BTN} onClick={() => router.push('/new')}>
-          🧭 יוצאים להרפתקה אחרת
+          יוצאים להרפתקה אחרת
         </button>
       </main>
     );
@@ -96,7 +96,7 @@ export default function JoinPage({ params }) {
         </p>
         <div style={{ flex: 1 }} />
         <button type="button" style={BTN} onClick={() => router.push('/new')}>
-          🧭 יוצאים להרפתקה אחרת
+          יוצאים להרפתקה אחרת
         </button>
       </main>
     );
@@ -111,14 +111,14 @@ export default function JoinPage({ params }) {
       <h1 style={st.h1}>{a.title}</h1>
 
       <div style={st.facts}>
-        <span>📅 {formatTripDate(data.date)}</span>
-        {dep ? <span>🕒 יציאה ב-{dep}</span> : null}
-        {a.totalMinutes ? <span>⏱️ בערך {formatMinutes(a.totalMinutes)}</span> : null}
-        {a.origin ? <span>🚗 מ{a.origin}</span> : null}
+        <span>{formatTripDate(data.date)}</span>
+        {dep ? <span>יציאה ב-{dep}</span> : null}
+        {a.totalMinutes ? <span>בערך {formatMinutes(a.totalMinutes)}</span> : null}
+        {a.origin ? <span>מ{a.origin}</span> : null}
       </div>
 
       <section style={st.card}>
-        <h2 style={st.h2}>📍 התחנות</h2>
+        <h2 style={st.h2}>התחנות</h2>
         <ol style={st.stops}>
           {(a.stops || []).map((s) => (
             <li key={s.id || s.name} style={st.stop}>
@@ -133,7 +133,7 @@ export default function JoinPage({ params }) {
       </section>
 
       <section style={st.card}>
-        <h2 style={st.h2}>🙋 מי מצטרף ({data.members.length})</h2>
+        <h2 style={st.h2}>מי מצטרף ({data.members.length})</h2>
         <ul style={st.people}>
           {data.members.map((m, i) => (
             <li key={i} style={st.person}>
@@ -143,7 +143,7 @@ export default function JoinPage({ params }) {
             </li>
           ))}
         </ul>
-        <p style={{ ...st.muted, marginTop: 10, fontSize: 13 }}>🎁 כשכל המשתתפים מסיימים את ההרפתקה – כולם מקבלים בונוס.</p>
+        <p style={{ ...st.muted, marginTop: 10, fontSize: 13 }}>כשכל המשתתפים מסיימים את ההרפתקה – כולם מקבלים בונוס.</p>
       </section>
 
       {error ? (
@@ -156,9 +156,9 @@ export default function JoinPage({ params }) {
         {data.isOwner ? null : pendingMe ? (
           <>
             <div style={st.waitBox}>
-              <Face avatar={data.myAvatar} name={data.myName} style={{ width: 56, height: 56, border: '3px solid #FFA14A' }} />
+              <Face avatar={data.myAvatar} name={data.myName} style={{ width: 56, height: 56, border: '3px solid #E8782A' }} />
               <span style={{ display: 'grid' }}>
-                <b>⏳ הבקשה נשלחה!</b>
+                <b>הבקשה נשלחה!</b>
                 <small style={st.muted}>מחכים ש{data.owner || 'מי שיצר את ההרפתקה'} יאשר/תאשר אותך. הדף יתעדכן לבד.</small>
               </span>
             </div>
@@ -170,7 +170,7 @@ export default function JoinPage({ params }) {
           <>
             <p style={{ ...st.muted, textAlign: 'center' }}>{data.owner || 'מי שיצר את ההרפתקה'} לא אישר/ה את הבקשה הפעם.</p>
             <button type="button" style={BTN} onClick={() => router.push('/new')}>
-              🧭 יוצאים להרפתקה אחרת
+              יוצאים להרפתקה אחרת
             </button>
           </>
         ) : data.joined ? (
@@ -178,14 +178,14 @@ export default function JoinPage({ params }) {
             <div style={st.okBox}>
               <Face avatar={data.myAvatar} name={data.myName} style={{ width: 60, height: 60, border: '3px solid #22A06B' }} />
               <span style={{ display: 'grid' }}>
-                <b style={st.ok}>✓ הצטרפת להרפתקה!</b>
+                <b style={st.ok}>הצטרפת להרפתקה!</b>
                 <small style={st.muted}>
                   נתראה בהרפתקה!
                 </small>
               </span>
             </div>
             <button type="button" style={BTN} onClick={() => router.push(groupAdventureLink(id, data))}>
-              🧭 להרפתקה
+              להרפתקה
             </button>
             {!data.started ? (
               <button type="button" style={BTN_SOFT} disabled={busy} onClick={() => act('leave')}>
@@ -200,7 +200,7 @@ export default function JoinPage({ params }) {
             disabled={busy}
             onClick={() => act('join')}
           >
-            {data.loggedIn ? '🙋 אני רוצה להצטרף' : '🙋 נרשמים ומצטרפים'}
+            {data.loggedIn ? 'אני רוצה להצטרף' : 'נרשמים ומצטרפים'}
           </button>
         )}
         {data.isOwner ? (
@@ -214,7 +214,7 @@ export default function JoinPage({ params }) {
 }
 
 const st = {
-  page: { maxWidth: 520, margin: '0 auto', minHeight: '100dvh', padding: '28px 20px 40px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#16324A', background: '#F6F9FC' },
+  page: { maxWidth: 520, margin: '0 auto', minHeight: '100dvh', padding: '28px 20px 40px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33', background: '#F6F9FC' },
   bird: { width: 84, alignSelf: 'center', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.15))' },
   kicker: { margin: 0, textAlign: 'center', color: '#C2520F', fontWeight: 800 },
   h1: { margin: 0, textAlign: 'center', fontSize: 26, lineHeight: 1.25 },
@@ -228,7 +228,7 @@ const st = {
   people: { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 },
   person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4E8', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
   face: { width: 32, height: 32, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
-  ownerTag: { background: '#FFA14A', color: '#3B1C05', borderRadius: 999, padding: '0 6px', fontSize: 11, fontWeight: 800 },
+  ownerTag: { background: '#E8782A', color: '#3B1C05', borderRadius: 999, padding: '0 6px', fontSize: 11, fontWeight: 800 },
   actions: { display: 'grid', gap: 12, marginTop: 4 },
   back: { position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 4000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { background: '#F6F9FC', width: '100%', maxWidth: 520, borderRadius: '28px 28px 0 0', padding: '18px 16px calc(18px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12 },

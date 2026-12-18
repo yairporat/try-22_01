@@ -4,6 +4,7 @@
 // הציפור עומדת על התחנה הנוכחית; כשמאמתים שהגעתם (לפי המיקום, ואפשר גם להוסיף תמונה) – היא עפה לתחנה הבאה.
 // בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
 
+import Icon, { typeIcon } from '../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TabBar from '../../components/TabBar';
 import { useSite } from '../../components/Site';
@@ -21,8 +22,6 @@ const NODE = 92; // גודל עיגול
 const GAP = 175; // מרחק בין תחנות (גובה)
 const XS = [0.3, 0.7, 0.3, 0.7, 0.3, 0.7]; // איפה כל תחנה לרוחב (זיגזג)
 // אייקון לפי סוג המקום (בתחנה שכבר הגעתם אליה)
-const TYPE_ICON = { מעיין: '💧', מפל: '💦', תצפית: '🔭', מסלול: '🥾', היסטוריה: '🏛️', נחל: '🏞️', יער: '🌲', מערה: '🦇', חוף: '🏖️', אגם: '🛶' };
-const iconFor = (p) => TYPE_ICON[p.type] || Object.entries(TYPE_ICON).find(([k]) => (p.type || '').includes(k))?.[1] || '📍';
 // צבעים לתחנות שהושלמו – כל תחנה בצבע משלה, כמו במשחק
 const DONE_COLORS = [
   ['#2EA8F5', '#1A86CC'],
@@ -172,10 +171,10 @@ export default function QuestPage() {
                 setFinished(false);
               }}
             >
-              🛡️ איפוס המסע (מנהל)
+              איפוס המסע (מנהל)
             </button>
           ) : null}
-          {quest.completed?.length ? <p style={{ ...st.sub, fontWeight: 700, color: '#0E7A5C' }}>🏆 סיימת את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
+          {quest.completed?.length ? <p style={{ ...st.sub, fontWeight: 700, color: '#0E7A5C' }}>סיימת את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
           {n ? (
             <div style={st.progress} aria-label={`התקדמות: ${Object.keys(quest.done).filter((id) => ids.includes(id)).length} מתוך ${n}`}>
               <div style={{ ...st.progressFill, width: `${(places.filter((p) => quest.done[p.id]).length / n) * 100}%` }} />
@@ -185,10 +184,10 @@ export default function QuestPage() {
           {n && !allDone && places[current] ? (
             <button type="button" style={st.curCard} onClick={() => setOpen(current)}>
               <span style={{ ...st.curImg, ...(places[current].image ? { backgroundImage: `url(${places[current].image})` } : null) }} aria-hidden="true">
-                {places[current].image ? null : '📍'}
+                {places[current].image ? null : <Icon name="pin" size={24} />}
               </span>
               <span style={{ display: 'grid', flex: 1, minWidth: 0, textAlign: 'right' }}>
-                <small style={{ color: '#E07A1F', fontWeight: 900 }}>📍 התחנה הנוכחית · {current + 1}/{n}</small>
+                <small style={{ color: '#E07A1F', fontWeight: 900 }}>התחנה הנוכחית · {current + 1}/{n}</small>
                 <b style={{ fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{places[current].name}</b>
               </span>
               <span style={st.curBtn}>פרטי המקום</span>
@@ -197,7 +196,7 @@ export default function QuestPage() {
         </header>
 
         {!n ? (
-          <p style={st.sub}>המסע עוד לא מוכן. בקרוב! 🦅</p>
+          <p style={st.sub}>המסע עוד לא מוכן. בקרוב!</p>
         ) : (
           <div ref={box} style={{ ...st.board, height: H }}>
             <style>{CHEST_CSS}</style>
@@ -212,11 +211,15 @@ export default function QuestPage() {
                   type="button"
                   onClick={() => setOpen(i)}
                   className={isCur ? 'thv-node-cur' : ''}
-                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? { background: DONE_COLORS[i % 4][0], boxShadow: `0 6px 0 ${DONE_COLORS[i % 4][1]}, 0 0 0 9px rgba(230,247,176,.7)` } : isCur ? st.nodeCur : st.nodeLocked) }}
+                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? { background: DONE_COLORS[i % 4][0], boxShadow: '0 0 0 8px rgba(230,247,176,.7)' } : isCur ? st.nodeCur : st.nodeLocked) }}
                   aria-label={`${i + 1}. ${done ? p.name : isCur ? 'התחנה הבאה' : 'נעול'}${done ? ' – הושלם' : ''}`}
                 >
-                  <span style={{ fontSize: 34, lineHeight: 1 }} aria-hidden="true">{done ? iconFor(p) : isCur ? '❓' : '🔒'}</span>
-                  {done ? <span style={st.star} aria-hidden="true">✓</span> : null}
+                  <Icon name={done ? typeIcon(p.type) : isCur ? 'question' : 'lock'} size={34} stroke={2.2} />
+                  {done ? (
+                    <span style={st.star} aria-hidden="true">
+                      <Icon name="check" size={16} stroke={3} />
+                    </span>
+                  ) : null}
                   {/* השם נחשף רק אחרי שמגיעים למקום */}
                   <small style={st.nodeLabel}>{done ? p.name : `תחנה ${i + 1}`}</small>
                 </button>
@@ -234,17 +237,18 @@ export default function QuestPage() {
                   aria-label={allDone ? 'תיבת האוצר – לחצו לפתיחה' : 'תיבת האוצר – נעולה'}
                 >
                   <img src="/art/chest.png" alt="" style={{ ...st.chestImg, ...(allDone ? null : st.chestLocked) }} />
-                  {allDone ? null : <span style={st.chestLock} aria-hidden="true">🔒</span>}
+                  {allDone ? null : (
+                    <span style={st.chestLock} aria-hidden="true">
+                      <Icon name="lock" size={16} />
+                    </span>
+                  )}
                 </button>
               );
             })()}
-            {/* הציפור – על התחנה הנוכחית, ועפה לבאה */}
-            <img
-              src="/phoenix-3d.webp"
-              alt=""
-              aria-hidden="true"
-              style={{ ...st.bird, left: birdAt.x - 4, top: birdAt.y - NODE / 2 - 56 }}
-            />
+            {/* "אתם כאן" – מעל התחנה הנוכחית */}
+            <span aria-hidden="true" style={{ ...st.here, left: birdAt.x - 34, top: birdAt.y - NODE / 2 - 44 }}>
+              אתם כאן
+            </span>
           </div>
         )}
       </main>
@@ -365,7 +369,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
         const radius = Math.max(place.radius || 0, 500);
         if (m <= radius) {
           setHere(true);
-          setMsg('✓ אתם במקום! אפשר להוסיף תמונה, ואז להתקדם.');
+          setMsg('אתם במקום! אפשר להוסיף תמונה, ואז להתקדם.');
         } else setMsg(`אתם עוד לא שם – בערך ${m >= 1000 ? `${(m / 1000).toFixed(1)} ק"מ` : `${m} מטר`} מהמקום.`);
       },
       () => {
@@ -396,7 +400,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
       <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
         {state === 'locked' ? (
           <>
-            <div style={{ fontSize: 48, textAlign: 'center' }} aria-hidden="true">🔒</div>
+            <div style={{ display: 'flex', justifyContent: 'center', color: '#7A6E60' }} aria-hidden="true"><Icon name="lock" size={44} stroke={1.8} /></div>
             <h2 style={st.sheetTitle}>תחנה {index + 1} נעולה</h2>
             <p style={{ ...st.sub, textAlign: 'center' }}>כדי לפתוח אותה, הגיעו קודם ל{prevName}.</p>
           </>
@@ -407,14 +411,14 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
             <h2 style={st.sheetTitle}>{`${index + 1}. ${place.name}`}</h2>
             <p style={{ ...st.sub, margin: 0 }}>
               {place.type} · {place.region}
-              {state !== 'done' && drive ? ` · 🚗 ${drive.minutes <= 3 ? 'אתם כמעט שם' : `כ-${formatMinutes(drive.minutes)} נסיעה`}` : ''}
+              {state !== 'done' && drive ? ` · ${drive.minutes <= 3 ? 'אתם כמעט שם' : `כ-${formatMinutes(drive.minutes)} נסיעה`}` : ''}
             </p>
             {/* כל הפרטים – כמו בתחנה בהרפתקה רגילה */}
             <PlaceInfo place={place} showSpot />
             {state === 'done' ? (
               <>
                 <p style={{ margin: 0, color: '#1C8B5A', fontWeight: 700 }}>
-                  ✓ הגעת לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}
+                  הגעת לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}
                   {doneInfo?.rating ? ` · דירגת ${doneInfo.rating}/5` : ''}
                 </p>
                 {doneInfo?.photo ? <img src={doneInfo.photo} alt={`תמונה מ${place.name}`} style={{ width: '100%', borderRadius: 16 }} /> : null}
@@ -424,7 +428,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                 {!here ? (
                   <>
                     <button type="button" style={st.primary} disabled={busy} onClick={verify}>
-                      {busy ? 'בודקים...' : '📍 הגעתי – אימות מיקום'}
+                      {busy ? 'בודקים...' : 'הגעתי – אימות מיקום'}
                     </button>
                     {/* מנהל: אימות בלי לבדוק מיקום (לבדיקות) */}
                     {admin ? (
@@ -434,10 +438,10 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                         disabled={busy}
                         onClick={() => {
                           setHere(true);
-                          setMsg('✓ אומת על ידי מנהל');
+                          setMsg('אומת על ידי מנהל');
                         }}
                       >
-                        🛡️ אימות מנהל (בלי מיקום)
+                        אימות מנהל (בלי מיקום)
                       </button>
                     ) : null}
                   </>
@@ -445,15 +449,15 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                   <>
                     {photo ? <img src={photo} alt="התמונה שלך" style={{ width: '100%', borderRadius: 16 }} /> : null}
                     <label style={st.photoBtn}>
-                      📷 {photo ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)'}
+                      {photo ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)'}
                       <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={busy} onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
                     </label>
-                    <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>🎉 הגעת ל{place.name}!</p>
+                    <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>הגעת ל{place.name}!</p>
                     {/* דירוג המקום, ואז מתקדמים */}
                     <PhoenixRating
                       share
                       title="איך היה במקום?"
-                      submitLabel="שמירה והתקדמות 🦅"
+                      submitLabel="שמירה והתקדמות"
                       busy={busy}
                       onSubmit={(r) => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps', ...r })}
                     />
@@ -495,31 +499,32 @@ const CHEST_CSS = `
 @media (prefers-reduced-motion: reduce) { .thv-chest-anim, .thv-chest-shake, .thv-chest-lid, .thv-burst, .thv-spark, .thv-done-card { animation-duration: .01s !important; animation-delay: 0s !important; } }
 `;
 
-const INK = '#16324A';
+const INK = '#1F2A33';
 const st = {
   chestBtn: { position: 'absolute', width: 120, height: 124, border: 0, background: 'none', padding: 0, cursor: 'pointer' },
   chestImg: { width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLocked: { filter: 'grayscale(.55) brightness(.85) drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 16, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
   celebrate: { position: 'fixed', inset: 0, zIndex: 2100, background: 'rgba(14,22,44,.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, overflow: 'hidden' },
-  app: { minHeight: '100dvh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #fff', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
+  app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 14px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
   title: { margin: 0, fontSize: 28, fontWeight: 800 },
   sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
-  progress: { height: 14, borderRadius: 999, background: '#fff', overflow: 'hidden', marginTop: 6, boxShadow: 'inset 0 0 0 2px #E5EEF4' },
-  progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#FF8A2A)', borderRadius: 999, transition: 'width .6s' },
+  progress: { height: 14, borderRadius: 999, background: '#fff', overflow: 'hidden', marginTop: 6, boxShadow: 'inset 0 0 0 2px #E6DED2' },
+  progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#E8782A)', borderRadius: 999, transition: 'width .6s' },
   // היער מצויר ב-ForestScene – הלוח רק מסגרת
-  curCard: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, width: '100%', background: '#fff', border: '2px solid #FFA14A', boxShadow: '0 5px 0 #D9741F', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A' },
+  curCard: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, width: '100%', background: '#fff', border: '2px solid #E8782A', boxShadow: 'none', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   curImg: { width: 56, height: 56, flex: '0 0 auto', borderRadius: 14, background: '#FFF0DF center / cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 },
-  curBtn: { flex: '0 0 auto', background: '#FFA14A', color: '#fff', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: '0 3px 0 #D9741F' },
-  board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 6px 0 #5DAE3A, 0 14px 30px rgba(40,100,20,.18)' },
+  curBtn: { flex: '0 0 auto', background: '#E8782A', color: '#fff', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: 'none' },
+  here: { position: 'absolute', zIndex: 4, width: 68, textAlign: 'center', background: '#1F2A33', color: '#fff', fontSize: 12, fontWeight: 700, borderRadius: 10, padding: '5px 0', boxShadow: '0 3px 10px rgba(0,0,0,.2)', pointerEvents: 'none' },
+  board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 14px 30px rgba(40,100,20,.18)' },
   // תחנה: עיגול גדול עם הילה בהירה (כמו בשביל של משחק); השם מתחת לעיגול
   node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '50%', border: '5px solid rgba(255,255,255,.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', padding: 0 },
   // נעולה: ירוקה, עם מנעול. הנוכחית: כתום, גדולה ובוהקת. שהושלמה: צבעונית עם ✓ (DONE_COLORS)
-  nodeLocked: { background: '#9BDB6E', color: '#fff', boxShadow: '0 6px 0 #6FB24A, 0 0 0 9px rgba(230,247,176,.6)' },
-  nodeCur: { background: '#FFA14A', transform: 'scale(1.18)', zIndex: 2, boxShadow: '0 0 0 9px rgba(255,214,90,.55), 0 0 28px 8px rgba(255,200,40,.9), 0 6px 0 #D9741F' },
+  nodeLocked: { background: '#9BDB6E', color: '#fff', boxShadow: '0 0 0 9px rgba(230,247,176,.6)' },
+  nodeCur: { background: '#E8782A', transform: 'scale(1.18)', zIndex: 2, boxShadow: '0 0 0 9px rgba(255,255,255,.55)' },
   nodeLabel: { position: 'absolute', top: '100%', marginTop: 12, left: '50%', transform: 'translateX(-50%)', width: 130, fontSize: 15, fontWeight: 900, lineHeight: 1.15, textAlign: 'center', color: '#fff', textShadow: '0 2px 0 rgba(40,100,20,.75), 0 0 10px rgba(40,100,20,.5)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
-  star: { position: 'absolute', top: -10, left: -8, width: 32, height: 32, borderRadius: '50%', background: '#FFC93C', border: '3px solid #fff', color: '#7A4A00', fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 0 #D9A020' },
+  star: { position: 'absolute', top: -10, left: -8, width: 32, height: 32, borderRadius: '50%', background: '#FFC93C', border: '3px solid #fff', color: '#7A4A00', fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'none' },
   bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },
   overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '20px 18px calc(20px + env(safe-area-inset-bottom))', display: 'grid', gap: 10, boxSizing: 'border-box' },
@@ -527,7 +532,7 @@ const st = {
   sheetTitle: { margin: 0, fontSize: 22, fontWeight: 800 },
   navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
   photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#EE7A16', fontWeight: 700, cursor: 'pointer' },
-  primary: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#fff', fontWeight: 900, fontSize: 17, padding: '14px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 900, fontSize: 17, padding: '14px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
   adminBtn: { border: '2px dashed #8A63D2', borderRadius: 999, background: '#F4EEFF', color: '#5B3FA8', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
   modal: { background: '#fff', borderRadius: 28, padding: '22px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10, position: 'relative', zIndex: 1, boxSizing: 'border-box' },

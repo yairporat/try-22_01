@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { loadProfile, loadWallet, restoreProfile } from '../../lib/profile';
 import { loadVisited } from '../../lib/visited';
+import Icon from '../../components/Icon';
 import { AREAS, areaOf, isArea, normalizeRegion } from '../../lib/regions';
 import { israelToday } from '../../lib/traffic';
 import OriginPicker from '../../components/OriginPicker';
@@ -16,7 +17,7 @@ import EndPicker from '../../components/EndPicker';
 import TabBar from '../../components/TabBar';
 import { T, useSite } from '../../components/Site';
 
-const AREA_EMOJI = { צפון: '⛰️', מרכז: '🌊', דרום: '🏜️' };
+const AREA_ICON = { צפון: 'mountain', מרכז: 'waves', דרום: 'dune' };
 const TIMES = [];
 for (let m = 5 * 60; m <= 18 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`);
 
@@ -31,6 +32,7 @@ export default function NewAdventurePage() {
 function NewAdventure() {
   const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
+  const [heroImg, setHeroImg] = useState(null); // תמונה אמיתית של מקום מומלץ, לראש המסך
   const router = useRouter();
   const params = useSearchParams();
   const { t } = useSite();
@@ -49,6 +51,15 @@ function NewAdventure() {
     restoreProfile().then((p) => {
       if (!p) router.replace('/welcome');
       else setMeInitial((p.name || '').trim().charAt(0));
+      fetch('/api/places')
+        .then((r) => r.json())
+        .then((list) => {
+          const withImg = (Array.isArray(list) ? list : list.places || []).filter((x) => x.image && !x.hidden);
+          const good = withImg.filter((x) => x.recommended);
+          const pool = good.length ? good : withImg;
+          if (pool.length) setHeroImg(pool[Math.floor(Math.random() * pool.length)]);
+        })
+        .catch(() => {});
       setHud({ coins: loadWallet().coins || 0, places: Object.keys(loadVisited()).length, name: (p?.name || '').trim().split(' ')[0] });
     });
     // בחירות שהגיעו בקישור (מאזור במסך הבית, או "בחירה אחרת")
@@ -116,27 +127,28 @@ function NewAdventure() {
   return (
     <div dir="rtl" className="app">
       <main className="screen thv-page">
-        <div className="topRow">
-          {/* עיגול להגדרות ולפרופיל – בצד ימין */}
-          <button type="button" className="meDot" onClick={() => router.push('/profile')} aria-label="הגדרות ופרופיל">
-            {meInitial || '⚙️'}
-          </button>
-          {hud ? (
-            <>
-              <span className="hudChip coins" title="הנקודות שלי">
-                <img src="/coin.png" alt="" />
-                {hud.coins.toLocaleString('he-IL')}
+        {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
+        <header className="photoHead" style={heroImg ? { backgroundImage: `url(${heroImg.image})` } : undefined}>
+          <div className="topRow">
+            <span className="brand">
+              <img src="/phoenix-pin.png" alt="" />
+              <span>THE HIDDEN VALLEY</span>
+            </span>
+            {hud ? (
+              <span className="hudText" title="הנקודות שלי">
+                {hud.coins.toLocaleString('he-IL')} נק׳
               </span>
-              <span className="hudChip places" title="מקומות שביקרתי בהם">
-                💚 {hud.places} מקומות
-              </span>
-            </>
-          ) : null}
-        </div>
-        <div className="bird">
-          <img src="/phoenix-3d.webp" alt="THV" />
-        </div>
-        <T k="new.title" as="h1" className="q" />
+            ) : null}
+            {/* עיגול להגדרות ולפרופיל */}
+            <button type="button" className="meDot" onClick={() => router.push('/profile')} aria-label="הגדרות ופרופיל">
+              {meInitial || <Icon name="users" size={18} />}
+            </button>
+          </div>
+          <div className="cap">
+            <T k="new.title" as="h1" className="q" />
+            {heroImg ? <small className="where">{heroImg.name}</small> : null}
+          </div>
+        </header>
         <section className="hero">
 
           <OriginPicker />
@@ -190,7 +202,7 @@ function NewAdventure() {
               <div className="group">
                 <span className="label">אזור</span>
                 {end ? (
-                  <p style={{ margin: 0, fontSize: 14, color: '#3A4658' }}>🛣️ התחנות יהיו לאורך הדרך עד {end.label} – בלי סטייה גדולה ממנה.</p>
+                  <p style={{ margin: 0, fontSize: 14, color: '#3A4658' }}>התחנות יהיו לאורך הדרך עד {end.label} – בלי סטייה גדולה ממנה.</p>
                 ) : (
                   <>
                     {/* קודם צפון / מרכז / דרום, ואז אפשר (לא חובה) לדייק לאזור */}
@@ -206,7 +218,7 @@ function NewAdventure() {
                             setRegion(a);
                           }}
                         >
-                          <span className="emo" aria-hidden="true">{AREA_EMOJI[a]}</span>
+                          <Icon name={AREA_ICON[a]} size={28} stroke={1.8} />
                           {a}
                         </button>
                       ))}
@@ -262,7 +274,7 @@ function NewAdventure() {
           )}
 
           <div className="depart">
-            <span className="label">📅 באיזה יום?</span>
+            <span className="label">באיזה יום?</span>
             <input
               type="date"
               className="chip dateIn on"
@@ -271,7 +283,7 @@ function NewAdventure() {
               onChange={(e) => setDate(e.target.value || israelToday())}
               aria-label="תאריך היציאה"
             />
-            <span className="label">🕒 מתי יוצאים?</span>
+            <span className="label">מתי יוצאים?</span>
             <div className="departRow">
               <button type="button" className={`chip${!depart ? ' on' : ''}`} aria-pressed={!depart} onClick={() => setDepart('')}>
                 {date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}
@@ -310,63 +322,61 @@ function NewAdventure() {
       <TabBar active="new" />
 
       <style>{`
-        :root { --ink:#16324A; --muted:#6B859A; --line:#E5EEF4; --or:#FFA14A; --or-dark:#D9741F; --or-pale:#FFF0DF; --or-ink:#B3561A; }
+        :root { --ink:#1F2A33; --muted:#7A6E60; --line:#E6DED2; --or:#E8782A; --or-dark:#C9621A; --or-pale:#FFF4EA; --or-ink:#B4561B; }
         html, body { margin: 0; background: #fff; color: var(--ink); }
         button, select, input { font: inherit; color: inherit; }
         /* שמיים בהירים: תכלת למעלה שמתבהר ללבן, עם עננים */
-        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 170px,#E6F6FF 330px,#FFFFFF 470px) no-repeat, #fff; position: relative; overflow-x: clip; }
-        .app::before, .app::after { content: ""; position: absolute; background: #fff; border-radius: 99px; opacity: .85; pointer-events: none; }
-        .app::before { width: 130px; height: 36px; top: 110px; right: -34px; }
-        .app::after { width: 92px; height: 26px; top: 196px; left: -20px; }
-        .screen { max-width: 480px; margin: 0 auto; padding: 16px 18px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
-        .topRow { display: flex; align-items: center; gap: 8px; }
-        .meDot { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; background: var(--or); color: #fff; font-size: 18px; font-weight: 900; box-shadow: 0 4px 0 var(--or-dark); cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-        .meDot:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-        .hudChip { display: inline-flex; align-items: center; gap: 5px; background: #fff; border-radius: 14px; padding: 7px 11px; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 #BFE6FA; }
-        .hudChip img { width: 20px; height: 20px; }
-        .hudChip.places { margin-inline-start: auto; color: #4C9A00; }
-        .bird { display: flex; justify-content: center; margin: -4px 0 -10px; }
-        .bird img { height: 168px; width: auto; filter: drop-shadow(0 10px 0 rgba(0,80,130,.10)); animation: hover 3.2s ease-in-out infinite; }
-        @keyframes hover { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-        .q { margin: 0 auto; width: max-content; max-width: 100%; box-sizing: border-box; background: #fff; border-radius: 18px; padding: 10px 18px; font-size: 19px; font-weight: 900; text-align: center; box-shadow: 0 4px 0 #CDE9F7; }
+        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: #FBF8F3; }
+        .screen { max-width: 480px; margin: 0 auto; padding: 0 18px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+        .photoHead { margin: 0 -18px; height: 290px; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 18px 18px; box-sizing: border-box; background: #6B7F5C center 45% / cover no-repeat; color: #fff; }
+        .photoHead::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.38), rgba(0,0,0,0) 38%, rgba(0,0,0,.55)); }
+        .photoHead > * { position: relative; }
+        .topRow { display: flex; align-items: center; gap: 10px; }
+        .brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; white-space: nowrap; }
+        .brand img { width: 24px; height: 24px; object-fit: contain; filter: brightness(0) invert(1); }
+        .hudText { margin-inline-start: auto; font-size: 13px; font-weight: 600; opacity: .95; }
+        .meDot { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+        .meDot:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        .cap { display: grid; gap: 4px; }
+        .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
+        .where { font-size: 12px; opacity: .8; }
         .hero { display: flex; flex-direction: column; gap: 14px; }
         .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 20px; font-size: 16px; font-weight: 900; cursor: pointer; min-height: 78px; border: 2px solid var(--line); background: #fff; color: var(--ink); box-shadow: 0 5px 0 var(--line); }
-        .tile.on { background: var(--or-pale); border-color: var(--or); color: var(--or-ink); box-shadow: 0 5px 0 var(--or-dark); }
-        .tile:active, .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+        .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; min-height: 78px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); box-shadow: none; }
+        .tile.on { background: var(--or-pale); border-color: var(--or); color: var(--or-ink); box-shadow: none; }
+        .tile:active, .chip:active { transform: scale(.98); }
         .note { margin: 0; font-size: 13px; color: var(--muted); text-align: center; font-weight: 600; }
-        .panel { display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 24px; padding: 14px; border: 2px solid var(--line); box-shadow: 0 5px 0 var(--line); animation: open .2s ease-out; }
+        .panel { display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 18px; padding: 14px; border: 1.5px solid var(--line); box-shadow: none; animation: open .2s ease-out; }
         @keyframes open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
         .group, .depart { display: flex; flex-direction: column; gap: 8px; }
-        .depart { background: #fff; border-radius: 24px; padding: 14px; border: 2px solid var(--line); box-shadow: 0 5px 0 var(--line); }
-        .label { font-size: 14px; font-weight: 900; color: #7A93A8; }
+        .depart { background: #fff; border-radius: 18px; padding: 14px; border: 1.5px solid var(--line); box-shadow: none; }
+        .label { font-size: 14px; font-weight: 700; color: var(--muted); }
         .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
         .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
         .dateIn { width: 100%; box-sizing: border-box; text-align: center; font-weight: 800; min-height: 46px; }
-        .subAreas { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #F3FAFF; animation: thvIn .25s ease-out; }
+        .subAreas { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #F4EFE7; animation: thvIn .25s ease-out; }
         .subLabel { font-size: 13px; font-weight: 800; color: #6B859A; }
         .chip.sub { font-size: 14px; min-height: 40px; }
         @keyframes thvIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
         .departRow { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
-        .chip { border: 2px solid var(--line); background: #fff; color: var(--ink); border-radius: 14px; padding: 8px 10px; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; box-shadow: 0 4px 0 var(--line); }
-        .chip.on { border-color: var(--or); background: var(--or-pale); color: var(--or-ink); box-shadow: 0 4px 0 var(--or-dark); }
+        .chip { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 14px; padding: 8px 10px; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; box-shadow: none; }
+        .chip.on { border-color: var(--or); background: var(--or-pale); color: var(--or-ink); box-shadow: none; }
         .chip.area { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 16px; min-height: 76px; justify-content: center; }
-        .chip .emo { font-size: 26px; line-height: 1; }
-        .chip.sel { appearance: none; text-align: center; }
+                .chip.sel { appearance: none; text-align: center; }
         .chip.check { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-        .chip .box { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #A9BCCB; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; line-height: 1; }
+        .chip .box { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #A9BCCB; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; line-height: 1; }
         .chip.on .box { border-color: var(--or); background: var(--or); color: #fff; }
         .small { font-size: 12px; color: var(--muted); }
-        .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); border-radius: 18px; padding: 12px 14px; }
+        .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); box-shadow: none; border-radius: 18px; padding: 12px 14px; }
         .newOnly input { width: 22px; height: 22px; accent-color: var(--or); }
-        .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 18px; font-size: 19px; font-weight: 900; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 0 rgba(150,60,0,.25); background: #FFCF9F; cursor: not-allowed; }
-        .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FFFFFF 70%, rgba(255,255,255,0)); }
-        .find.ready { cursor: pointer; background: var(--or); box-shadow: 0 6px 0 var(--or-dark); }
-        .find.ready:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--or-dark); }
+        .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 14px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #fff;  background: #F1C9A8; cursor: not-allowed; }
+        .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
+        .find.ready { cursor: pointer; background: var(--or); box-shadow: none; }
+        .find.ready:active { transform: scale(.99); }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }
         .tile:focus-visible, .chip:focus-visible, .find:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-        @media (prefers-reduced-motion: reduce) { .bird img, .panel { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
       `}</style>
     </div>
   );

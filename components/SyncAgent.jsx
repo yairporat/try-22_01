@@ -55,5 +55,5 @@ const s = {
   box: { background: '#fff', borderRadius: 28, padding: '26px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 8, boxShadow: '0 20px 50px rgba(0,0,0,.25)', fontFamily: '"Rubik", "Heebo", system-ui, sans-serif', color: '#14213D' },
   title: { margin: 0, fontSize: 24, fontWeight: 800 },
   text: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
-  btn: { marginTop: 8, border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '13px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
+  btn: { marginTop: 8, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '13px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
 };

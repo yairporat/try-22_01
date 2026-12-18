@@ -2,6 +2,7 @@
 
 // הפרופיל האישי: הרשמה (שם ואימייל), ואחריה מטבעות, סטטיסטיקות והיסטוריית הרפתקאות.
 
+import Icon from '../../components/Icon';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import TabBar from '../../components/TabBar';
@@ -197,13 +198,13 @@ function CodeStep({ email, codeSent, mailProblem, askPassword = false, note = ''
     return (
       <div style={{ ...st.card, textAlign: 'center' }}>
         <p style={st.sub}>{error || 'נכנסים...'}</p>
-        {mailProblem ? <p style={st.note}>⚠️ לא נשלח קוד למייל: {mailProblem}</p> : null}
+        {mailProblem ? <p style={st.note}>לא נשלח קוד למייל: {mailProblem}</p> : null}
       </div>
     );
   return (
     <>
       <section style={st.hero}>
-        <div style={{ fontSize: 56 }} aria-hidden="true">✉️</div>
+        <div style={{ display: 'flex', justifyContent: 'center', color: '#E8782A' }} aria-hidden="true"><Icon name="info" size={48} stroke={1.8} /></div>
         <h1 style={st.title}>{codeSent ? 'בדקו את המייל' : 'סיסמה חדשה'}</h1>
         {note ? <p style={st.sub}>{note}</p> : null}
         {codeSent ? (
@@ -213,7 +214,7 @@ function CodeStep({ email, codeSent, mailProblem, askPassword = false, note = ''
             <b dir="ltr">{email}</b>
           </p>
         ) : mailProblem ? (
-          <p style={st.note}>⚠️ לא נשלח קוד למייל: {mailProblem}</p>
+          <p style={st.note}>לא נשלח קוד למייל: {mailProblem}</p>
         ) : null}
       </section>
       <form onSubmit={submit} noValidate style={st.card}>
@@ -256,7 +257,7 @@ function CodeStep({ email, codeSent, mailProblem, askPassword = false, note = ''
             setTimeout(() => setResent(false), 30000);
           }}
         >
-          {resent ? 'נשלח קוד חדש ✓' : 'שליחת קוד חדש'}
+          {resent ? 'נשלח קוד חדש' : 'שליחת קוד חדש'}
         </button>
         <button type="button" style={st.switchLink} onClick={onBack}>→ חזרה</button>
       </form>
@@ -343,7 +344,7 @@ function SignUp({ onDone, onLogin }) {
       <form onSubmit={submit} noValidate style={st.card} autoComplete="on">
         <div style={st.avatarPick}>
           <label htmlFor="suAvatar" style={{ ...st.avatar, ...(avatar ? { backgroundImage: `url(${avatar})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null), cursor: 'pointer' }}>
-            {avatar ? null : <span style={{ fontSize: 28 }} aria-hidden="true">📷</span>}
+            {avatar ? null : <Icon name="camera" size={28} />}
           </label>
           <input
             id="suAvatar"
@@ -422,7 +423,7 @@ function SignUp({ onDone, onLogin }) {
         <button type="submit" style={{ ...st.primary, opacity: busy ? 0.6 : 1 }} disabled={busy}>
           {busy ? 'שולחים קוד...' : 'הרשמה'}
         </button>
-        <p style={st.note}>נשלח לכם קוד למייל לאישור (רק בהרשמה) · מתחילים עם {START_COINS} מטבעות 🎁</p>
+        <p style={st.note}>נשלח לכם קוד למייל לאישור (רק בהרשמה) · מתחילים עם {START_COINS} מטבעות</p>
         <button type="button" style={st.switchLink} onClick={onLogin}>כבר יש לי חשבון</button>
       </form>
     </>
@@ -554,10 +555,10 @@ function Profile({ profile, onChange }) {
   const adventures = trips.length;
 
   const TABS = [
-    ['adv', '🎒 הרפתקאות'],
-    ['fav', `❤️ מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
-    ['ach', '🏅 הישגים'],
-    ['me', '⚙️ פרטים'],
+    ['adv', 'הרפתקאות'],
+    ['fav', `מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
+    ['ach', 'הישגים'],
+    ['me', 'פרטים'],
   ];
 
   return (
@@ -567,10 +568,10 @@ function Profile({ profile, onChange }) {
         <div style={st.heroTop}>
           <label
             htmlFor="pfAvatar"
-            style={{ ...st.avatar, boxShadow: '0 0 0 3px rgba(255,255,255,.7)', cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${profile.avatar})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
+            style={{ ...st.avatar, background: '#FFF4EA', cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${profile.avatar})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
             title="החלפת תמונה"
           >
-            {profile.avatar ? null : <img src="/phoenix-pin.png" alt="" style={st.avatarImg} />}
+            {profile.avatar ? null : <span style={{ fontSize: 34, fontWeight: 800, color: '#B4561B' }}>{(profile.name || '?').trim().charAt(0)}</span>}
           </label>
           <input
             id="pfAvatar"
@@ -603,26 +604,26 @@ function Profile({ profile, onChange }) {
           ) : (
             <h1 style={st.name}>
               {profile.name}{' '}
-              <button type="button" style={{ ...st.link, color: '#fff', textDecoration: 'underline' }} onClick={() => setEditing(true)}>עריכה</button>
+              <button type="button" style={{ ...st.link, color: '#B4561B', textDecoration: 'underline' }} onClick={() => setEditing(true)}>עריכה</button>
             </h1>
           )}
             {profile.username ? <p style={st.handle} dir="ltr">@{profile.username}</p> : null}
-            {profile.city?.name ? <p style={st.heroSmall}>📍 {profile.city.name}</p> : null}
+            {profile.city?.name ? <p style={st.heroSmall}>{profile.city.name}</p> : null}
           </div>
         </div>
         <div style={st.heroStats}>
           <div style={st.heroStat}>
-            <img src="/coin.png" alt="" style={{ width: 26, height: 26 }} />
+            <Icon name="star" size={22} style={{ color: '#E8782A' }} />
             <b style={st.heroNum}>{wallet.coins}</b>
             <small style={st.heroLabel}>מטבעות</small>
           </div>
           <div style={st.heroStat}>
-            <span style={{ fontSize: 22 }} aria-hidden="true">🧭</span>
+            <Icon name="route" size={22} style={{ color: '#E8782A' }} />
             <b style={st.heroNum}>{adventures}</b>
             <small style={st.heroLabel}>הרפתקאות</small>
           </div>
           <div style={st.heroStat}>
-            <span style={{ fontSize: 22 }} aria-hidden="true">📍</span>
+            <Icon name="pin" size={22} style={{ color: '#E8782A' }} />
             <b style={st.heroNum}>{places.length}</b>
             <small style={st.heroLabel}>מקומות</small>
           </div>
@@ -642,7 +643,7 @@ function Profile({ profile, onChange }) {
         <>
       {saved.length ? (
         <>
-          <h2 style={st.section}>ההרפתקאות שלי 🎒</h2>
+          <h2 style={st.section}>ההרפתקאות שלי</h2>
           <ul style={st.list} aria-label="ההרפתקאות שלי">
             {saved.map((a) => (
               <li key={a.key} style={st.item}>
@@ -669,11 +670,11 @@ function Profile({ profile, onChange }) {
 
       {quests.length ? (
         <>
-          <h2 style={st.section}>מסעות שסיימתי 🏆</h2>
+          <h2 style={st.section}>מסעות שסיימתי</h2>
           <ul style={st.list} aria-label="מסעות שסיימתי">
             {quests.map((q) => (
               <li key={q.at} style={st.item}>
-                <span style={{ fontSize: 26 }} aria-hidden="true">🎁</span>
+                <Icon name="gift" size={26} style={{ color: '#E8782A' }} />
                 <span style={{ display: 'grid', gap: 2 }}>
                   <b style={st.itemTitle}>{q.title}</b>
                   <span style={st.itemDate}>{new Date(q.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })} · {q.places} מקומות</span>
@@ -739,14 +740,14 @@ function Profile({ profile, onChange }) {
           </>
         ) : (
           <div style={st.card}>
-            <p style={{ margin: 0, color: '#6b7b88' }}>עוד אין מועדפים. לוחצים על ♥ בהרפתקה או במקום – והם יופיעו כאן.</p>
+            <p style={{ margin: 0, color: '#6b7b88' }}>עוד אין מועדפים. לוחצים על בהרפתקה או במקום – והם יופיעו כאן.</p>
           </div>
         )
       ) : null}
 
       {tab === 'ach' ? (
         <>
-          <p style={st.heroSmall}>כל הישג שווה {ACHIEVEMENT_REWARD} מטבעות 🪙</p>
+          <p style={st.heroSmall}>כל הישג שווה {ACHIEVEMENT_REWARD} מטבעות</p>
       <h2 style={st.section}>הישגים</h2>
       <ul style={st.list} aria-label="הישגים">
         {achievements.map((a) => (
@@ -818,30 +819,30 @@ function Stat({ n, label }) {
   );
 }
 
-const INK = '#16324A';
+const INK = '#1F2A33';
 const MUTED = '#6b7b88';
-const LINE = '#E5EEF4';
-const card = { background: '#fff', border: `2px solid ${LINE}`, boxShadow: `0 5px 0 ${LINE}`, borderRadius: 22 };
+const LINE = '#E6DED2';
+const card = { background: '#fff', border: `2px solid ${LINE}`, boxShadow: 'none', borderRadius: 22 };
 
 const st = {
-  heroCard: { borderRadius: 26, padding: '18px 16px 14px', background: 'linear-gradient(135deg, #F26B1D 0%, #FF9A3C 55%, #FFC93C 100%)', color: '#fff', display: 'grid', gap: 14, boxShadow: '0 10px 24px rgba(242,107,29,.30)', borderBottom: '5px solid #C2520F' },
+  heroCard: { borderRadius: 26, padding: '18px 16px 14px', background: '#fff', color: '#1F2A33', display: 'grid', gap: 14, border: '1.5px solid #E6DED2' },
   heroTop: { display: 'flex', alignItems: 'center', gap: 14 },
-  handle: { margin: '2px 0 0', color: 'rgba(255,255,255,.9)', fontWeight: 700, fontSize: '0.9rem', textAlign: 'right' },
+  handle: { margin: '2px 0 0', color: '#7A6E60', fontWeight: 700, fontSize: '0.9rem', textAlign: 'right' },
   heroSmall: { margin: '2px 0 0', fontSize: '0.85rem', opacity: 0.9 },
   heroStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
-  heroStat: { background: 'rgba(255,255,255,.95)', color: '#16324A', borderRadius: 16, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 0 },
+  heroStat: { background: '#FBF8F3', color: '#1F2A33', borderRadius: 14, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 0 },
   heroNum: { fontSize: '1.35rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 },
   heroLabel: { color: '#6b7b88', fontSize: 12, fontWeight: 600 },
   tabs: { display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0', scrollbarWidth: 'none' },
-  tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A', whiteSpace: 'nowrap' },
-  tabOn: { background: '#FFF0DF', borderColor: '#FFA14A', color: '#B3561A' },
+  tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', whiteSpace: 'nowrap' },
+  tabOn: { background: '#FFF0DF', borderColor: '#E8782A', color: '#B3561A' },
   switchLink: { background: 'none', border: 0, padding: 8, color: '#EE7A16', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF6E5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
   bar: { height: 12, borderRadius: 999, background: '#F3E7D7', marginTop: 6, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#FFC24A,#FF8A2A)' },
+  barFill: { height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#FFC24A,#E8782A)' },
   favOpen: { flex: 1, minWidth: 0, background: 'none', border: 0, padding: 0, textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' },
   favX: { width: 40, height: 40, borderRadius: '50%', border: '1px solid #F5C9CB', background: '#FFF0F0', color: '#E5484D', fontSize: 18, cursor: 'pointer', flex: '0 0 auto' },
-  app: { minHeight: '100dvh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #FFFFFF', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
+  app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hero: { display: 'grid', justifyItems: 'center', textAlign: 'center', gap: 6, marginTop: 10 },
   heroBird: { width: 110, height: 110, objectFit: 'contain' },
@@ -852,7 +853,7 @@ const st = {
   input: { font: 'inherit', fontSize: '1rem', padding: 12, border: `2px solid ${LINE}`, borderRadius: 12, background: '#fff', color: INK, width: '100%', boxSizing: 'border-box' },
   inputError: { borderColor: '#d92d20' },
   error: { margin: 0, color: '#b42318', fontSize: '0.85rem' },
-  primary: { marginTop: 6, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', textShadow: '0 1px 0 rgba(150,60,0,.25)', background: '#FFA14A', border: 0, boxShadow: '0 5px 0 #D9741F', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { marginTop: 6, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
   note: { margin: 0, fontSize: '0.8rem', color: MUTED, textAlign: 'center' },
   suggestWrap: { position: 'relative', height: 0 },
   suggest: { position: 'absolute', top: 4, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 2, textAlign: 'start', background: '#fff', border: '2px solid #EE7A16', borderRadius: 12, padding: '10px 12px', boxShadow: '0 6px 18px rgba(20,33,43,.12)', cursor: 'pointer', font: 'inherit', color: INK },
@@ -894,7 +895,7 @@ const st = {
   cityList: { position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10, listStyle: 'none', margin: '4px 0 0', padding: 4, background: '#fff', border: `2px solid ${LINE}`, borderRadius: 12, boxShadow: '0 10px 24px rgba(20,33,61,.12)' },
   cityHit: { display: 'block', width: '100%', textAlign: 'right', background: 'none', border: 0, padding: '8px 10px', font: 'inherit', fontSize: 14, cursor: 'pointer', color: INK, borderRadius: 8 },
   pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#EE7A16', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 6 },
-  favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A', marginTop: 8 },
+  favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', marginTop: 8 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };
 
@@ -902,7 +903,7 @@ const st = {
 function ResetVisited() {
   const [ask, setAsk] = useState(false);
   const [done, setDone] = useState(false);
-  if (done) return <p style={{ ...st.since, color: '#1C8B5A', fontWeight: 700 }}>✓ המקומות שביקרת בהם אופסו</p>;
+  if (done) return <p style={{ ...st.since, color: '#1C8B5A', fontWeight: 700 }}>המקומות שביקרת בהם אופסו</p>;
   return ask ? (
     <div style={st.confirm}>
       <span>לאפס את כל המקומות שביקרת בהם? המפה שלי תתרוקן, ואי אפשר לבטל. המטבעות וההישגים נשארים.</span>
@@ -926,7 +927,7 @@ function ResetVisited() {
     </div>
   ) : (
     <button type="button" style={st.logout} onClick={() => setAsk(true)}>
-      🗺️ איפוס המקומות שביקרתי בהם
+      איפוס המקומות שביקרתי בהם
     </button>
   );
 }

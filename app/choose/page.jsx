@@ -2,6 +2,7 @@
 
 // עד 3 אפשרויות להרפתקה (אחרי "בחר את ההרפתקה שלך"): הכי טובות לפי הדירוג – וואו, שווה את המאמץ, נסתרות.
 // לכל אחת: זמנים, כמה תחנות, מה מחכה, ומפה עם סימן שאלה. התחנות עצמן לא נחשפות עד שבוחרים.
+import Icon from '../../components/Icon';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { TeaserMap } from '../../components/AdventureTeaser';
@@ -83,9 +84,9 @@ function Choose() {
       <h1 style={st.h1}>
         {!data ? 'מחפשים הרפתקאות...' : data.notice ? (data.options.length === 1 ? 'ההרפתקה הכי קרובה למה שביקשתם' : `${data.options.length} ההרפתקאות הכי קרובות למה שביקשתם`) : data.options.length === 1 ? 'נמצאה הרפתקה אחת מתאימה' : `נמצאו ${data.options.length} הרפתקאות מתאימות`}
       </h1>
-      <p style={st.sub}>{data?.options.length === 1 ? 'זו ההרפתקה שמצאנו.' : 'בחרו את מה שהכי מתאים.'} המקומות עצמם נחשפים רק אחרי שבוחרים 🤫</p>
+      <p style={st.sub}>{data?.options.length === 1 ? 'זו ההרפתקה שמצאנו.' : 'בחרו את מה שהכי מתאים.'} המקומות עצמם נחשפים רק אחרי שבוחרים</p>
 
-      {data?.notice ? <p style={st.notice}>💡 {data.notice}</p> : null}
+      {data?.notice ? <p style={st.notice}>{data.notice}</p> : null}
       {error ? <p style={st.status}>{error}</p> : null}
       {data?.noFresh ? <NoFreshModal region={data.region} query={query} /> : null}
       {!data && !error ? <p style={st.status}>מחפשים את ההרפתקאות הכי טובות...</p> : null}
@@ -106,9 +107,9 @@ function Choose() {
           <TeaserMap stops={o.spots} origin={data.origin} height={170} />
 
           <div style={st.facts}>
-            <Fact icon="⏱️" label="סך הכל" value={formatMinutes(o.totalMinutes)} />
-            {o.driveMinutes ? <Fact icon="🚗" label="נסיעה לשם" value={formatMinutes(o.driveMinutes)} /> : null}
-            <Fact icon="📍" label="תחנות" value={o.stopCount} />
+            <Fact icon="clock" label="סך הכל" value={formatMinutes(o.totalMinutes)} />
+            {o.driveMinutes ? <Fact icon="car" label="נסיעה לשם" value={formatMinutes(o.driveMinutes)} /> : null}
+            <Fact icon="pin" label="תחנות" value={o.stopCount} />
           </div>
           {o.types.length ? (
             <p style={{ margin: 0, fontSize: 14 }}>
@@ -120,7 +121,7 @@ function Choose() {
             {INDICES.map(({ key, icon, label }) => (
               <div key={key} style={st.scoreRow}>
                 <span style={{ flex: 1, fontSize: 14 }}>
-                  <span aria-hidden="true">{icon}</span> {label}
+                  {label}
                 </span>
                 <Dots value={o.scores?.[key]} label={label} />
               </div>
@@ -140,7 +141,7 @@ function Choose() {
 function Fact({ icon, label, value }) {
   return (
     <div style={st.fact}>
-      <span aria-hidden="true" style={{ fontSize: 20 }}>{icon}</span>
+      <Icon name={icon} size={20} style={{ color: '#B4561B' }} />
       <small style={st.muted}>{label}</small>
       <b>{value}</b>
     </div>
@@ -164,7 +165,7 @@ function Dots({ value, label }) {
 }
 
 const st = {
-  page: { maxWidth: 560, margin: '0 auto', padding: '16px 16px 40px', display: 'grid', gap: 16, fontFamily: 'Rubik, sans-serif', color: '#16324A' },
+  page: { maxWidth: 560, margin: '0 auto', padding: '16px 16px 40px', display: 'grid', gap: 16, fontFamily: 'Rubik, sans-serif', color: '#1F2A33' },
   back: { justifySelf: 'start', border: 0, background: '#fff', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit', color: 'inherit' },
   h1: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: '-8px 0 0', color: '#5B6475' },
@@ -181,5 +182,5 @@ const st = {
   scores: { background: '#FFF8E8', borderRadius: 16, padding: '10px 12px', display: 'grid', gap: 8 },
   scoreRow: { display: 'flex', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: '50%', display: 'inline-block' },
-  pick: { border: 0, borderRadius: 18, background: '#FFA14A', color: '#fff', textShadow: '0 1px 0 rgba(150,60,0,.25)', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #D9741F' },
+  pick: { border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },
 };

@@ -4,18 +4,19 @@
 // על המקום · איך מגיעים · ציוד נדרש · עונה / זמן מומלץ · שעות פתיחה · חשוב לדעת · הערות נוספות
 // ולמטה ניווט: לחנייה ברכב (תמיד), ולנקודה ברגל – רק כש-showSpot. nav={false} – בלי הניווט (מוצג במקום אחר).
 
+import Icon from './Icon';
 import NavButtons from './NavButtons';
 
 export default function PlaceInfo({ place, showSpot = false, gear = null, showDescription = true, nav = true }) {
   const p = place || {};
   const sections = [
     showDescription && p.description && ['ℹ️', 'על המקום', p.description],
-    (p.directions || p.parking) && ['🚗', 'איך מגיעים', [p.directions, p.parking && `חניה: ${p.parking}`].filter(Boolean).join('\n')],
-    (p.equipment || gear) && ['🎒', 'ציוד נדרש', p.equipment || gear],
-    p.season && ['🗓️', 'עונה / זמן מומלץ', p.season],
-    p.hours && ['🕒', 'שעות פתיחה', p.hours],
-    p.tips && ['⚠️', 'חשוב לדעת', p.tips],
-    p.notes && ['📝', 'הערות נוספות', p.notes],
+    (p.directions || p.parking) && ['car', 'איך מגיעים', [p.directions, p.parking && `חניה: ${p.parking}`].filter(Boolean).join('\n')],
+    (p.equipment || gear) && ['boot', 'ציוד נדרש', p.equipment || gear],
+    p.season && ['calendar', 'עונה / זמן מומלץ', p.season],
+    p.hours && ['clock', 'שעות פתיחה', p.hours],
+    p.tips && ['info', 'חשוב לדעת', p.tips],
+    p.notes && ['info', 'הערות נוספות', p.notes],
   ].filter(Boolean);
 
   return (
@@ -23,7 +24,7 @@ export default function PlaceInfo({ place, showSpot = false, gear = null, showDe
       {sections.map(([icon, label, text]) => (
         <section key={label} style={s.sec}>
           <h3 style={s.h3}>
-            <span aria-hidden="true">{icon}</span> {label}
+            <Icon name={icon} size={17} style={{ verticalAlign: '-3px', color: '#B4561B' }} /> {label}
           </h3>
           <p style={s.text}>{text}</p>
         </section>

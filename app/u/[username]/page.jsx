@@ -44,12 +44,12 @@ export default function UserMapPage() {
               <div style={{ minWidth: 0 }}>
                 <h1 style={st.title}>{user.name}</h1>
                 <p style={{ ...st.sub, color: '#EE7A16', fontWeight: 700 }} dir="ltr">@{user.username}</p>
-                {user.city ? <p style={st.sub}>📍 {user.city}</p> : null}
+                {user.city ? <p style={st.sub}>{user.city}</p> : null}
                 {user.likes?.length ? <p style={st.sub}>אוהב/ת: {user.likes.join(', ')}</p> : null}
               </div>
             </header>
             {user.hidden ? (
-              <p style={st.sub}>🔒 המשתמש הזה בחר להסתיר את המפה שלו.</p>
+              <p style={st.sub}>המשתמש הזה בחר להסתיר את המפה שלו.</p>
             ) : (
               <>
                 <div style={st.stats}>
@@ -105,11 +105,11 @@ function Stat({ n, label }) {
   );
 }
 
-const INK = '#16324A';
+const INK = '#1F2A33';
 const MUTED = '#6b7b88';
 const LINE = '#e3e9ef';
 const st = {
-  app: { minHeight: '100dvh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #FFFFFF', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
+  app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
   back: { color: '#EE7A16', fontWeight: 700, textDecoration: 'none', fontSize: 14 },
   head: { display: 'flex', alignItems: 'center', gap: 14 },

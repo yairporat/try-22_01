@@ -3,6 +3,7 @@
 // בחירת נקודת היציאה: המיקום שלי עכשיו, עיר מהרשימה, או כל מקום אחר בחיפוש (כתובת, יישוב, מקום).
 // compact: מציג שורה אחת עם כפתור "שינוי"; בלחיצה נפתח חלון בחירה.
 
+import Icon from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, CUSTOM, MY_LOCATION, loadCustomOrigin, loadOriginChoice, originLabel, saveCustomOrigin, saveOriginChoice } from '../lib/origin';
 
@@ -21,7 +22,7 @@ export default function OriginPicker({ onChange, startOpen = false, compact = tr
   return (
     <>
       <button type="button" style={s.row} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <span aria-hidden="true">📍</span>
+        <Icon name="pin" size={16} style={{ color: '#B4561B' }} />
         <span style={s.muted}>{label}</span>
         <b style={s.value}>{originLabel(choice)}</b>
         {compact && <span style={s.change}>שינוי</span>}
@@ -107,7 +108,7 @@ export function OriginSheet({ current, onPick, onClose }) {
           </div>
         ) : (
           <div style={s.list}>
-            {option(MY_LOCATION, '📡 המיקום שלי עכשיו', 'לפי ה-GPS של הטלפון')}
+            {option(MY_LOCATION, 'המיקום שלי עכשיו', 'לפי ה-GPS של הטלפון')}
             {custom && option(CUSTOM, `⭐ ${custom.name}`, 'המקום האחרון שחיפשתם')}
             <p style={s.groupLabel}>ערים</p>
             <div style={s.cities}>
@@ -126,22 +127,22 @@ export function OriginSheet({ current, onPick, onClose }) {
 
 const font = '"Rubik", system-ui, sans-serif';
 const s = {
-  row: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', background: '#fff', border: '1px solid #D5DFEB', borderRadius: 999, padding: '8px 14px', fontSize: 14, cursor: 'pointer', fontFamily: font, color: '#16324A', width: 'fit-content', margin: '0 auto' },
+  row: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', background: '#fff', border: '1px solid #D5DFEB', borderRadius: 999, padding: '8px 14px', fontSize: 14, cursor: 'pointer', fontFamily: font, color: '#1F2A33', width: 'fit-content', margin: '0 auto' },
   muted: { color: '#5B6677' },
   value: { color: '#EE7A16' },
   change: { color: '#C2520F', fontWeight: 600, fontSize: 13, marginInlineStart: 4 },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 3500, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: font },
-  sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '85dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(18px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#16324A' },
+  sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '85dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(18px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#1F2A33' },
   handle: { width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' },
   h2: { margin: 0, fontSize: 19, fontWeight: 700, textAlign: 'center' },
   input: { font: 'inherit', fontSize: 16, padding: '12px 14px', borderRadius: 14, border: '1px solid #D5DFEB', width: '100%', boxSizing: 'border-box' },
   list: { display: 'grid', gap: 8 },
-  opt: { display: 'grid', gap: 2, textAlign: 'start', background: '#F6F9FC', border: '2px solid transparent', borderRadius: 14, padding: '10px 12px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: font, color: '#16324A' },
+  opt: { display: 'grid', gap: 2, textAlign: 'start', background: '#F6F9FC', border: '2px solid transparent', borderRadius: 14, padding: '10px 12px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: font, color: '#1F2A33' },
   optOn: { borderColor: '#EE7A16', background: '#FFF0DF' },
   sub: { fontSize: 12, color: '#5B6677', fontWeight: 400 },
   status: { margin: 0, fontSize: 14, color: '#5B6677', textAlign: 'center' },
   groupLabel: { margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: '#3A4658' },
   cities: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  city: { border: '1px solid #D5DFEB', background: '#fff', borderRadius: 999, padding: '7px 12px', fontSize: 13, cursor: 'pointer', fontFamily: font, color: '#16324A' },
+  city: { border: '1px solid #D5DFEB', background: '#fff', borderRadius: 999, padding: '7px 12px', fontSize: 13, cursor: 'pointer', fontFamily: font, color: '#1F2A33' },
   cityOn: { background: '#EE7A16', borderColor: '#EE7A16', color: '#fff' },
 };

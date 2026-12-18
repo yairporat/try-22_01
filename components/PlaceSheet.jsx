@@ -61,12 +61,12 @@ export default function PlaceSheet({ id, visit, rating, onClose }) {
             ) : null}
             {p.region ? <span style={s.chip}>{p.region}</span> : null}
             {place?.difficulty ? <span style={s.chip}>{place.difficulty}</span> : null}
-            {place?.visitMinutes ? <span style={s.chip}>⏱ {place.visitMinutes} דקות</span> : null}
+            {place?.visitMinutes ? <span style={s.chip}>{place.visitMinutes} דקות</span> : null}
           </div>
           {rating ? <Birds value={rating.avg} size={18} /> : null}
           {visit?.visits?.length ? (
             <p style={s.visited}>
-              ✓ ביקרת כאן {visit.visits.length > 1 ? `${visit.visits.length} פעמים, לאחרונה ` : ''}ב-{formatDate(lastVisit(visit))}
+              ביקרת כאן {visit.visits.length > 1 ? `${visit.visits.length} פעמים, לאחרונה ` : ''}ב-{formatDate(lastVisit(visit))}
             </p>
           ) : null}
         </div>
@@ -88,7 +88,7 @@ export default function PlaceSheet({ id, visit, rating, onClose }) {
 const font = '"Rubik", system-ui, sans-serif';
 const s = {
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2500, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: font },
-  sheet: { position: 'relative', background: '#F6F9FC', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(22px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#16324A' },
+  sheet: { position: 'relative', background: '#F6F9FC', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(22px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#1F2A33' },
   handle: { width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' },
   x: { position: 'absolute', top: 10, left: 12, width: 34, height: 34, borderRadius: '50%', border: 0, background: '#fff', boxShadow: '0 2px 8px rgba(20,33,61,.12)', cursor: 'pointer', fontSize: 14, zIndex: 2 },
   gallery: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none' },
@@ -103,7 +103,7 @@ const s = {
   box: { background: '#fff', borderRadius: 16, padding: 12, border: '1px solid #E3EAF3', display: 'grid', gap: 6 },
   line: { margin: 0, fontSize: 14, lineHeight: 1.5 },
   navRow: { display: 'flex', gap: 10 },
-  nav: { flex: 1, textAlign: 'center', background: '#EE7A16', color: '#fff', borderRadius: 999, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: '0 4px 0 #C9621A' },
-  waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: '0 4px 0 #1a9fd1' },
+  nav: { flex: 1, textAlign: 'center', background: '#EE7A16', color: '#fff', borderRadius: 999, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: 'none' },
+  waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: 'none' },
   again: { border: '2px solid #F26B1D', background: '#fff', color: '#C2520F', borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: font },
 };

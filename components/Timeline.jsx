@@ -3,6 +3,7 @@
 // לוח הזמנים של ההרפתקה: נסיעה אל התחנה הראשונה, ביקורים, נסיעות בין התחנות וחזרה.
 // הזמנים מגיעים מההערכה של השרת, ומתעדכנים לזמני נסיעה לפי הכבישים כשיש חיבור.
 
+import Icon from './Icon';
 import { useEffect, useState } from 'react';
 import { driveTime, formatKm, formatMinutes, hasCoords } from '../lib/travel';
 
@@ -97,7 +98,7 @@ export default function Timeline({ adventure }) {
         </p>
       ) : null}
       {trafficMin > 0 || legs.some((l) => l.traffic) ? (
-        <p style={st.small}>🚦 זמני הנסיעה כוללים עומסי תנועה צפויים לשעות שבהן תהיו בדרך{trafficMin > 0 ? ` (בערך ${formatMinutes(trafficMin)} נוספות)` : ''}.</p>
+        <p style={st.small}>זמני הנסיעה כוללים עומסי תנועה צפויים לשעות שבהן תהיו בדרך{trafficMin > 0 ? ` (בערך ${formatMinutes(trafficMin)} נוספות)` : ''}.</p>
       ) : null}
       <p style={st.small}>🅿️ הסה״כ כולל גם כ-{PARK_MINUTES} דק' חניה והתארגנות בכל תחנה.</p>
       {legs.some((l) => l.estimated) ? <p style={st.small}>זמני נסיעה שמסומנים ב"כ-" הם הערכה.</p> : null}
@@ -105,10 +106,13 @@ export default function Timeline({ adventure }) {
   );
 }
 
-function Leg({ leg, text, icon = '🚗' }) {
+const LEG_ICON = { '🏁': 'flag', '🥪': 'clock', '🏠': 'home', '🚗': 'car' };
+function Leg({ leg, text, icon = 'car' }) {
   return (
     <li style={st.leg}>
-      <span style={st.legIcon} aria-hidden="true">{icon}</span>
+      <span style={st.legIcon} aria-hidden="true">
+        <Icon name={LEG_ICON[icon] || icon} size={18} />
+      </span>
       <span style={{ flex: 1 }}>{text}</span>
       <span style={st.legTime}>
         {leg.estimated ? 'כ-' : ''}
@@ -151,7 +155,7 @@ function initialLegs(adv) {
 
 const MUTED = '#64748b';
 const st = {
-  box: { background: '#fff', borderRadius: 20, boxShadow: '0 5px 0 #E5EEF4', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: '0 0 20px' },
+  box: { background: '#fff', borderRadius: 20, boxShadow: 'none', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: '0 0 20px' },
   title: { margin: 0, fontSize: 18 },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 },
   leg: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: MUTED, padding: '2px 4px', borderInlineStart: '3px dotted #cbd5e1', marginInlineStart: 14 },

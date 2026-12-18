@@ -58,7 +58,7 @@ export default function WalkMap({ stop, onClose }) {
         addCartoonImages(map);
         map.addSource('walk', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } } });
         map.addLayer({ id: 'walk-case', type: 'line', source: 'walk', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10 } });
-        map.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FF8A2A', 'line-width': 5, 'line-dasharray': [1.4, 1] } });
+        map.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E8782A', 'line-width': 5, 'line-dasharray': [1.4, 1] } });
         const pin = (txt, bg) => {
           const el = document.createElement('div');
           el.style.cssText = `width:38px;height:38px;border-radius:50%;background:${bg};border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:18px`;
@@ -66,7 +66,7 @@ export default function WalkMap({ stop, onClose }) {
           return el;
         };
         new lib.Marker({ element: pin('🅿️', '#2E86DE') }).setLngLat(line[0]).addTo(map);
-        new lib.Marker({ element: pin('🏁', '#FFA14A') }).setLngLat(line[line.length - 1]).addTo(map);
+        new lib.Marker({ element: pin('🏁', '#E8782A') }).setLngLat(line[line.length - 1]).addTo(map);
         const dot = document.createElement('div');
         dot.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(30,136,255,.25)';
         meRef.current = new lib.Marker({ element: dot });
@@ -97,7 +97,7 @@ export default function WalkMap({ stop, onClose }) {
           ✕
         </button>
         <div style={s.title}>
-          <b>🥾 אל {stop.name}</b>
+          <b>אל {stop.name}</b>
           {walk?.points?.length ? (
             <small>
               {walk.km >= 1 ? `${walk.km.toFixed(1)} ק״מ` : `${Math.round(walk.km * 1000)} מ׳`} · כ-{formatMinutes(walk.minutes)} הליכה
@@ -111,9 +111,9 @@ export default function WalkMap({ stop, onClose }) {
       ) : null}
       {walk?.points?.length ? (
         <div style={s.bottom}>
-          {geoErr ? <small style={{ color: '#B42318' }}>אין גישה למיקום – אפשר לאשר אותה בהגדרות הדפדפן</small> : <small>🔵 הנקודה הכחולה – אתם. 🅿️ החניה · 🏁 היעד</small>}
+          {geoErr ? <small style={{ color: '#B42318' }}>אין גישה למיקום – אפשר לאשר אותה בהגדרות הדפדפן</small> : <small>הנקודה הכחולה – אתם. 🅿️ החניה · היעד</small>}
           <button type="button" onClick={toMe} disabled={!me} style={{ ...s.me, opacity: me ? 1 : 0.5 }}>
-            📍 אליי
+            אליי
           </button>
         </div>
       ) : null}
@@ -125,9 +125,9 @@ const s = {
   wrap: { position: 'fixed', inset: 0, zIndex: 3000, background: '#CDEA9A', direction: 'rtl', fontFamily: '"Rubik", system-ui, sans-serif' },
   map: { position: 'absolute', inset: 0 },
   top: { position: 'absolute', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 12, right: 12, display: 'flex', gap: 8, alignItems: 'center', zIndex: 2 },
-  close: { width: 46, height: 46, borderRadius: 16, border: '2px solid #E5EEF4', background: '#fff', boxShadow: '0 4px 0 #E5EEF4', fontSize: 18, fontWeight: 900, cursor: 'pointer', color: '#16324A' },
-  title: { flex: 1, display: 'grid', background: '#fff', border: '2px solid #E5EEF4', boxShadow: '0 4px 0 #E5EEF4', borderRadius: 16, padding: '7px 12px', color: '#16324A', fontSize: 15 },
-  bottom: { position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '2px solid #E5EEF4', boxShadow: '0 4px 0 #E5EEF4', borderRadius: 18, padding: '10px 12px', zIndex: 2, color: '#16324A' },
-  me: { marginInlineStart: 'auto', border: 0, borderRadius: 14, background: '#FFA14A', boxShadow: '0 4px 0 #D9741F', color: '#fff', fontWeight: 900, padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
-  msg: { position: 'absolute', top: '45%', left: 20, right: 20, textAlign: 'center', background: '#fff', borderRadius: 18, padding: 16, boxShadow: '0 6px 20px rgba(0,0,0,.15)', zIndex: 2, color: '#16324A' },
+  close: { width: 46, height: 46, borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', boxShadow: 'none', fontSize: 18, fontWeight: 900, cursor: 'pointer', color: '#1F2A33' },
+  title: { flex: 1, display: 'grid', background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 16, padding: '7px 12px', color: '#1F2A33', fontSize: 15 },
+  bottom: { position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 18, padding: '10px 12px', zIndex: 2, color: '#1F2A33' },
+  me: { marginInlineStart: 'auto', border: 0, borderRadius: 14, background: '#E8782A', boxShadow: 'none', color: '#fff', fontWeight: 900, padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
+  msg: { position: 'absolute', top: '45%', left: 20, right: 20, textAlign: 'center', background: '#fff', borderRadius: 18, padding: 16, boxShadow: '0 6px 20px rgba(0,0,0,.15)', zIndex: 2, color: '#1F2A33' },
 };

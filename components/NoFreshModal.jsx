@@ -26,10 +26,10 @@ export default function NoFreshModal({ region, query }) {
         </h2>
         <p style={st.text}>אין מקומות חדשים שמתאימים למה שבחרתם. מה עושים?</p>
         <button type="button" style={BTN} onClick={withVisited}>
-          🔁 להראות גם מקומות שכבר הייתי בהם
+          להראות גם מקומות שכבר הייתי בהם
         </button>
         <button type="button" style={BTN_SOFT} onClick={() => router.push('/new')}>
-          🧭 לשנות את ההרפתקה
+          לשנות את ההרפתקה
         </button>
       </div>
     </div>

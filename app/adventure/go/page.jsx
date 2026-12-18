@@ -6,6 +6,7 @@
 // וגם בו אפשר לאמת או לדלג. אחרי כל התחנות – לחיצה ארוכה על "סיום ההרפתקה" ומסך סיכום.
 // מנהל מחובר יכול לאמת תחנה בלי להיות במקום (לבדיקות).
 
+import Icon from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdventureMap from '../../../components/AdventureMap';
@@ -340,11 +341,11 @@ export default function GoPage() {
             <p style={st.progressText}>
               {verifiedCount} מתוך {stops.length} תחנות הושלמו{Object.keys(skipped).length ? ` · דילגת על ${stops.filter((x) => skipped[x.id]).length}` : ''}
             </p>
-            <p style={{ ...st.progressText, fontWeight: 800, color: '#C2520F' }}>🪙 ההרפתקה שווה <bdi dir="ltr">{adventurePoints(stops)}</bdi> נקודות</p>
+            <p style={{ ...st.progressText, fontWeight: 800, color: '#C2520F' }}>ההרפתקה שווה <bdi dir="ltr">{adventurePoints(stops)}</bdi> נקודות</p>
           </div>
           <div style={{ display: 'grid', gap: 6, flex: '0 0 auto' }}>
             <button type="button" style={st.pauseBtn} onClick={() => router.push('/')}>
-              ⏸ עצירה
+              עצירה
             </button>
             {!allHandled && (
               <button type="button" style={st.endBtn} onClick={() => setEnding('confirm')}>
@@ -355,7 +356,7 @@ export default function GoPage() {
         </header>
         <div style={st.progress} aria-hidden="true">
           {stops.map((s, i) => (
-            <span key={s.id} style={{ ...st.seg, background: trip.verified[s.id] ? '#58CC02' : skipped[s.id] ? '#B9C3CF' : i === current ? '#FFA14A' : '#E5EEF4' }} />
+            <span key={s.id} style={{ ...st.seg, background: trip.verified[s.id] ? '#58CC02' : skipped[s.id] ? '#B9C3CF' : i === current ? '#E8782A' : '#E6DED2' }} />
           ))}
         </div>
 
@@ -396,8 +397,8 @@ export default function GoPage() {
                       {s.description ? <span style={st.tDesc}>{s.description}</span> : <span style={st.tDesc}><TypeIcon type={s.type} /> {s.type}</span>}
                       <span style={st.tMetrics}>
                         <span><b style={st.metric}>{s.visitMinutes || ''}</b>/דק'</span>
-                        {airM !== null ? <span>📍 <b style={st.metric}>{airM < 1000 ? `${Math.round(airM)} מ'` : formatKm(airM / 1000)}</b> ממך</span> : null}
-                        {driveMin ? <span>🚗 <b style={st.metric}>{formatMinutes(driveMin)}</b>{userPos ? ' נסיעה' : ''}</span> : null}
+                        {airM !== null ? <span><Icon name="pin" size={14} style={{ verticalAlign: '-2px' }} /> <b style={st.metric}>{airM < 1000 ? `${Math.round(airM)} מ'` : formatKm(airM / 1000)}</b> ממך</span> : null}
+                        {driveMin ? <span><Icon name="car" size={14} style={{ verticalAlign: '-2px' }} /> <b style={st.metric}>{formatMinutes(driveMin)}</b>{userPos ? ' נסיעה' : ''}</span> : null}
                         <span style={st.tType}><TypeIcon type={s.type} /> {s.type}</span>
                       </span>
                     </span>
@@ -424,7 +425,7 @@ export default function GoPage() {
         <div style={st.footInner}>
           {allHandled ? (
             <>
-              <p style={st.eta}>{stops.some((s) => skipped[s.id]) ? '🏁 סיימת את המסלול (דילגת על חלק מהתחנות)' : '🎉 עברת את כל התחנות!'}</p>
+              <p style={st.eta}>{stops.some((s) => skipped[s.id]) ? 'סיימת את המסלול (דילגת על חלק מהתחנות)' : 'עברת את כל התחנות!'}</p>
               <HoldButton onConfirm={finishAll} />
             </>
           ) : (
@@ -589,7 +590,7 @@ function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrive
       </div>
       {admin && (
         <button type="button" style={st.adminBtn} onClick={() => onArrived('admin')}>
-          🛠 אימות מנהל (בלי להיות במקום)
+          אימות מנהל (בלי להיות במקום)
         </button>
       )}
       {locStatus === 'denied' && verify.state === 'idle' && <p style={st.small}>אין גישה למיקום. אפשר לאפשר אותה בהגדרות הדפדפן.</p>}
@@ -657,7 +658,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
         <div style={st.chips}>
           <span style={st.tag}><TypeIcon type={stop.type} /> {stop.type}</span>
           <span style={st.chip}>{stop.difficulty}</span>
-          <span style={st.chip}>⏱ ביקור {stop.visitTime}</span>
+          <span style={st.chip}>ביקור {stop.visitTime}</span>
         </div>
       </header>
 
@@ -666,7 +667,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
 
       <Reviews placeIds={[stop.id]} limit={3} />
 
-      {done && <p style={st.success}>✓ {done.by === 'manual' ? 'אישרת שהגעת לכאן' : 'הגעת לכאן'}{done.rating ? ` · דירגת ${done.rating}/5` : ''}</p>}
+      {done && <p style={st.success}>{done.by === 'manual' ? 'אישרת שהגעת לכאן' : 'הגעת לכאן'}{done.rating ? ` · דירגת ${done.rating}/5` : ''}</p>}
       {wasSkipped && !done && <p style={st.hint}>דילגת על התחנה הזו.</p>}
       {!isCurrent && !done && !wasSkipped && <p style={st.hint}>אפשר לאמת הגעה או לדלג רק בתחנה הנוכחית.</p>}
 
@@ -677,7 +678,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
           {/* מסלול ההליכה מהחניה לנקודה – על מפה, עם המיקום שלי */}
           {!stop.atCar && (typeof stop.spotLat === 'number' || stop.hasWalkPath) ? (
             <button type="button" onClick={() => setWalkOpen(true)} style={st.walkBtn}>
-              🥾 מסלול ההליכה על המפה
+              מסלול ההליכה על המפה
             </button>
           ) : null}
           {walkOpen ? <WalkMap stop={stop} onClose={() => setWalkOpen(false)} /> : null}
@@ -753,7 +754,7 @@ function RateModal({ stop, onSave, onSkip }) {
   }
   return (
     <Modal>
-      <p style={st.arrived}>✓ הגעת ל{stop.name}!</p>
+      <p style={st.arrived}>הגעת ל{stop.name}!</p>
       <PhoenixRating
         share
         title="איך הייתה התחנה?"
@@ -769,7 +770,7 @@ function RateModal({ stop, onSave, onSkip }) {
         ))}
         {photos.length < 4 && (
           <label style={{ ...st.photoAdd, opacity: uploading ? 0.6 : 1 }}>
-            📷 {uploading ? 'מעלים...' : photos.length ? 'עוד תמונה' : 'הוספת תמונה'}
+            {uploading ? 'מעלים...' : photos.length ? 'עוד תמונה' : 'הוספת תמונה'}
             <input type="file" accept="image/*" multiple disabled={uploading} style={{ display: 'none' }} onChange={(e) => e.target.files?.length && add(e.target.files)} />
           </label>
         )}
@@ -852,12 +853,12 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 40 }}>
       <section style={st.doneHead}>
-        <div style={{ fontSize: 52 }} aria-hidden="true">{complete ? '🏆' : '🏁'}</div>
+        <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name={complete ? 'star' : 'flag'} size={48} stroke={1.8} /></div>
         <h1 style={{ ...st.h1, textAlign: 'center' }}>{complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה נעצרה'}</h1>
         <p style={st.progressText}>{trip.adventure.title} · {done} מתוך {stops.length} תחנות</p>
-        {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>🧭 {trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
+        {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
         {complete ? (
-          <div style={st.reward} role="status"><img src="/coin.png" alt="" style={st.coin} /><b><bdi dir="ltr">+{adventurePoints(trip.adventure.stops)}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
+          <div style={st.reward} role="status"><span style={{ ...st.coin, color: '#E8782A', display: 'inline-flex' }}><Icon name="star" size={22} /></span><b><bdi dir="ltr">+{adventurePoints(trip.adventure.stops)}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
         ) : (
           <p style={st.small}>
             הרפתקה נחשבת שהושלמה (ומקבלים מטבעות) רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.
@@ -908,7 +909,7 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
                   aria-checked={worth === v}
                   aria-label={aria}
                   onClick={() => setWorth(worth === v ? null : v)}
-                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, fontSize: 30, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '2px solid #F26B1D' : '2px solid #E3E8EF', background: worth === v ? '#FFF1E8' : '#fff', color: '#16324A' }}
+                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, fontSize: 30, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '2px solid #F26B1D' : '2px solid #E3E8EF', background: worth === v ? '#FFF1E8' : '#fff', color: '#1F2A33' }}
                 >
                   {label}
                 </button>
@@ -992,7 +993,7 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, on
   const note = !w ? '' : w.kind === 'way' ? (w.extraMinutes ? `מאריך את הדרך ${oneWay ? 'לנקודת הסיום' : 'הביתה'} בכ-${formatMinutes(w.extraMinutes)}` : '') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה מכאן` : '';
   return (
     <Modal onClose={onClose}>
-      <h2 style={st.modalTitle}>{someSkipped ? '🏁 סיימתם את המסלול!' : '🎉 השלמתם את כל התחנות!'}</h2>
+      <h2 style={st.modalTitle}>{someSkipped ? 'סיימתם את המסלול!' : 'השלמתם את כל התחנות!'}</h2>
       {!w ? (
         <p style={st.modalText}>מחפש עוד מקום שווה בסביבה...</p>
       ) : (
@@ -1008,7 +1009,7 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, on
             </div>
           </div>
           <button type="button" style={BTN} disabled={adding} onClick={add}>
-            {adding ? 'מוסיף...' : '➕ להוסיף עצירה'}
+            {adding ? 'מוסיף...' : 'להוסיף עצירה'}
           </button>
         </>
       )}
@@ -1037,7 +1038,7 @@ function NearEnd({ end, skip }) {
   if (!list?.length) return null;
   return (
     <section style={st.box}>
-      <p style={{ margin: 0, fontWeight: 700 }}>🏁 לפני שמסיימים – עוד תחנה ליד {end.label || 'נקודת הסיום'}?</p>
+      <p style={{ margin: 0, fontWeight: 700 }}>לפני שמסיימים – עוד תחנה ליד {end.label || 'נקודת הסיום'}?</p>
       <div style={st.homeStops}>
         {list.map((w) => (
           <div key={w.id} style={st.homeStop}>
@@ -1088,7 +1089,7 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
   return (
     <section style={st.box}>
       <p style={{ margin: 0, fontWeight: 700 }}>
-        🏠 חזרה ל{name}
+        חזרה ל{name}
         {drive ? <span style={{ fontWeight: 500, color: '#5B6677' }}> · {drive.estimated ? 'כ-' : ''}{formatMinutes(drive.minutes)} · {formatKm(drive.km)}</span> : null}
       </p>
       <div style={st.navRow}>
@@ -1097,7 +1098,7 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
       </div>
       {extra?.length ? (
         <div style={st.homeStops}>
-          <p style={{ margin: 0, fontWeight: 700 }}>🛣️ רוצים לעצור במקום נוסף בדרך הביתה?</p>
+          <p style={{ margin: 0, fontWeight: 700 }}>רוצים לעצור במקום נוסף בדרך הביתה?</p>
           {extra.map((w) => (
             <div key={w.id} style={st.homeStop}>
               <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
@@ -1118,7 +1119,7 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
   );
 }
 
-const INK = '#16324A';
+const INK = '#1F2A33';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
@@ -1129,9 +1130,9 @@ const st = {
   homeThumb: { width: 46, height: 46, borderRadius: 12, background: '#FFF0DF center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   photoRow: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
   photoThumb: { width: 64, height: 64, borderRadius: 12, background: '#EEF1F5 center/cover no-repeat', position: 'relative' },
-  photoX: { position: 'absolute', top: -6, left: -6, width: 22, height: 22, borderRadius: '50%', border: 0, background: '#16324A', color: '#fff', fontSize: 12, cursor: 'pointer' },
+  photoX: { position: 'absolute', top: -6, left: -6, width: 22, height: 22, borderRadius: '50%', border: 0, background: '#1F2A33', color: '#fff', fontSize: 12, cursor: 'pointer' },
   photoAdd: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '2px dashed #B9C6D6', background: '#fff', color: '#EE7A16', fontWeight: 700, fontSize: 14, cursor: 'pointer' },
-  page: { minHeight: '100vh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #FFFFFF', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 60px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 },
+  page: { minHeight: '100vh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 60px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 },
   empty: { textAlign: 'center', color: MUTED, fontSize: 16, margin: '60px 0 20px' },
   top: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   kicker: { margin: 0, fontSize: 13, color: MUTED },
@@ -1143,8 +1144,8 @@ const st = {
   progress: { display: 'flex', gap: 4 },
   seg: { flex: 1, height: 10, borderRadius: 99 },
   cards: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 },
-  card: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start', background: '#fff', border: '2px solid transparent', borderRadius: 20, padding: 10, boxShadow: '0 5px 0 #E5EEF4', cursor: 'pointer', fontFamily: 'inherit', color: INK },
-  cardCur: { borderColor: '#FFA14A', background: '#FFFAF4', boxShadow: '0 5px 0 #D9741F' },
+  card: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start', background: '#fff', border: '2px solid transparent', borderRadius: 20, padding: 10, boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  cardCur: { borderColor: '#E8782A', background: '#FFFAF4', boxShadow: 'none' },
   cardDone: { background: '#F3FBF7' },
   thumb: { width: 64, height: 64, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   cardTop: { display: 'flex', alignItems: 'center', gap: 6 },
@@ -1159,15 +1160,15 @@ const st = {
   galleryImg: { flex: '0 0 86%', height: 220, objectFit: 'cover', borderRadius: 20, scrollSnapAlign: 'center' },
   galleryEmpty: { flex: '1 0 100%', height: 160, borderRadius: 20, background: 'linear-gradient(160deg,#B8E0F7,#4F9BD9)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  chip: { background: '#fff', border: '2px solid #E5EEF4', boxShadow: '0 3px 0 #E5EEF4', borderRadius: 12, padding: '4px 10px', fontSize: 12, fontWeight: 800 },
+  chip: { background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 12, padding: '4px 10px', fontSize: 12, fontWeight: 800 },
   tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#B3561A', borderRadius: 10, padding: '4px 10px', fontSize: 12, fontWeight: 900 },
   desc: { margin: 0, fontSize: 15, lineHeight: 1.65 },
-  box: { background: '#fff', borderRadius: 18, padding: 14, border: '2px solid #E5EEF4', boxShadow: '0 5px 0 #E5EEF4', display: 'grid', gap: 8 },
+  box: { background: '#fff', borderRadius: 18, padding: 14, border: '1.5px solid #E6DED2', boxShadow: 'none', display: 'grid', gap: 8 },
   line: { margin: 0, fontSize: 14, lineHeight: 1.55 },
   small: { fontSize: 12, color: MUTED, margin: 0 },
   navRow: { display: 'flex', gap: 10 },
-  navBtn: { flex: 1, textAlign: 'center', background: '#FFA14A', color: '#fff', borderRadius: 16, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: '0 4px 0 #D9741F' },
-  waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: '0 4px 0 #1a9fd1' },
+  navBtn: { flex: 1, textAlign: 'center', background: '#E8782A', color: '#fff', borderRadius: 16, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: 'none' },
+  waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: 'none' },
   success: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '10px 12px', fontWeight: 700, textAlign: 'center' },
   footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 20px calc(12px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FFFFFF 80%, rgba(255,255,255,0))', zIndex: 1000 },
   footInner: { maxWidth: 440, margin: '0 auto', display: 'grid', gap: 8 },
@@ -1175,8 +1176,8 @@ const st = {
   warn: { margin: 0, background: '#FFF8E1', color: '#7A3F00', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5 },
   warnBox: { background: '#FFF8E1', color: '#7A3F00', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, display: 'grid', gap: 8 },
   manual: { ...pill, padding: '9px 0', fontSize: 15, background: '#fff', color: '#7A3F00', border: '2px solid #F6C48B' },
-  primary: { ...pill, minHeight: 54, background: '#FFA14A', color: '#fff', textShadow: '0 1px 0 rgba(150,60,0,.25)', boxShadow: '0 5px 0 #D9741F' },
-  secondary: { ...pill, background: '#fff', color: INK, border: '2px solid #E5EEF4', boxShadow: '0 5px 0 #E5EEF4' },
+  primary: { ...pill, minHeight: 54, background: '#E8782A', color: '#fff', boxShadow: 'none' },
+  secondary: { ...pill, background: '#fff', color: INK, border: '1.5px solid #E6DED2', boxShadow: 'none' },
   danger: { ...pill, background: '#D92D20', color: '#fff' },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { width: '100%', maxWidth: 480, background: '#fff', borderRadius: '24px 24px 0 0', padding: '20px 20px calc(20px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'grid', gap: 12, maxHeight: '92vh', overflowY: 'auto', direction: 'rtl', fontFamily: '"Rubik", system-ui, sans-serif', color: INK },
@@ -1185,15 +1186,15 @@ const st = {
   modalActions: { display: 'grid', gap: 8 },
   arrived: { margin: 0, textAlign: 'center', background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '8px 12px', fontWeight: 700 },
   radio: { display: 'flex', alignItems: 'center', gap: 10, border: `1px solid ${LINE}`, borderRadius: 14, padding: '12px 14px', fontSize: 15, cursor: 'pointer' },
-  radioOn: { borderColor: '#FFA14A', background: '#FFF0DF' },
+  radioOn: { borderColor: '#E8782A', background: '#FFF0DF' },
   ta: { font: 'inherit', fontSize: 15, padding: 12, borderRadius: 12, border: '1px solid #D5DFEB', resize: 'vertical', width: '100%', boxSizing: 'border-box' },
   doneHead: { display: 'grid', justifyItems: 'center', gap: 4, marginTop: 10, textAlign: 'center' },
   reward: { display: 'flex', alignItems: 'center', gap: 8, background: '#FFF8E1', border: '2px solid #F6D58B', borderRadius: 999, padding: '8px 16px', marginTop: 6, fontSize: 16, color: '#8A5A00' },
   coin: { width: 28, height: 28, objectFit: 'contain' },
-  listPage: { minHeight: '100vh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #FFFFFF', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', paddingBottom: 310, boxSizing: 'border-box' },
+  listPage: { minHeight: '100vh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', paddingBottom: 310, boxSizing: 'border-box' },
   hero: { borderRadius: '0 0 28px 28px', overflow: 'hidden' },
   listSheet: { position: 'relative', marginTop: -26, background: '#fff', borderRadius: '28px 28px 0 0', padding: '20px 20px 10px', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -8px 24px rgba(0,80,130,.08)', zIndex: 2 },
-  walkBtn: { width: '100%', minHeight: 46, border: '2px solid #FFC58F', background: '#fff', color: '#B3561A', borderRadius: 16, boxShadow: '0 4px 0 #F0C49A', fontWeight: 900, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  walkBtn: { width: '100%', minHeight: 46, border: '2px solid #FFC58F', background: '#fff', color: '#B3561A', borderRadius: 16, boxShadow: 'none', fontWeight: 900, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   tourTitle: { margin: '6px 0 0', fontSize: 24, fontWeight: 900, color: INK },
   timeline: { listStyle: 'none', margin: 0, padding: 0 },
   tItem: { display: 'flex', gap: 12 },
@@ -1203,9 +1204,9 @@ const st = {
   tLabel: { margin: '0 0 8px', fontSize: 13, color: '#8A96A8', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   doneTag: { background: '#E6F6EE', color: '#17784F', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
   skipTag: { background: '#EEF1F5', color: '#5B6677', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
-  tCard: { width: '100%', display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'start', flexWrap: 'wrap', background: '#fff', border: '2px solid #E5EEF4', boxShadow: '0 5px 0 #E5EEF4', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  tCard: { width: '100%', display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'start', flexWrap: 'wrap', background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: INK },
   detailBtn: { flexBasis: '100%', minHeight: 44, padding: '10px 14px', fontSize: 15, borderRadius: 14, marginBottom: 4 },
-  tCardCur: { borderColor: '#FFA14A', background: '#FFFAF4', boxShadow: '0 5px 0 #D9741F' },
+  tCardCur: { borderColor: '#E8782A', background: '#FFFAF4', boxShadow: 'none' },
   tThumb: { width: 78, height: 78, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px rgba(20,33,61,.15)' },
   tName: { fontSize: 16 },
   tDesc: { fontSize: 13, color: '#8A96A8', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
@@ -1213,10 +1214,10 @@ const st = {
   metric: { color: '#E8833A', fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' },
   tType: { display: 'inline-flex', alignItems: 'center', gap: 3 },
   actionRow: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 },
-  skipBtn: { ...pill, minHeight: 54, background: '#fff', color: INK, border: '2px solid #E5EEF4', boxShadow: '0 5px 0 #E5EEF4' },
-  adminBtn: { ...pill, padding: '9px 0', fontSize: 14, background: '#16324A', color: '#fff' },
-  curRow: { display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '2px solid #E5EEF4', boxShadow: '0 5px 0 #E5EEF4', borderRadius: 14, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit', color: INK, fontSize: 15 },
+  skipBtn: { ...pill, minHeight: 54, background: '#fff', color: INK, border: '1.5px solid #E6DED2', boxShadow: 'none' },
+  adminBtn: { ...pill, padding: '9px 0', fontSize: 14, background: '#1F2A33', color: '#fff' },
+  curRow: { display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 14, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit', color: INK, fontSize: 15 },
   curDist: { color: MUTED, fontWeight: 400, fontSize: 13 },
   curMore: { color: '#EE7A16', fontWeight: 600, fontSize: 13 },
-  sumItem: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '2px solid #E5EEF4', boxShadow: '0 5px 0 #E5EEF4', borderRadius: 14, padding: '10px 12px', fontSize: 15 },
+  sumItem: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 14, padding: '10px 12px', fontSize: 15 },
 };

@@ -12,7 +12,7 @@ export default function Face({ avatar, name = '', style = {}, title }) {
     <span
       title={title}
       aria-hidden="true"
-      style={{ ...base, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#FFA14A', color: '#3B1C05', fontWeight: 900, fontSize: Math.round(size * 0.45), lineHeight: 1 }}
+      style={{ ...base, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#E8782A', color: '#3B1C05', fontWeight: 900, fontSize: Math.round(size * 0.45), lineHeight: 1 }}
     >
       {(name || '?').trim().charAt(0)}
     </span>
