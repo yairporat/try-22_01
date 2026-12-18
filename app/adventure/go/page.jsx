@@ -26,7 +26,7 @@ import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
-import { GroupStrip, useGroup } from '../../../components/GroupProgress';
+import { GroupStrip, StopFaces, useGroup } from '../../../components/GroupProgress';
 import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
@@ -405,6 +405,8 @@ export default function GoPage() {
                       פרטי התחנה
                     </button>
                   </div>
+                  {/* הרפתקה קבוצתית: האייקון של מי שכבר הגיע לתחנה הזו, ושל מי שבדרך אליה עכשיו */}
+                  <StopFaces group={group} stop={s} index={i} />
                 </div>
               </li>
             );

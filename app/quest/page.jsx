@@ -181,6 +181,19 @@ export default function QuestPage() {
               <div style={{ ...st.progressFill, width: `${(places.filter((p) => quest.done[p.id]).length / n) * 100}%` }} />
             </div>
           ) : null}
+          {/* התחנה שאני בה עכשיו – עם כפתור לכל הפרטים על המקום (בלי לחפש אותה על השביל) */}
+          {n && !allDone && places[current] ? (
+            <button type="button" style={st.curCard} onClick={() => setOpen(current)}>
+              <span style={{ ...st.curImg, ...(places[current].image ? { backgroundImage: `url(${places[current].image})` } : null) }} aria-hidden="true">
+                {places[current].image ? null : '📍'}
+              </span>
+              <span style={{ display: 'grid', flex: 1, minWidth: 0, textAlign: 'right' }}>
+                <small style={{ color: '#E07A1F', fontWeight: 900 }}>📍 התחנה הנוכחית · {current + 1}/{n}</small>
+                <b style={{ fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{places[current].name}</b>
+              </span>
+              <span style={st.curBtn}>פרטי המקום</span>
+            </button>
+          ) : null}
         </header>
 
         {!n ? (
@@ -496,6 +509,9 @@ const st = {
   progress: { height: 14, borderRadius: 999, background: '#fff', overflow: 'hidden', marginTop: 6, boxShadow: 'inset 0 0 0 2px #E5EEF4' },
   progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#FF8A2A)', borderRadius: 999, transition: 'width .6s' },
   // היער מצויר ב-ForestScene – הלוח רק מסגרת
+  curCard: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, width: '100%', background: '#fff', border: '2px solid #FFA14A', boxShadow: '0 5px 0 #D9741F', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: '#16324A' },
+  curImg: { width: 56, height: 56, flex: '0 0 auto', borderRadius: 14, background: '#FFF0DF center / cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 },
+  curBtn: { flex: '0 0 auto', background: '#FFA14A', color: '#fff', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: '0 3px 0 #D9741F' },
   board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 6px 0 #5DAE3A, 0 14px 30px rgba(40,100,20,.18)' },
   // תחנה: עיגול גדול עם הילה בהירה (כמו בשביל של משחק); השם מתחת לעיגול
   node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '50%', border: '5px solid rgba(255,255,255,.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', padding: 0 },
