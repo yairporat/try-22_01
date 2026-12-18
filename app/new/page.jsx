@@ -135,8 +135,9 @@ function NewAdventure() {
               <span>THE HIDDEN VALLEY</span>
             </span>
             {hud ? (
-              <span className="hudText" title="הנקודות שלי">
-                {hud.coins.toLocaleString('he-IL')} נק׳
+              <span className="hudText" title="המטבעות שלי">
+                <img src="/coin.png" alt="" />
+                {hud.coins.toLocaleString('he-IL')}
               </span>
             ) : null}
             {/* עיגול להגדרות ולפרופיל */}
@@ -334,7 +335,8 @@ function NewAdventure() {
         .topRow { display: flex; align-items: center; gap: 10px; }
         .brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; white-space: nowrap; }
         .brand img { width: 24px; height: 24px; object-fit: contain; filter: brightness(0) invert(1); }
-        .hudText { margin-inline-start: auto; font-size: 13px; font-weight: 600; opacity: .95; }
+        .hudText { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; }
+        .hudText img { width: 22px; height: 22px; }
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
         .meDot:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         .cap { display: grid; gap: 4px; }

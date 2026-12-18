@@ -858,7 +858,7 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
         <p style={st.progressText}>{trip.adventure.title} · {done} מתוך {stops.length} תחנות</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
         {complete ? (
-          <div style={st.reward} role="status"><span style={{ ...st.coin, color: '#E8782A', display: 'inline-flex' }}><Icon name="star" size={22} /></span><b><bdi dir="ltr">+{adventurePoints(trip.adventure.stops)}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
+          <div style={st.reward} role="status"><img src="/coin.png" alt="" style={st.coin} /><b><bdi dir="ltr">+{adventurePoints(trip.adventure.stops)}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
         ) : (
           <p style={st.small}>
             הרפתקה נחשבת שהושלמה (ומקבלים מטבעות) רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.

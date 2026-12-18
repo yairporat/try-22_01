@@ -613,7 +613,7 @@ function Profile({ profile, onChange }) {
         </div>
         <div style={st.heroStats}>
           <div style={st.heroStat}>
-            <Icon name="star" size={22} style={{ color: '#E8782A' }} />
+            <img src="/coin.png" alt="" style={{ width: 26, height: 26 }} />
             <b style={st.heroNum}>{wallet.coins}</b>
             <small style={st.heroLabel}>מטבעות</small>
           </div>

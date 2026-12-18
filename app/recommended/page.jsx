@@ -70,7 +70,7 @@ export default function Home() {
             <p className="brand">THE HIDDEN VALLEY</p>
           </div>
           <button type="button" className="points" onClick={() => router.push('/profile')} aria-label={`${coins} מטבעות`}>
-            <Icon name="star" size={18} style={{ color: '#E8782A' }} />
+            <img src="/coin.png" alt="" />
             {coins}
           </button>
         </header>

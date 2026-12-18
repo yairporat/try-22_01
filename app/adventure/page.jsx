@@ -555,7 +555,7 @@ function AdventurePreview() {
         </div>
         {/* כמה נקודות ההרפתקה שווה – לפי התחנות (ברגוע 20 · קצת מזיעים 30 · באים לעבוד 40). משתנה כשמורידים או מחליפים תחנה */}
         <div style={st.points} role="status" aria-live="polite">
-          <Icon name="star" size={18} style={{ color: '#E8782A' }} />
+          <img src="/coin.png" alt="" style={st.pointsCoin} />
           <span>ההרפתקה שווה <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b> נקודות</span>
         </div>
         <div style={st.chips}>
