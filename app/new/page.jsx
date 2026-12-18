@@ -386,6 +386,11 @@ function NewAdventure() {
         .segBtn { flex: 1; border: 0; background: none; border-radius: 12px; padding: 16px 0; font-weight: 800; font-size: 17px; color: #5E5347; cursor: pointer; }
         .segBtn.on { background: var(--or); color: #fff; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
         .whenCard { display: grid; gap: 8px; }
+        /* הבחירות בתוך "הפתע אותי" / "התאמה אישית" (משך, סגנון...) – פחות בולטות מהמתג */
+        .hero .panel { background: transparent; border: 0; padding: 0; }
+        .hero .panel .chip { min-height: 38px; padding: 6px 8px; font-size: 13px; font-weight: 600; border-width: 1px; color: #5E5347; }
+        .hero .panel .chip.on { color: var(--or-ink); font-weight: 700; }
+        .hero .panel .label { font-size: 13px; font-weight: 600; }
         .whenBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 13px 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
         .sheetBack { position: fixed; inset: 0; z-index: 3000; background: rgba(20,20,20,.35); display: flex; align-items: flex-end; justify-content: center; }
         .sheet { width: 100%; max-width: 480px; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; box-sizing: border-box; }
