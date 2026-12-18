@@ -3,16 +3,18 @@
 // דפי הסבר אחרי הרשמה: 5 דפים שמחליקים ביניהם, ורק אחריהם נכנסים לאפליקציה. בלי הסרגל התחתון.
 // הטקסטים ניתנים לעריכה בעמוד המנהל (קבוצה "דפי הסבר").
 
+import Icon from '../../components/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSite } from '../../components/Site';
 
 const SLIDES = [
-  { n: 1, icon: '🦅', bg: '/art/phoenix-nature.jpg' },
-  { n: 2, icon: '🧭' },
-  { n: 3, icon: '📍' },
-  { n: 4, icon: '🪙', bg: '/art/phoenix-desert.jpg' },
-  { n: 5, icon: '🗺️', bg: '/art/phoenix-space.jpg' },
+  // תמונות אמיתיות של מקומות מהמאגר
+  { n: 1, icon: 'mountain', bg: '/places/place-mwxzmy602kh.jpg' },
+  { n: 2, icon: 'route', bg: '/places/place-mwy24nd80zq.jpg' },
+  { n: 3, icon: 'pin', bg: '/places/place-mwxzuwnfgjs.jpg' },
+  { n: 4, icon: 'star', bg: '/places/place-mwxzgk79bl7.jpg' },
+  { n: 5, icon: 'users', bg: '/places/place-mwxzrl7ypju.jpg' },
 ];
 
 export default function IntroPage() {
@@ -55,7 +57,9 @@ export default function IntroPage() {
         {SLIDES.map((s) => (
           <section key={s.n} style={st.slide} aria-roledescription="דף" aria-label={`${s.n} מתוך ${SLIDES.length}`}>
             <div style={{ ...st.art, ...(s.bg ? { backgroundImage: `linear-gradient(180deg, rgba(20,33,61,0) 40%, rgba(20,33,61,.35)), url(${s.bg})` } : null) }}>
-              <span style={st.icon} aria-hidden="true">{s.icon}</span>
+              <span style={st.icon} aria-hidden="true">
+                <Icon name={s.icon} size={34} />
+              </span>
             </div>
             <h1 style={st.title}>{t(`intro.${s.n}.title`)}</h1>
             <p style={st.text}>{t(`intro.${s.n}.text`)}</p>
@@ -68,7 +72,7 @@ export default function IntroPage() {
         ))}
       </div>
       <button type="button" style={st.primary} onClick={() => (last ? done() : go(i + 1))}>
-        {last ? 'יוצאים לדרך 🚀' : 'הבא'}
+        {last ? 'יוצאים לדרך' : 'הבא'}
       </button>
     </main>
   );
@@ -81,11 +85,11 @@ const st = {
   track: { flex: 1, display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' },
   slide: { flex: '0 0 100%', scrollSnapAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '10px 26px', boxSizing: 'border-box', textAlign: 'center' },
   art: { width: '100%', maxWidth: 360, aspectRatio: '1 / 1', borderRadius: 32, background: 'linear-gradient(160deg, #DCEAFB, #FFE7D6) center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 16px 36px rgba(20,33,61,.14)' },
-  icon: { fontSize: 84, filter: 'drop-shadow(0 6px 14px rgba(0,0,0,.18))' },
+  icon: { width: 72, height: 72, borderRadius: '50%', background: 'rgba(255,255,255,.92)', color: '#E8782A', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   title: { margin: '8px 0 0', fontSize: 26, fontWeight: 800, lineHeight: 1.25 },
   text: { margin: 0, fontSize: 16, lineHeight: 1.6, color: '#3A4658', maxWidth: 380 },
   dots: { display: 'flex', justifyContent: 'center', gap: 8, margin: '14px 0' },
   dot: { width: 8, height: 8, borderRadius: 999, background: '#C9D5E3', transition: 'all .2s' },
   dotOn: { width: 24, background: '#F26B1D' },
-  primary: { margin: '0 22px', border: 0, borderRadius: 18, background: '#FFA14A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '15px 0', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { margin: '0 22px', border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '15px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
 };

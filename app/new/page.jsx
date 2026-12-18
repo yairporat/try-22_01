@@ -9,6 +9,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { loadProfile, loadWallet, restoreProfile } from '../../lib/profile';
 import { loadVisited } from '../../lib/visited';
+import Icon from '../../components/Icon';
+import WheelPicker from '../../components/WheelPicker';
+import { originLabel } from '../../lib/origin';
 import { AREAS, areaOf, isArea, normalizeRegion } from '../../lib/regions';
 import { israelToday } from '../../lib/traffic';
 import OriginPicker from '../../components/OriginPicker';
@@ -16,7 +19,34 @@ import EndPicker from '../../components/EndPicker';
 import TabBar from '../../components/TabBar';
 import { T, useSite } from '../../components/Site';
 
-const AREA_EMOJI = { צפון: '⛰️', מרכז: '🌊', דרום: '🏜️' };
+const AREA_ICON = { צפון: 'mountain', מרכז: 'waves', דרום: 'dune' };
+// הגלגלות: 30 הימים הקרובים, ושעות (ביום של היום – גם "עכשיו", ורק שעות שעוד לא עברו)
+const DAY = 24 * 60 * 60 * 1000;
+const dayLabel = (iso) => {
+  const t = israelToday();
+  if (iso === t) return 'היום';
+  if (iso === new Date(new Date(`${t}T12:00:00`).getTime() + DAY).toISOString().slice(0, 10)) return 'מחר';
+  return new Date(`${iso}T12:00:00`).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' });
+};
+const DATE_ITEMS = () => {
+  const t = new Date(`${israelToday()}T12:00:00`).getTime();
+  return Array.from({ length: 30 }, (_, i) => {
+    const iso = new Date(t + i * DAY).toISOString().slice(0, 10);
+    return { value: iso, label: dayLabel(iso) };
+  });
+};
+const timeItems = (date) => {
+  const today = date === israelToday();
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const list = TIMES.filter((x) => !today || Number(x.slice(0, 2)) * 60 + Number(x.slice(3)) > nowMin).map((x) => ({ value: x, label: x }));
+  return [{ value: '', label: today ? 'עכשיו' : 'בבוקר (08:00)' }, ...list];
+};
+const whenLabel = (date, depart) => {
+  const today = date === israelToday();
+  if (today && !depart) return 'עכשיו';
+  return `${dayLabel(date)} · ${depart || '08:00'}`;
+};
 const TIMES = [];
 for (let m = 5 * 60; m <= 18 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`);
 
@@ -31,6 +61,10 @@ export default function NewAdventurePage() {
 function NewAdventure() {
   const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
+  const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה
+  const [routeOpen, setRouteOpen] = useState(false); // בחירת נקודת יציאה וסיום
+  const [originText, setOriginText] = useState('המיקום שלי');
+  useEffect(() => setOriginText(originLabel()), []); // תמונה אמיתית של מקום מומלץ, לראש המסך
   const router = useRouter();
   const params = useSearchParams();
   const { t } = useSite();
@@ -116,53 +150,54 @@ function NewAdventure() {
   return (
     <div dir="rtl" className="app">
       <main className="screen thv-page">
-        <div className="topRow">
-          {/* עיגול להגדרות ולפרופיל – בצד ימין */}
-          <button type="button" className="meDot" onClick={() => router.push('/profile')} aria-label="הגדרות ופרופיל">
-            {meInitial || '⚙️'}
-          </button>
-          {hud ? (
-            <>
-              <span className="hudChip coins" title="הנקודות שלי">
+        {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
+        <header className="birdHead">
+          <div className="topRow">
+            <span className="brand">
+              <img src="/phoenix-pin.png" alt="" />
+              <span>THE HIDDEN VALLEY</span>
+            </span>
+            {hud ? (
+              <span className="hudText" title="המטבעות שלי">
                 <img src="/coin.png" alt="" />
                 {hud.coins.toLocaleString('he-IL')}
               </span>
-              <span className="hudChip places" title="מקומות שביקרתי בהם">
-                💚 {hud.places} מקומות
-              </span>
-            </>
-          ) : null}
-        </div>
-        <div className="bird">
-          <img src="/phoenix-3d.webp" alt="THV" />
-        </div>
-        <T k="new.title" as="h1" className="q" />
+            ) : null}
+            {/* עיגול להגדרות ולפרופיל */}
+            <button type="button" className="meDot" onClick={() => router.push('/profile')} aria-label="הגדרות ופרופיל">
+              {meInitial || <Icon name="users" size={18} />}
+            </button>
+          </div>
+          {/* הפניקס עף במקום ומנפנף בכנפיים (שלוש שכבות: כנף שמאל, כנף ימין, גוף) */}
+          <div className="flyer" aria-hidden="true">
+            <div className="flyerIn">
+              <div className="flyerBob">
+                <img className="part tail" src="/bird/tail.webp" alt="" />
+                <img className="part wing wl" src="/bird/wing-l.webp" alt="" />
+                <img className="part wing wr" src="/bird/wing-r.webp" alt="" />
+                <img className="part crest" src="/bird/crest.webp" alt="" />
+                <img className="part" src="/bird/body.webp" alt="" />
+                <img className="part mouth" src="/bird/mouth.webp" alt="" />
+                <img className="part jaw jawFill" src="/bird/jawfill.webp" alt="" />
+                <img className="part jaw" src="/bird/jaw.webp" alt="" />
+                <img className="part" src="/bird/beak.webp" alt="" />
+                <span className="lid" />
+              </div>
+            </div>
+          </div>
+          <T k="new.title" as="h1" className="q" />
+        </header>
         <section className="hero">
 
-          <OriginPicker />
-          <div style={{ marginTop: 8 }}>
-            <EndPicker value={end} onChange={setEnd} />
-          </div>
-
-          <div className="tiles">
-            <button type="button" className={`tile${mode === 'surprise' ? ' on' : ''}`} aria-pressed={mode === 'surprise'} onClick={() => setMode('surprise')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" />
-              </svg>
+          {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
+          <div className="seg" role="radiogroup" aria-label="איך בוחרים">
+            <button type="button" role="radio" className={`segBtn${mode === 'surprise' ? ' on' : ''}`} aria-checked={mode === 'surprise'} onClick={() => setMode('surprise')}>
               <T k="new.surprise" />
             </button>
-            <button type="button" className={`tile${mode === 'custom' ? ' on' : ''}`} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
-                <circle cx="16" cy="6" r="2" />
-                <circle cx="10" cy="12" r="2" />
-                <circle cx="18" cy="18" r="2" />
-              </svg>
+            <button type="button" role="radio" className={`segBtn${mode === 'custom' ? ' on' : ''}`} aria-checked={mode === 'custom'} onClick={() => setMode('custom')}>
               <T k="new.custom" />
             </button>
           </div>
-
-          {mode === 'surprise' && <T k="new.surpriseNote" as="p" className="note" />}
 
           {mode === 'surprise' && (
             <div className="panel">
@@ -190,7 +225,7 @@ function NewAdventure() {
               <div className="group">
                 <span className="label">אזור</span>
                 {end ? (
-                  <p style={{ margin: 0, fontSize: 14, color: '#3A4658' }}>🛣️ התחנות יהיו לאורך הדרך עד {end.label} – בלי סטייה גדולה ממנה.</p>
+                  <p style={{ margin: 0, fontSize: 14, color: '#3A4658' }}>התחנות יהיו לאורך הדרך עד {end.label} – בלי סטייה גדולה ממנה.</p>
                 ) : (
                   <>
                     {/* קודם צפון / מרכז / דרום, ואז אפשר (לא חובה) לדייק לאזור */}
@@ -206,7 +241,7 @@ function NewAdventure() {
                             setRegion(a);
                           }}
                         >
-                          <span className="emo" aria-hidden="true">{AREA_EMOJI[a]}</span>
+                          <Icon name={AREA_ICON[a]} size={28} stroke={1.8} />
                           {a}
                         </button>
                       ))}
@@ -261,32 +296,56 @@ function NewAdventure() {
             </div>
           )}
 
-          <div className="depart">
-            <span className="label">📅 באיזה יום?</span>
-            <input
-              type="date"
-              className="chip dateIn on"
-              value={date}
-              min={israelToday()}
-              onChange={(e) => setDate(e.target.value || israelToday())}
-              aria-label="תאריך היציאה"
-            />
-            <span className="label">🕒 מתי יוצאים?</span>
-            <div className="departRow">
-              <button type="button" className={`chip${!depart ? ' on' : ''}`} aria-pressed={!depart} onClick={() => setDepart('')}>
-                {date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}
-              </button>
-              <select className={`chip sel${depart ? ' on' : ''}`} value={depart} onChange={(e) => setDepart(e.target.value)} aria-label="שעת יציאה">
-                <option value="">בשעה...</option>
-                {TIMES.map((x) => (
-                  <option key={x} value={x}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <T k="new.trafficNote" as="small" className="small" />
+          {/* מאיפה יוצאים ואיפה מסיימים – כפתור אחד. לחיצה פותחת את שתי הבחירות */}
+          <div className="whenCard">
+            <span className="label">מאיפה יוצאים?</span>
+            <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
+              <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
+              <span>
+                {originText}
+                {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
+              </span>
+            </button>
           </div>
+          {routeOpen ? (
+            <div className="sheetBack" onClick={() => setRouteOpen(false)}>
+              <div className="sheet" role="dialog" aria-modal="true" aria-label="נקודת יציאה וסיום" onClick={(e) => e.stopPropagation()}>
+                <div className="grip" aria-hidden="true" />
+                <b className="sheetTitle">מאיפה יוצאים ולאן חוזרים?</b>
+                <div className="routeCard">
+                  <OriginPicker onChange={(c) => setOriginText(originLabel(c))} />
+                  <EndPicker value={end} onChange={setEnd} />
+                </div>
+                <button type="button" className="find ready" onClick={() => setRouteOpen(false)}>
+                  אישור
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* מתי יוצאים: כפתור אחד ("עכשיו"). לחיצה פותחת שתי גלגלות – תאריך ושעה */}
+          <div className="whenCard">
+            <span className="label">מתי יוצאים?</span>
+            <button type="button" className="whenBtn" onClick={() => setWhenOpen(true)} aria-haspopup="dialog">
+              <Icon name="clock" size={18} style={{ color: 'var(--or-ink)' }} />
+              <span>{whenLabel(date, depart)}</span>
+            </button>
+          </div>
+          {whenOpen ? (
+            <div className="sheetBack" onClick={() => setWhenOpen(false)}>
+              <div className="sheet" role="dialog" aria-modal="true" aria-label="מתי יוצאים" onClick={(e) => e.stopPropagation()}>
+                <div className="grip" aria-hidden="true" />
+                <b className="sheetTitle">מתי יוצאים?</b>
+                <div className="wheels">
+                  <WheelPicker label="תאריך" items={DATE_ITEMS()} value={date} onChange={(v) => setDate(v)} />
+                  <WheelPicker label="שעה" items={timeItems(date)} value={depart} onChange={(v) => setDepart(v)} />
+                </div>
+                <button type="button" className="find ready" onClick={() => setWhenOpen(false)}>
+                  אישור
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           <label className="newOnly">
             <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
@@ -297,11 +356,6 @@ function NewAdventure() {
           <div className="findBar">
           <button type="button" className={`find${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
             {t('new.find')}
-            <span className="arrow" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8">
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-            </span>
           </button>
           </div>
         </section>
@@ -310,63 +364,102 @@ function NewAdventure() {
       <TabBar active="new" />
 
       <style>{`
-        :root { --ink:#16324A; --muted:#6B859A; --line:#E5EEF4; --or:#FFA14A; --or-dark:#D9741F; --or-pale:#FFF0DF; --or-ink:#B3561A; }
+        :root { --ink:#1F2A33; --muted:#7A6E60; --line:#E6DED2; --or:#E8782A; --or-dark:#C9621A; --or-pale:#FFF4EA; --or-ink:#B4561B; }
         html, body { margin: 0; background: #fff; color: var(--ink); }
         button, select, input { font: inherit; color: inherit; }
         /* שמיים בהירים: תכלת למעלה שמתבהר ללבן, עם עננים */
-        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 170px,#E6F6FF 330px,#FFFFFF 470px) no-repeat, #fff; position: relative; overflow-x: clip; }
-        .app::before, .app::after { content: ""; position: absolute; background: #fff; border-radius: 99px; opacity: .85; pointer-events: none; }
-        .app::before { width: 130px; height: 36px; top: 110px; right: -34px; }
-        .app::after { width: 92px; height: 26px; top: 196px; left: -20px; }
-        .screen { max-width: 480px; margin: 0 auto; padding: 16px 18px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
-        .topRow { display: flex; align-items: center; gap: 8px; }
-        .meDot { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; background: var(--or); color: #fff; font-size: 18px; font-weight: 900; box-shadow: 0 4px 0 var(--or-dark); cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-        .meDot:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-        .hudChip { display: inline-flex; align-items: center; gap: 5px; background: #fff; border-radius: 14px; padding: 7px 11px; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 #BFE6FA; }
-        .hudChip img { width: 20px; height: 20px; }
-        .hudChip.places { margin-inline-start: auto; color: #4C9A00; }
-        .bird { display: flex; justify-content: center; margin: -4px 0 -10px; }
-        .bird img { height: 168px; width: auto; filter: drop-shadow(0 10px 0 rgba(0,80,130,.10)); animation: hover 3.2s ease-in-out infinite; }
-        @keyframes hover { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-        .q { margin: 0 auto; width: max-content; max-width: 100%; box-sizing: border-box; background: #fff; border-radius: 18px; padding: 10px 18px; font-size: 19px; font-weight: 900; text-align: center; box-shadow: 0 4px 0 #CDE9F7; }
+        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: #FBF8F3; }
+        .screen { max-width: 480px; margin: 0 auto; padding: 0 18px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+        .birdHead { margin: 0 -18px; padding: calc(12px + env(safe-area-inset-top, 0px)) 18px 4px; display: grid; gap: 2px; }
+        .topRow { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+        .brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; white-space: nowrap; color: #7A6E60; }
+        .brand img { width: 22px; height: 22px; object-fit: contain; }
+        .hudText { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; }
+        .hudText img { width: 22px; height: 22px; }
+        .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+        .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
+        /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
+        .flyer { display: flex; justify-content: center; height: 170px; }
+        /* תנועה כמו אנימציה מצוירת: מכה מהירה למטה, הרמה איטית, הגוף עולה עם כל מכה, הזנב והכרבולת נגררים אחרי */
+        .flyerIn { position: relative; height: 170px; aspect-ratio: 1199 / 1312; animation: thvDrift 5.3s ease-in-out infinite; }
+        .flyerBob { position: absolute; inset: 0; animation: thvBob .95s infinite; }
+        .part { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .wing { animation: thvFlapL .95s infinite; transform-origin: 46.7% 46.5%; }
+        .wr { animation-name: thvFlapR; transform-origin: 64.2% 46.5%; }
+        .tail { animation: thvTail .95s infinite; animation-delay: -.7s; transform-origin: 35% 60.2%; }
+        .crest { animation: thvCrest .95s infinite; animation-delay: -.75s; transform-origin: 53.4% 28.6%; }
+        .jaw { animation: thvJaw 3.4s infinite; transform-origin: 56.7% 36.7%; }
+        .jawFill { animation-name: thvJawFill; }
+        .mouth { animation: thvMouth 3.4s infinite; transform-origin: 63.4% 35.4%; }
+        .lid { position: absolute; left: 50.4%; top: 28.3%; width: 8.2%; height: 8.1%; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #2B93DA, #1B8AD5 60%, #1676C2); box-shadow: inset 0 -2px 0 rgba(10,50,90,.35); transform: scaleY(0); transform-origin: 50% 0; animation: thvBlink 4.2s infinite; }
+        @keyframes thvDrift { 0%,100% { transform: translate(0,0) rotate(-1.5deg); } 30% { transform: translate(3px,-4px) rotate(.5deg); } 65% { transform: translate(-3px,-1px) rotate(1.5deg); } }
+        @keyframes thvBob { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.3,0,.2,1); } 38% { transform: translateY(-9px); animation-timing-function: cubic-bezier(.5,0,.6,1); } 100% { transform: translateY(0); } }
+        @keyframes thvFlapL { 0% { transform: rotate(5deg); animation-timing-function: cubic-bezier(.45,0,.25,1); } 38% { transform: rotate(-17deg) skewY(2deg); animation-timing-function: cubic-bezier(.4,0,.6,1); } 100% { transform: rotate(5deg); } }
+        @keyframes thvFlapR { 0% { transform: rotate(-5deg); animation-timing-function: cubic-bezier(.45,0,.25,1); } 38% { transform: rotate(17deg) skewY(-2deg); animation-timing-function: cubic-bezier(.4,0,.6,1); } 100% { transform: rotate(-5deg); } }
+        @keyframes thvTail { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+        @keyframes thvCrest { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+        @keyframes thvJaw { 0%,30% { transform: rotate(0); } 40%,72% { transform: rotate(-27deg); } 82%,100% { transform: rotate(0); } }
+        @keyframes thvMouth { 0%,30% { transform: scaleY(1); opacity: 1; } 40%,72% { transform: scaleY(.2); opacity: 0; } 82%,100% { transform: scaleY(1); opacity: 1; } }
+        @keyframes thvJawFill { 0%,30% { transform: rotate(0); opacity: 0; } 40%,72% { transform: rotate(-27deg); opacity: 1; } 82%,100% { transform: rotate(0); opacity: 0; } }
+        @keyframes thvBlink { 0%,90%,100% { transform: scaleY(0); } 93%,95% { transform: scaleY(1); } }
+        @media (prefers-reduced-motion: reduce) { .flyerIn, .flyerBob, .part, .lid { animation: none; } }
+        .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
+        .routeCard > * { margin: 0 !important; }
+        .routeCard > * + * { border-top: 1px solid var(--line); }
+        .seg { display: flex; gap: 4px; background: #EFE9E0; border-radius: 16px; padding: 5px; }
+        .segBtn { flex: 1; border: 0; background: none; border-radius: 12px; padding: 16px 0; font-weight: 800; font-size: 17px; color: #5E5347; cursor: pointer; }
+        .segBtn.on { background: var(--or); color: #fff; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
+        .whenCard { display: grid; gap: 6px; }
+        .whenCard > .label { font-size: 13px; font-weight: 600; }
+        /* הבחירות בתוך "הפתע אותי" / "התאמה אישית" (משך, סגנון...) – פחות בולטות מהמתג */
+        .hero .panel { background: transparent; border: 0; padding: 0; }
+        .hero .panel .chip { min-height: 38px; padding: 6px 8px; font-size: 13px; font-weight: 600; border-width: 1px; color: #5E5347; }
+        .hero .panel .chip.on { color: var(--or-ink); font-weight: 700; }
+        .hero .panel .label { font-size: 13px; font-weight: 600; }
+        .whenBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; color: #5E5347; cursor: pointer; }
+        .sheetBack { position: fixed; inset: 0; z-index: 3000; background: rgba(20,20,20,.35); display: flex; align-items: flex-end; justify-content: center; }
+        .sheet { width: 100%; max-width: 480px; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; box-sizing: border-box; }
+        .grip { width: 40px; height: 5px; border-radius: 9px; background: #E2DACE; margin: 0 auto 4px; }
+        .sheetTitle { text-align: center; font-size: 17px; }
+        .wheels { display: flex; gap: 8px; direction: rtl; }
+        .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
         .hero { display: flex; flex-direction: column; gap: 14px; }
         .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 20px; font-size: 16px; font-weight: 900; cursor: pointer; min-height: 78px; border: 2px solid var(--line); background: #fff; color: var(--ink); box-shadow: 0 5px 0 var(--line); }
-        .tile.on { background: var(--or-pale); border-color: var(--or); color: var(--or-ink); box-shadow: 0 5px 0 var(--or-dark); }
-        .tile:active, .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+        .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; min-height: 78px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); box-shadow: none; }
+        .tile.on { background: var(--or-pale); border-color: var(--or); color: var(--or-ink); box-shadow: none; }
+        .tile:active, .chip:active { transform: scale(.98); }
         .note { margin: 0; font-size: 13px; color: var(--muted); text-align: center; font-weight: 600; }
-        .panel { display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 24px; padding: 14px; border: 2px solid var(--line); box-shadow: 0 5px 0 var(--line); animation: open .2s ease-out; }
+        .panel { display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 18px; padding: 14px; border: 1.5px solid var(--line); box-shadow: none; animation: open .2s ease-out; }
         @keyframes open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
         .group, .depart { display: flex; flex-direction: column; gap: 8px; }
-        .depart { background: #fff; border-radius: 24px; padding: 14px; border: 2px solid var(--line); box-shadow: 0 5px 0 var(--line); }
-        .label { font-size: 14px; font-weight: 900; color: #7A93A8; }
+        .depart { background: #fff; border-radius: 18px; padding: 14px; border: 1.5px solid var(--line); box-shadow: none; }
+        .label { font-size: 14px; font-weight: 700; color: var(--muted); }
         .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
         .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
         .dateIn { width: 100%; box-sizing: border-box; text-align: center; font-weight: 800; min-height: 46px; }
-        .subAreas { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #F3FAFF; animation: thvIn .25s ease-out; }
+        .subAreas { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #F4EFE7; animation: thvIn .25s ease-out; }
         .subLabel { font-size: 13px; font-weight: 800; color: #6B859A; }
         .chip.sub { font-size: 14px; min-height: 40px; }
         @keyframes thvIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
         .departRow { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
-        .chip { border: 2px solid var(--line); background: #fff; color: var(--ink); border-radius: 14px; padding: 8px 10px; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; box-shadow: 0 4px 0 var(--line); }
-        .chip.on { border-color: var(--or); background: var(--or-pale); color: var(--or-ink); box-shadow: 0 4px 0 var(--or-dark); }
+        .chip { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 14px; padding: 8px 10px; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; box-shadow: none; }
+        .chip.on { border-color: var(--or); background: var(--or-pale); color: var(--or-ink); box-shadow: none; }
         .chip.area { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 16px; min-height: 76px; justify-content: center; }
-        .chip .emo { font-size: 26px; line-height: 1; }
-        .chip.sel { appearance: none; text-align: center; }
+                .chip.sel { appearance: none; text-align: center; }
         .chip.check { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-        .chip .box { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #A9BCCB; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; line-height: 1; }
+        .chip .box { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #A9BCCB; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; line-height: 1; }
         .chip.on .box { border-color: var(--or); background: var(--or); color: #fff; }
         .small { font-size: 12px; color: var(--muted); }
-        .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); border-radius: 18px; padding: 12px 14px; }
+        .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); box-shadow: none; border-radius: 18px; padding: 12px 14px; }
         .newOnly input { width: 22px; height: 22px; accent-color: var(--or); }
-        .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 18px; font-size: 19px; font-weight: 900; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 0 rgba(150,60,0,.25); background: #FFCF9F; cursor: not-allowed; }
-        .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FFFFFF 70%, rgba(255,255,255,0)); }
-        .find.ready { cursor: pointer; background: var(--or); box-shadow: 0 6px 0 var(--or-dark); }
-        .find.ready:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--or-dark); }
+        .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 14px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #fff;  background: #F1C9A8; cursor: not-allowed; }
+        .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
+        .find.ready { cursor: pointer; background: var(--or); box-shadow: none; }
+        .find.ready:active { transform: scale(.99); }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }
         .tile:focus-visible, .chip:focus-visible, .find:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-        @media (prefers-reduced-motion: reduce) { .bird img, .panel { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
       `}</style>
     </div>
   );

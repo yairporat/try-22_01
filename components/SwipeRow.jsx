@@ -110,7 +110,7 @@ export default function SwipeRow({ children, onRemove, onClick, selected, label,
       }}
     >
       <div style={{ ...s.under, justifyContent: dx > 0 ? 'flex-start' : 'flex-end', opacity: dragging ? 0 : Math.min(1, Math.abs(dx) / 80) }} aria-hidden="true">
-        🗑 הסרה
+        הסרה
       </div>
       <div
         style={{

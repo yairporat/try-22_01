@@ -62,7 +62,7 @@ export default function MapPage() {
         <header>
           <p style={st.hi}>המפה שלי</p>
           <h1 style={st.title}>המקומות שהייתי בהם</h1>
-          <a href="/users" style={st.others}>🔍 מפות של אחרים</a>
+          <a href="/users" style={st.others}>מפות של אחרים</a>
         </header>
 
         {visited.length > 0 && (
@@ -104,7 +104,7 @@ export default function MapPage() {
         {/* ההתקדמות בכל אזור. אזור שעוד לא ביקרתי בו – נעול */}
         {regionStats.length ? (
           <>
-            <h2 style={st.listTitle}>🗺️ האזורים</h2>
+            <h2 style={st.listTitle}>האזורים</h2>
             <ul style={st.regions}>
               {regionStats.map((r) => (
                 <li key={r.name}>
@@ -141,7 +141,7 @@ export default function MapPage() {
           </>
         ) : null}
 
-        <h2 style={st.listTitle}>✓ מקומות שביקרתי בהם ({visited.length})</h2>
+        <h2 style={st.listTitle}>מקומות שביקרתי בהם ({visited.length})</h2>
         {visited.length === 0 ? (
           <section style={st.empty}>
             <p style={st.emptyText}>עוד אין. בכל פעם שתגיעו לתחנה בהרפתקה, יופיע עליה פניקס במפה והיא תיכנס לרשימה הזו.</p>
@@ -178,7 +178,7 @@ export default function MapPage() {
           </ul>
         )}
 
-        <h2 style={st.listTitle}>🏁 ההרפתקאות שלי ({done.length})</h2>
+        <h2 style={st.listTitle}>ההרפתקאות שלי ({done.length})</h2>
         {done.length === 0 ? (
           <p style={st.emptyText}>עוד לא סיימתם הרפתקה.</p>
         ) : (
@@ -219,12 +219,12 @@ export default function MapPage() {
 
 // אותם צבעים כמו מסך הבית
 const BLUE = '#EE7A16';
-const INK = '#16324A';
+const INK = '#1F2A33';
 const MUTED = '#6b7b88';
 const LINE = '#e3e9ef';
 
 const st = {
-  app: { minHeight: '100dvh', background: 'linear-gradient(180deg,#5EC8FF 0px,#9EE0FF 160px,#E6F6FF 320px,#FFFFFF 480px) no-repeat, #FFFFFF', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
+  app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hi: { margin: 0, color: MUTED, fontSize: '0.95rem' },
   others: { display: 'inline-block', marginTop: 8, padding: '8px 14px', borderRadius: 999, background: '#e6f1f8', color: BLUE, fontWeight: 700, fontSize: 14, textDecoration: 'none' },
@@ -259,5 +259,5 @@ const st = {
   emptyBird: { width: 110, height: 110, objectFit: 'contain', filter: 'grayscale(1)', opacity: 0.4 },
   emptyTitle: { margin: 0, fontSize: '1.3rem', fontWeight: 800 },
   emptyText: { margin: 0, color: MUTED, lineHeight: 1.5 },
-  go: { marginTop: 8, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', textShadow: '0 1px 0 rgba(150,60,0,.25)', background: '#FFA14A', border: 0, boxShadow: '0 5px 0 #D9741F', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  go: { marginTop: 8, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
 };

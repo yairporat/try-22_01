@@ -3,11 +3,12 @@
 // שני כפתורי ניווט (row – זה לצד זה, לתחתית המסך): 🚗 ניווט לחנייה (ברכב) ו-🥾 ניווט לנקודה (ברגל מהחנייה).
 // לחיצה פותחת חלון קטן לבחירת האפליקציה: ברכב – Waze / Google Maps / Apple Maps, ברגל – Google Maps / עמוד ענן.
 
+import Icon from './Icon';
 import { useState } from 'react';
 import { driveApps, hasCoords, openNavApp, walkApps } from '../lib/travel';
 import { BTN, BTN_SOFT } from '../lib/ui';
 
-const ICONS = { waze: '🚙', gmaps: '🗺️', apple: '🍎', amudanan: '🥾' };
+const ICONS = { waze: 'car', gmaps: 'pin', apple: 'pin', amudanan: 'boot' };
 
 export default function NavButtons({ place, showWalk = true, row = false }) {
   const p = place || {};
@@ -22,13 +23,13 @@ export default function NavButtons({ place, showWalk = true, row = false }) {
     <div style={row ? s.row : s.wrap}>
       {drive.length ? (
         <button type="button" style={row ? { ...BTN, ...s.half } : BTN} onClick={() => setOpen('drive')}>
-          🚗 {p.atCar ? (row ? 'ניווט למקום' : 'ניווט למקום (ברכב)') : row ? 'לחנייה' : 'ניווט לחנייה'}
+          {p.atCar ? (row ? 'ניווט למקום' : 'ניווט למקום (ברכב)') : row ? 'לחנייה' : 'ניווט לחנייה'}
         </button>
       ) : null}
       {/* מקום ליד הרכב (המנהל סימן) – בלי ניווט ברגל */}
       {showWalk && !p.atCar && walk.length ? (
         <button type="button" style={row ? { ...BTN_SOFT, ...s.half } : BTN_SOFT} onClick={() => setOpen('walk')}>
-          🥾 {row ? 'לנקודה ברגל' : 'ניווט לנקודה (ברגל)'}
+          {row ? 'לנקודה ברגל' : 'ניווט לנקודה (ברגל)'}
         </button>
       ) : null}
 
@@ -36,7 +37,7 @@ export default function NavButtons({ place, showWalk = true, row = false }) {
         <div role="dialog" aria-modal="true" aria-label={open === 'drive' ? 'ניווט לחנייה' : 'ניווט לנקודה'} dir="rtl" style={s.back} onClick={() => setOpen(null)}>
           <div style={s.sheet} onClick={(e) => e.stopPropagation()}>
             <div style={s.grip} aria-hidden="true" />
-            <h3 style={s.title}>{open === 'drive' ? '🚗 ניווט לחנייה' : '🥾 ניווט לנקודה – ברגל'}</h3>
+            <h3 style={s.title}>{open === 'drive' ? 'ניווט לחנייה' : 'ניווט לנקודה – ברגל'}</h3>
             <p style={s.sub}>{open === 'drive' ? 'באיזו אפליקציה לנווט?' : 'מהחנייה אל המקום עצמו'}</p>
             {apps.map((a) => (
               <button
@@ -48,7 +49,7 @@ export default function NavButtons({ place, showWalk = true, row = false }) {
                   openNavApp(a); // פותח ישר את האפליקציה (לא אתר)
                 }}
               >
-                <span aria-hidden="true">{ICONS[a.id]}</span> {a.name}
+                <Icon name={ICONS[a.id] || 'pin'} size={18} style={{ verticalAlign: '-3px' }} /> {a.name}
               </button>
             ))}
             <button type="button" style={s.cancel} onClick={() => setOpen(null)}>

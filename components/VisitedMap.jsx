@@ -121,7 +121,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
           setFailed(false);
           addCartoonImages(map);
           map.addSource('region', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          map.addLayer({ id: 'region-fill', type: 'fill', source: 'region', paint: { 'fill-color': '#FFA14A', 'fill-opacity': 0.2 } });
+          map.addLayer({ id: 'region-fill', type: 'fill', source: 'region', paint: { 'fill-color': '#E8782A', 'fill-opacity': 0.2 } });
           map.addLayer({ id: 'region-line', type: 'line', source: 'region', paint: { 'line-color': '#F26B1D', 'line-width': 3, 'line-dasharray': [2, 1] } });
           draw(true);
         });
@@ -265,7 +265,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
         .thv-group b {
           position: absolute; top: -6px; left: -6px; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
           border-radius: 13px; background: #F26B1D; color: #fff; font: 900 14px system-ui, sans-serif;
-          display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 2px 0 #C2520F;
+          display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: none;
         }
         .thv-bird span {
           position: absolute; top: -4px; left: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;

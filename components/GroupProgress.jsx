@@ -45,9 +45,9 @@ export function GroupStrip({ group, stops }) {
   return (
     <section style={s.strip} aria-label="הקבוצה">
       <div style={s.stripTop}>
-        <b>🧭 ההרפתקה הקבוצתית</b>
+        <b>ההרפתקה הקבוצתית</b>
         <small style={{ color: '#7A5410', fontWeight: 700 }}>
-          {group.allFinished ? `🎉 כולם סיימו! +${GROUP_BONUS} בונוס` : `🎁 ${done}/${group.members.length} סיימו · כשכולם יסיימו: +${GROUP_BONUS}`}
+          {group.allFinished ? `כולם סיימו! +${GROUP_BONUS} בונוס` : `🎁 ${done}/${group.members.length} סיימו · כשכולם יסיימו: +${GROUP_BONUS}`}
         </small>
       </div>
       <ul style={s.people}>
@@ -103,5 +103,5 @@ const s = {
   faces: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 999, padding: '2px 8px 2px 2px' },
   mini: { width: 24, height: 24, borderRadius: '50%', border: '2px solid', boxSizing: 'border-box' },
-  chipName: { fontSize: 11, fontWeight: 800, color: '#16324A' },
+  chipName: { fontSize: 11, fontWeight: 800, color: '#1F2A33' },
 };

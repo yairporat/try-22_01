@@ -134,9 +134,9 @@ function AdminBar({ editMode, setEditMode }) {
         <div style={bar.box}>
           <b style={{ fontSize: 13 }}>מנהל</b>
           <button type="button" style={{ ...bar.btn, ...(editMode ? bar.on : null) }} aria-pressed={editMode} onClick={() => setEditMode(!editMode)}>
-            ✏️ {editMode ? 'עריכה פעילה' : 'עריכת טקסטים'}
+            {editMode ? 'עריכה פעילה' : 'עריכת טקסטים'}
           </button>
-          <a href="/admin" style={bar.btn}>⚙️ ניהול</a>
+          <a href="/admin" style={bar.btn}>ניהול</a>
           <button type="button" style={bar.x} onClick={() => setOpen(false)} aria-label="הקטנה">–</button>
         </div>
       ) : (
@@ -207,7 +207,7 @@ const ed = {
   orig: { margin: 0, fontSize: 13, color: '#5B6677' },
   err: { margin: 0, fontSize: 14, color: '#C0392B' },
   row: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 },
-  save: { border: 0, borderRadius: 18, padding: '12px 0', fontSize: 16, fontWeight: 800, background: '#FFA14A', boxShadow: '0 5px 0 #D9741F', color: '#3B1C05', cursor: 'pointer', fontFamily: font },
+  save: { border: 0, borderRadius: 18, padding: '12px 0', fontSize: 16, fontWeight: 800, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', cursor: 'pointer', fontFamily: font },
   ghost: { border: '1px solid #D5DFEB', borderRadius: 999, background: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: font },
   reset: { background: 'none', border: 0, color: '#EE7A16', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: font, justifySelf: 'center' },
 };

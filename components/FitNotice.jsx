@@ -120,18 +120,18 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
 const font = '"Rubik", system-ui, sans-serif';
 const st = {
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.5)', zIndex: 2500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: font },
-  box: { background: '#fff', borderRadius: 28, padding: '20px 18px 16px', width: '100%', maxWidth: 380, display: 'grid', gap: 10, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)', animation: 'pop .18s ease-out', color: '#16324A' },
+  box: { background: '#fff', borderRadius: 28, padding: '20px 18px 16px', width: '100%', maxWidth: 380, display: 'grid', gap: 10, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)', animation: 'pop .18s ease-out', color: '#1F2A33' },
   bird: { height: 64, justifySelf: 'center', filter: 'grayscale(.2)' },
   title: { margin: 0, fontWeight: 800, fontSize: 20 },
   text: { margin: 0, fontSize: 14, color: '#5B6677', lineHeight: 1.5 },
   sugg: { background: '#FFF0DF', borderRadius: 18, padding: 12, display: 'grid', gap: 3, textAlign: 'start' },
   suggLabel: { margin: 0, fontSize: 12, fontWeight: 700, color: '#C9621A' },
   suggTitle: { margin: 0, fontSize: 17, fontWeight: 800 },
-  suggNames: { margin: 0, fontSize: 13, fontWeight: 600, color: '#16324A' },
+  suggNames: { margin: 0, fontSize: 13, fontWeight: 600, color: '#1F2A33' },
   suggMeta: { margin: 0, fontSize: 13, color: '#5B6677' },
   actions: { display: 'grid', gap: 8, marginTop: 4 },
-  primary: { border: 'none', borderRadius: 18, padding: '13px 0', fontSize: 16, fontWeight: 800, background: '#FFA14A', color: '#3B1C05', boxShadow: '0 5px 0 #D9741F', cursor: 'pointer', fontFamily: font },
+  primary: { border: 'none', borderRadius: 18, padding: '13px 0', fontSize: 16, fontWeight: 800, background: '#E8782A', color: '#3B1C05', boxShadow: 'none', cursor: 'pointer', fontFamily: font },
   secondary: { border: '2px solid #EE7A16', borderRadius: 999, padding: '10px 0', fontSize: 15, fontWeight: 700, background: '#fff', color: '#EE7A16', cursor: 'pointer', fontFamily: font },
-  ghost: { border: '1px solid #D5DFEB', borderRadius: 999, padding: '10px 0', fontSize: 15, fontWeight: 600, background: '#F6F9FC', color: '#16324A', cursor: 'pointer', fontFamily: font },
+  ghost: { border: '1px solid #D5DFEB', borderRadius: 999, padding: '10px 0', fontSize: 15, fontWeight: 600, background: '#F6F9FC', color: '#1F2A33', cursor: 'pointer', fontFamily: font },
   link: { background: 'none', border: 0, color: '#5B6677', fontSize: 13, textDecoration: 'underline', cursor: 'pointer', fontFamily: font, padding: 4 },
 };

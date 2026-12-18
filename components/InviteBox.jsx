@@ -67,7 +67,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
   return (
     <section style={s.box} aria-label="הזמנת משתתפים">
       <button type="button" style={{ ...BTN_SOFT, ...s.btn }} onClick={invite} disabled={busy}>
-        {busy ? 'רגע...' : '👥 הזמנת משתתפים'}
+        {busy ? 'רגע...' : 'הזמנת משתתפים'}
       </button>
       {error ? (
         <p role="alert" style={s.err}>
@@ -76,7 +76,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
       ) : null}
       {inviteId ? (
         <div style={s.members}>
-          <b>🙋 בהרפתקה ({members.length})</b>
+          <b>בהרפתקה ({members.length})</b>
           <ul style={s.list}>
             {members.map((m, i) => (
               <li key={i} style={s.person}>
@@ -87,7 +87,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
           </ul>
           {pending.length ? (
             <div style={{ display: 'grid', gap: 8 }}>
-              <b style={{ color: '#C2520F' }}>⏳ מבקשים להצטרף ({pending.length})</b>
+              <b style={{ color: '#C2520F' }}>מבקשים להצטרף ({pending.length})</b>
               {pending.map((m) => (
                 <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Face avatar={m.avatar} name={m.name} style={s.face} />
@@ -103,7 +103,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
             </div>
           ) : null}
           {members.length < 2 ? <small style={{ color: '#55687A' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן.</small> : null}
-          <small style={{ color: '#55687A' }}>🎁 כשכל המשתתפים מסיימים – כולם מקבלים בונוס. אחרי שיוצאים לדרך אי אפשר להצטרף.</small>
+          <small style={{ color: '#55687A' }}>כשכל המשתתפים מסיימים – כולם מקבלים בונוס. אחרי שיוצאים לדרך אי אפשר להצטרף.</small>
         </div>
       ) : null}
     </section>
@@ -118,7 +118,7 @@ const s = {
   members: { display: 'grid', gap: 8, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 16, padding: 12 },
   list: { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 },
   person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4E8', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
-  yes: { border: 0, borderRadius: 12, background: '#22A06B', color: '#fff', fontWeight: 800, padding: '8px 12px', boxShadow: '0 3px 0 #17784F', cursor: 'pointer', fontFamily: 'inherit' },
+  yes: { border: 0, borderRadius: 12, background: '#22A06B', color: '#fff', fontWeight: 800, padding: '8px 12px', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
   no: { border: 0, borderRadius: 12, background: '#EEF2F6', color: '#55687A', fontWeight: 800, width: 38, height: 38, cursor: 'pointer', fontFamily: 'inherit' },
   face: { width: 30, height: 30, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
 };

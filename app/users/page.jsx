@@ -40,7 +40,7 @@ export default function UsersPage() {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="🔍 שם או @שם_משתמש"
+          placeholder="שם או @שם_משתמש"
           autoCapitalize="none"
           style={st.input}
         />
