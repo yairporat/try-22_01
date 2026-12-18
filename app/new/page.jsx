@@ -186,6 +186,16 @@ function NewAdventure() {
         </header>
         <section className="hero">
 
+          {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
+          <div className="seg" role="radiogroup" aria-label="איך בוחרים">
+            <button type="button" role="radio" className={`segBtn${mode === 'surprise' ? ' on' : ''}`} aria-checked={mode === 'surprise'} onClick={() => setMode('surprise')}>
+              <T k="new.surprise" />
+            </button>
+            <button type="button" role="radio" className={`segBtn${mode === 'custom' ? ' on' : ''}`} aria-checked={mode === 'custom'} onClick={() => setMode('custom')}>
+              <T k="new.custom" />
+            </button>
+          </div>
+
           {/* מאיפה יוצאים ואיפה מסיימים – כפתור אחד. לחיצה פותחת את שתי הבחירות */}
           <div className="whenCard">
             <span className="label">מאיפה יוצאים?</span>
@@ -213,17 +223,6 @@ function NewAdventure() {
             </div>
           ) : null}
 
-          {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
-          <div className="seg" role="radiogroup" aria-label="איך בוחרים">
-            <button type="button" role="radio" className={`segBtn${mode === 'surprise' ? ' on' : ''}`} aria-checked={mode === 'surprise'} onClick={() => setMode('surprise')}>
-              <T k="new.surprise" />
-            </button>
-            <button type="button" role="radio" className={`segBtn${mode === 'custom' ? ' on' : ''}`} aria-checked={mode === 'custom'} onClick={() => setMode('custom')}>
-              <T k="new.custom" />
-            </button>
-          </div>
-
-          {mode === 'surprise' && <T k="new.surpriseNote" as="p" className="note" />}
 
           {mode === 'surprise' && (
             <div className="panel">
@@ -383,9 +382,9 @@ function NewAdventure() {
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }
-        .seg { display: flex; background: #EFE9E0; border-radius: 12px; padding: 3px; }
-        .segBtn { flex: 1; border: 0; background: none; border-radius: 10px; padding: 11px 0; font-weight: 700; font-size: 15px; color: #5E5347; cursor: pointer; }
-        .segBtn.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+        .seg { display: flex; gap: 4px; background: #EFE9E0; border-radius: 16px; padding: 5px; }
+        .segBtn { flex: 1; border: 0; background: none; border-radius: 12px; padding: 16px 0; font-weight: 800; font-size: 17px; color: #5E5347; cursor: pointer; }
+        .segBtn.on { background: var(--or); color: #fff; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
         .whenCard { display: grid; gap: 8px; }
         .whenBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 13px 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
         .sheetBack { position: fixed; inset: 0; z-index: 3000; background: rgba(20,20,20,.35); display: flex; align-items: flex-end; justify-content: center; }
