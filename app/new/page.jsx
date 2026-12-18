@@ -32,7 +32,8 @@ export default function NewAdventurePage() {
 function NewAdventure() {
   const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
-  const [heroImg, setHeroImg] = useState(null); // תמונה אמיתית של מקום מומלץ, לראש המסך
+  const [heroImg, setHeroImg] = useState(null);
+  const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה // תמונה אמיתית של מקום מומלץ, לראש המסך
   const router = useRouter();
   const params = useSearchParams();
   const { t } = useSite();
@@ -51,14 +52,15 @@ function NewAdventure() {
     restoreProfile().then((p) => {
       if (!p) router.replace('/welcome');
       else setMeInitial((p.name || '').trim().charAt(0));
+      // תמונה למעלה: ממקום מומלץ, ואם אין – מכל מקום שיש לו תמונה
+      const pick = (list) => {
+        const pool = (Array.isArray(list) ? list : []).filter((x) => x.image);
+        return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+      };
       fetch('/api/places')
         .then((r) => r.json())
-        .then((list) => {
-          const withImg = (Array.isArray(list) ? list : list.places || []).filter((x) => x.image && !x.hidden);
-          const good = withImg.filter((x) => x.recommended);
-          const pool = good.length ? good : withImg;
-          if (pool.length) setHeroImg(pool[Math.floor(Math.random() * pool.length)]);
-        })
+        .then((list) => pick(list) || fetch('/api/places?all=1').then((r) => r.json()).then(pick))
+        .then((p) => p && setHeroImg(p))
         .catch(() => {});
       setHud({ coins: loadWallet().coins || 0, places: Object.keys(loadVisited()).length, name: (p?.name || '').trim().split(' ')[0] });
     });
@@ -152,25 +154,18 @@ function NewAdventure() {
         </header>
         <section className="hero">
 
-          <OriginPicker />
-          <div style={{ marginTop: 8 }}>
+          {/* מאיפה יוצאים ואיפה מסיימים – בכרטיס אחד */}
+          <div className="routeCard">
+            <OriginPicker />
             <EndPicker value={end} onChange={setEnd} />
           </div>
 
-          <div className="tiles">
-            <button type="button" className={`tile${mode === 'surprise' ? ' on' : ''}`} aria-pressed={mode === 'surprise'} onClick={() => setMode('surprise')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" />
-              </svg>
+          {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
+          <div className="seg" role="radiogroup" aria-label="איך בוחרים">
+            <button type="button" role="radio" className={`segBtn${mode === 'surprise' ? ' on' : ''}`} aria-checked={mode === 'surprise'} onClick={() => setMode('surprise')}>
               <T k="new.surprise" />
             </button>
-            <button type="button" className={`tile${mode === 'custom' ? ' on' : ''}`} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
-                <circle cx="16" cy="6" r="2" />
-                <circle cx="10" cy="12" r="2" />
-                <circle cx="18" cy="18" r="2" />
-              </svg>
+            <button type="button" role="radio" className={`segBtn${mode === 'custom' ? ' on' : ''}`} aria-checked={mode === 'custom'} onClick={() => setMode('custom')}>
               <T k="new.custom" />
             </button>
           </div>
@@ -274,31 +269,42 @@ function NewAdventure() {
             </div>
           )}
 
-          <div className="depart">
-            <span className="label">באיזה יום?</span>
-            <input
-              type="date"
-              className="chip dateIn on"
-              value={date}
-              min={israelToday()}
-              onChange={(e) => setDate(e.target.value || israelToday())}
-              aria-label="תאריך היציאה"
-            />
-            <span className="label">מתי יוצאים?</span>
-            <div className="departRow">
-              <button type="button" className={`chip${!depart ? ' on' : ''}`} aria-pressed={!depart} onClick={() => setDepart('')}>
-                {date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}
-              </button>
-              <select className={`chip sel${depart ? ' on' : ''}`} value={depart} onChange={(e) => setDepart(e.target.value)} aria-label="שעת יציאה">
-                <option value="">בשעה...</option>
-                {TIMES.map((x) => (
-                  <option key={x} value={x}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <T k="new.trafficNote" as="small" className="small" />
+          {/* מתי יוצאים – שורה אחת ("היום · עכשיו"). לחיצה פותחת את הבחירה */}
+          <div className="whenCard">
+            <button type="button" className="whenRow" onClick={() => setWhenOpen((v) => !v)} aria-expanded={whenOpen}>
+              <Icon name="calendar" size={18} style={{ color: 'var(--or-ink)' }} />
+              <span>
+                {date === israelToday() ? 'היום' : new Date(`${date}T12:00:00`).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
+                {' · '}
+                {depart ? `יוצאים ב-${depart}` : date === israelToday() ? 'יוצאים עכשיו' : 'בבוקר (08:00)'}
+              </span>
+              <span className="whenEdit">{whenOpen ? 'סגירה' : 'שינוי'}</span>
+            </button>
+            {whenOpen ? (
+              <div className="whenBody">
+                <input
+                  type="date"
+                  className="chip dateIn"
+                  value={date}
+                  min={israelToday()}
+                  onChange={(e) => setDate(e.target.value || israelToday())}
+                  aria-label="תאריך היציאה"
+                />
+                <div className="departRow">
+                  <button type="button" className={`chip${!depart ? ' on' : ''}`} aria-pressed={!depart} onClick={() => setDepart('')}>
+                    {date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}
+                  </button>
+                  <select className={`chip sel${depart ? ' on' : ''}`} value={depart} onChange={(e) => setDepart(e.target.value)} aria-label="שעת יציאה">
+                    <option value="">בשעה...</option>
+                    {TIMES.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <label className="newOnly">
@@ -310,11 +316,6 @@ function NewAdventure() {
           <div className="findBar">
           <button type="button" className={`find${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
             {t('new.find')}
-            <span className="arrow" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8">
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-            </span>
           </button>
           </div>
         </section>
@@ -329,7 +330,7 @@ function NewAdventure() {
         /* שמיים בהירים: תכלת למעלה שמתבהר ללבן, עם עננים */
         .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: #FBF8F3; }
         .screen { max-width: 480px; margin: 0 auto; padding: 0 18px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
-        .photoHead { margin: 0 -18px; height: 290px; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 18px 18px; box-sizing: border-box; background: #6B7F5C center 45% / cover no-repeat; color: #fff; }
+        .photoHead { margin: 0 -18px; height: calc(270px + env(safe-area-inset-top, 0px)); padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 18px 18px; box-sizing: border-box; background: #6B7F5C center 45% / cover no-repeat; color: #fff; }
         .photoHead::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.38), rgba(0,0,0,0) 38%, rgba(0,0,0,.55)); }
         .photoHead > * { position: relative; }
         .topRow { display: flex; align-items: center; gap: 10px; }
@@ -340,6 +341,17 @@ function NewAdventure() {
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
         .meDot:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         .cap { display: grid; gap: 4px; }
+        .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
+        .routeCard > * { margin: 0 !important; }
+        .routeCard > * + * { border-top: 1px solid var(--line); }
+        .seg { display: flex; background: #EFE9E0; border-radius: 12px; padding: 3px; }
+        .segBtn { flex: 1; border: 0; background: none; border-radius: 10px; padding: 11px 0; font-weight: 700; font-size: 15px; color: #5E5347; cursor: pointer; }
+        .segBtn.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+        .whenCard { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; }
+        .whenRow { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 13px 14px; font-size: 15px; font-weight: 600; cursor: pointer; text-align: right; }
+        .whenRow > span:first-of-type { flex: 1; }
+        .whenEdit { color: var(--or-ink); font-weight: 700; font-size: 14px; }
+        .whenBody { display: grid; gap: 8px; padding: 0 12px 12px; }
         .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
         .where { font-size: 12px; opacity: .8; }
         .hero { display: flex; flex-direction: column; gap: 14px; }

@@ -103,10 +103,10 @@ function EndSheet({ current, onPick, onClose }) {
 
 const font = '"Rubik", system-ui, sans-serif';
 const s = {
-  row: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', background: '#fff', border: '1px solid #D5DFEB', borderRadius: 999, padding: '8px 14px', fontSize: 14, cursor: 'pointer', fontFamily: font, color: '#1F2A33', width: 'fit-content', margin: '0 auto' },
+  row: { display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 6, flexWrap: 'wrap', width: '100%', boxSizing: 'border-box', background: 'transparent', border: 0, borderRadius: 12, padding: '12px 8px', textAlign: 'right', fontSize: 14, cursor: 'pointer', fontFamily: font, color: '#1F2A33', width: 'fit-content', margin: '0 auto' },
   muted: { color: '#5B6677' },
-  value: { color: '#EE7A16' },
-  change: { color: '#C2520F', fontWeight: 600, fontSize: 13, marginInlineStart: 4 },
+  value: { color: '#1F2A33' },
+  change: { color: '#B4561B', fontWeight: 700, fontSize: 14, marginInlineStart: 'auto' },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 3500, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: font },
   sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '85dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(18px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#1F2A33' },
   handle: { width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' },
