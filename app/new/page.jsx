@@ -171,9 +171,18 @@ function NewAdventure() {
           {/* הפניקס עף במקום ומנפנף בכנפיים (שלוש שכבות: כנף שמאל, כנף ימין, גוף) */}
           <div className="flyer" aria-hidden="true">
             <div className="flyerIn">
-              <img className="wing wl" src="/bird/wing-l.webp" alt="" />
-              <img className="wing wr" src="/bird/wing-r.webp" alt="" />
-              <img className="bodyL" src="/bird/body.webp" alt="" />
+              <div className="flyerBob">
+                <img className="part tail" src="/bird/tail.webp" alt="" />
+                <img className="part wing wl" src="/bird/wing-l.webp" alt="" />
+                <img className="part wing wr" src="/bird/wing-r.webp" alt="" />
+                <img className="part crest" src="/bird/crest.webp" alt="" />
+                <img className="part" src="/bird/body.webp" alt="" />
+                <img className="part mouth" src="/bird/mouth.webp" alt="" />
+                <img className="part jaw jawFill" src="/bird/jawfill.webp" alt="" />
+                <img className="part jaw" src="/bird/jaw.webp" alt="" />
+                <img className="part" src="/bird/beak.webp" alt="" />
+                <span className="lid" />
+              </div>
             </div>
           </div>
           <T k="new.title" as="h1" className="q" />
@@ -189,34 +198,6 @@ function NewAdventure() {
               <T k="new.custom" />
             </button>
           </div>
-
-          {/* מאיפה יוצאים ואיפה מסיימים – כפתור אחד. לחיצה פותחת את שתי הבחירות */}
-          <div className="whenCard">
-            <span className="label">מאיפה יוצאים?</span>
-            <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
-              <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
-              <span>
-                {originText}
-                {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
-              </span>
-            </button>
-          </div>
-          {routeOpen ? (
-            <div className="sheetBack" onClick={() => setRouteOpen(false)}>
-              <div className="sheet" role="dialog" aria-modal="true" aria-label="נקודת יציאה וסיום" onClick={(e) => e.stopPropagation()}>
-                <div className="grip" aria-hidden="true" />
-                <b className="sheetTitle">מאיפה יוצאים ולאן חוזרים?</b>
-                <div className="routeCard">
-                  <OriginPicker onChange={(c) => setOriginText(originLabel(c))} />
-                  <EndPicker value={end} onChange={setEnd} />
-                </div>
-                <button type="button" className="find ready" onClick={() => setRouteOpen(false)}>
-                  אישור
-                </button>
-              </div>
-            </div>
-          ) : null}
-
 
           {mode === 'surprise' && (
             <div className="panel">
@@ -315,6 +296,33 @@ function NewAdventure() {
             </div>
           )}
 
+          {/* מאיפה יוצאים ואיפה מסיימים – כפתור אחד. לחיצה פותחת את שתי הבחירות */}
+          <div className="whenCard">
+            <span className="label">מאיפה יוצאים?</span>
+            <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
+              <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
+              <span>
+                {originText}
+                {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
+              </span>
+            </button>
+          </div>
+          {routeOpen ? (
+            <div className="sheetBack" onClick={() => setRouteOpen(false)}>
+              <div className="sheet" role="dialog" aria-modal="true" aria-label="נקודת יציאה וסיום" onClick={(e) => e.stopPropagation()}>
+                <div className="grip" aria-hidden="true" />
+                <b className="sheetTitle">מאיפה יוצאים ולאן חוזרים?</b>
+                <div className="routeCard">
+                  <OriginPicker onChange={(c) => setOriginText(originLabel(c))} />
+                  <EndPicker value={end} onChange={setEnd} />
+                </div>
+                <button type="button" className="find ready" onClick={() => setRouteOpen(false)}>
+                  אישור
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           {/* מתי יוצאים: כפתור אחד ("עכשיו"). לחיצה פותחת שתי גלגלות – תאריך ושעה */}
           <div className="whenCard">
             <span className="label">מתי יוצאים?</span>
@@ -372,14 +380,29 @@ function NewAdventure() {
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
         .flyer { display: flex; justify-content: center; height: 170px; }
-        .flyerIn { position: relative; height: 170px; aspect-ratio: 1199 / 1312; animation: thvHover 1.8s ease-in-out infinite; }
-        .flyerIn img { position: absolute; inset: 0; width: 100%; height: 100%; }
-        .wing { animation: thvFlapL .9s ease-in-out infinite; transform-origin: 47% 47%; }
-        .wr { animation-name: thvFlapR; transform-origin: 63% 47%; }
-        @keyframes thvHover { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
-        @keyframes thvFlapL { 0%,100% { transform: rotate(6deg); } 50% { transform: rotate(-20deg) scaleY(.92); } }
-        @keyframes thvFlapR { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(20deg) scaleY(.92); } }
-        @media (prefers-reduced-motion: reduce) { .flyerIn, .wing { animation: none; } }
+        /* תנועה כמו אנימציה מצוירת: מכה מהירה למטה, הרמה איטית, הגוף עולה עם כל מכה, הזנב והכרבולת נגררים אחרי */
+        .flyerIn { position: relative; height: 170px; aspect-ratio: 1199 / 1312; animation: thvDrift 5.3s ease-in-out infinite; }
+        .flyerBob { position: absolute; inset: 0; animation: thvBob .95s infinite; }
+        .part { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .wing { animation: thvFlapL .95s infinite; transform-origin: 46.7% 46.5%; }
+        .wr { animation-name: thvFlapR; transform-origin: 64.2% 46.5%; }
+        .tail { animation: thvTail .95s infinite; animation-delay: -.7s; transform-origin: 35% 60.2%; }
+        .crest { animation: thvCrest .95s infinite; animation-delay: -.75s; transform-origin: 53.4% 28.6%; }
+        .jaw { animation: thvJaw 3.4s infinite; transform-origin: 56.7% 36.7%; }
+        .jawFill { animation-name: thvJawFill; }
+        .mouth { animation: thvMouth 3.4s infinite; transform-origin: 63.4% 35.4%; }
+        .lid { position: absolute; left: 50.4%; top: 28.3%; width: 8.2%; height: 8.1%; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #2B93DA, #1B8AD5 60%, #1676C2); box-shadow: inset 0 -2px 0 rgba(10,50,90,.35); transform: scaleY(0); transform-origin: 50% 0; animation: thvBlink 4.2s infinite; }
+        @keyframes thvDrift { 0%,100% { transform: translate(0,0) rotate(-1.5deg); } 30% { transform: translate(3px,-4px) rotate(.5deg); } 65% { transform: translate(-3px,-1px) rotate(1.5deg); } }
+        @keyframes thvBob { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.3,0,.2,1); } 38% { transform: translateY(-9px); animation-timing-function: cubic-bezier(.5,0,.6,1); } 100% { transform: translateY(0); } }
+        @keyframes thvFlapL { 0% { transform: rotate(5deg); animation-timing-function: cubic-bezier(.45,0,.25,1); } 38% { transform: rotate(-17deg) skewY(2deg); animation-timing-function: cubic-bezier(.4,0,.6,1); } 100% { transform: rotate(5deg); } }
+        @keyframes thvFlapR { 0% { transform: rotate(-5deg); animation-timing-function: cubic-bezier(.45,0,.25,1); } 38% { transform: rotate(17deg) skewY(-2deg); animation-timing-function: cubic-bezier(.4,0,.6,1); } 100% { transform: rotate(-5deg); } }
+        @keyframes thvTail { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+        @keyframes thvCrest { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+        @keyframes thvJaw { 0%,30% { transform: rotate(0); } 40%,72% { transform: rotate(-27deg); } 82%,100% { transform: rotate(0); } }
+        @keyframes thvMouth { 0%,30% { transform: scaleY(1); opacity: 1; } 40%,72% { transform: scaleY(.2); opacity: 0; } 82%,100% { transform: scaleY(1); opacity: 1; } }
+        @keyframes thvJawFill { 0%,30% { transform: rotate(0); opacity: 0; } 40%,72% { transform: rotate(-27deg); opacity: 1; } 82%,100% { transform: rotate(0); opacity: 0; } }
+        @keyframes thvBlink { 0%,90%,100% { transform: scaleY(0); } 93%,95% { transform: scaleY(1); } }
+        @media (prefers-reduced-motion: reduce) { .flyerIn, .flyerBob, .part, .lid { animation: none; } }
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }
