@@ -11,6 +11,7 @@ import { loadProfile, loadWallet, restoreProfile } from '../../lib/profile';
 import { loadVisited } from '../../lib/visited';
 import Icon from '../../components/Icon';
 import WheelPicker from '../../components/WheelPicker';
+import { originLabel } from '../../lib/origin';
 import { AREAS, areaOf, isArea, normalizeRegion } from '../../lib/regions';
 import { israelToday } from '../../lib/traffic';
 import OriginPicker from '../../components/OriginPicker';
@@ -61,7 +62,10 @@ function NewAdventure() {
   const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
   const [heroImg, setHeroImg] = useState(null);
-  const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה // תמונה אמיתית של מקום מומלץ, לראש המסך
+  const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה
+  const [routeOpen, setRouteOpen] = useState(false); // בחירת נקודת יציאה וסיום
+  const [originText, setOriginText] = useState('המיקום שלי');
+  useEffect(() => setOriginText(originLabel()), []); // תמונה אמיתית של מקום מומלץ, לראש המסך
   const router = useRouter();
   const params = useSearchParams();
   const { t } = useSite();
@@ -182,11 +186,32 @@ function NewAdventure() {
         </header>
         <section className="hero">
 
-          {/* מאיפה יוצאים ואיפה מסיימים – בכרטיס אחד */}
-          <div className="routeCard">
-            <OriginPicker />
-            <EndPicker value={end} onChange={setEnd} />
+          {/* מאיפה יוצאים ואיפה מסיימים – כפתור אחד. לחיצה פותחת את שתי הבחירות */}
+          <div className="whenCard">
+            <span className="label">מאיפה יוצאים?</span>
+            <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
+              <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
+              <span>
+                {originText}
+                {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
+              </span>
+            </button>
           </div>
+          {routeOpen ? (
+            <div className="sheetBack" onClick={() => setRouteOpen(false)}>
+              <div className="sheet" role="dialog" aria-modal="true" aria-label="נקודת יציאה וסיום" onClick={(e) => e.stopPropagation()}>
+                <div className="grip" aria-hidden="true" />
+                <b className="sheetTitle">מאיפה יוצאים ולאן חוזרים?</b>
+                <div className="routeCard">
+                  <OriginPicker onChange={(c) => setOriginText(originLabel(c))} />
+                  <EndPicker value={end} onChange={setEnd} />
+                </div>
+                <button type="button" className="find ready" onClick={() => setRouteOpen(false)}>
+                  אישור
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
           <div className="seg" role="radiogroup" aria-label="איך בוחרים">
