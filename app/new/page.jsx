@@ -10,6 +10,7 @@ import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } 
 import { loadProfile, loadWallet, restoreProfile } from '../../lib/profile';
 import { loadVisited } from '../../lib/visited';
 import Icon from '../../components/Icon';
+import WheelPicker from '../../components/WheelPicker';
 import { AREAS, areaOf, isArea, normalizeRegion } from '../../lib/regions';
 import { israelToday } from '../../lib/traffic';
 import OriginPicker from '../../components/OriginPicker';
@@ -18,6 +19,33 @@ import TabBar from '../../components/TabBar';
 import { T, useSite } from '../../components/Site';
 
 const AREA_ICON = { צפון: 'mountain', מרכז: 'waves', דרום: 'dune' };
+// הגלגלות: 30 הימים הקרובים, ושעות (ביום של היום – גם "עכשיו", ורק שעות שעוד לא עברו)
+const DAY = 24 * 60 * 60 * 1000;
+const dayLabel = (iso) => {
+  const t = israelToday();
+  if (iso === t) return 'היום';
+  if (iso === new Date(new Date(`${t}T12:00:00`).getTime() + DAY).toISOString().slice(0, 10)) return 'מחר';
+  return new Date(`${iso}T12:00:00`).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' });
+};
+const DATE_ITEMS = () => {
+  const t = new Date(`${israelToday()}T12:00:00`).getTime();
+  return Array.from({ length: 30 }, (_, i) => {
+    const iso = new Date(t + i * DAY).toISOString().slice(0, 10);
+    return { value: iso, label: dayLabel(iso) };
+  });
+};
+const timeItems = (date) => {
+  const today = date === israelToday();
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const list = TIMES.filter((x) => !today || Number(x.slice(0, 2)) * 60 + Number(x.slice(3)) > nowMin).map((x) => ({ value: x, label: x }));
+  return [{ value: '', label: today ? 'עכשיו' : 'בבוקר (08:00)' }, ...list];
+};
+const whenLabel = (date, depart) => {
+  const today = date === israelToday();
+  if (today && !depart) return 'עכשיו';
+  return `${dayLabel(date)} · ${depart || '08:00'}`;
+};
 const TIMES = [];
 for (let m = 5 * 60; m <= 18 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`);
 
@@ -269,39 +297,29 @@ function NewAdventure() {
             </div>
           )}
 
-          {/* מתי יוצאים – שורה אחת ("היום · עכשיו"). לחיצה פותחת את הבחירה */}
+          {/* מתי יוצאים: כפתור אחד ("עכשיו"). לחיצה פותחת שתי גלגלות – תאריך ושעה */}
           <div className="whenCard">
-            <button type="button" className="whenRow" onClick={() => setWhenOpen((v) => !v)} aria-expanded={whenOpen}>
-              <Icon name="calendar" size={18} style={{ color: 'var(--or-ink)' }} />
-              <span>
-                {date === israelToday() ? 'היום' : new Date(`${date}T12:00:00`).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
-                {' · '}
-                {depart ? `יוצאים ב-${depart}` : date === israelToday() ? 'יוצאים עכשיו' : 'בבוקר (08:00)'}
-              </span>
-              <span className="whenEdit">{whenOpen ? 'סגירה' : 'שינוי'}</span>
+            <span className="label">מתי יוצאים?</span>
+            <button type="button" className="whenBtn" onClick={() => setWhenOpen(true)} aria-haspopup="dialog">
+              <Icon name="clock" size={18} style={{ color: 'var(--or-ink)' }} />
+              <span>{whenLabel(date, depart)}</span>
             </button>
-            {whenOpen ? (
-              <div className="whenBody">
-                {/* תאריך ושעה בשורה אחת */}
-                <input
-                  type="date"
-                  className="chip dateIn"
-                  value={date}
-                  min={israelToday()}
-                  onChange={(e) => setDate(e.target.value || israelToday())}
-                  aria-label="תאריך היציאה"
-                />
-                <select className="chip sel" value={depart} onChange={(e) => setDepart(e.target.value)} aria-label="שעת יציאה">
-                  <option value="">{date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}</option>
-                  {TIMES.map((x) => (
-                    <option key={x} value={x}>
-                      {x}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
           </div>
+          {whenOpen ? (
+            <div className="sheetBack" onClick={() => setWhenOpen(false)}>
+              <div className="sheet" role="dialog" aria-modal="true" aria-label="מתי יוצאים" onClick={(e) => e.stopPropagation()}>
+                <div className="grip" aria-hidden="true" />
+                <b className="sheetTitle">מתי יוצאים?</b>
+                <div className="wheels">
+                  <WheelPicker label="תאריך" items={DATE_ITEMS()} value={date} onChange={(v) => setDate(v)} />
+                  <WheelPicker label="שעה" items={timeItems(date)} value={depart} onChange={(v) => setDepart(v)} />
+                </div>
+                <button type="button" className="find ready" onClick={() => setWhenOpen(false)}>
+                  אישור
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           <label className="newOnly">
             <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
@@ -343,11 +361,13 @@ function NewAdventure() {
         .seg { display: flex; background: #EFE9E0; border-radius: 12px; padding: 3px; }
         .segBtn { flex: 1; border: 0; background: none; border-radius: 10px; padding: 11px 0; font-weight: 700; font-size: 15px; color: #5E5347; cursor: pointer; }
         .segBtn.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-        .whenCard { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; }
-        .whenRow { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 13px 14px; font-size: 15px; font-weight: 600; cursor: pointer; text-align: right; }
-        .whenRow > span:first-of-type { flex: 1; }
-        .whenEdit { color: var(--or-ink); font-weight: 700; font-size: 14px; }
-        .whenBody { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; padding: 0 12px 12px; }
+        .whenCard { display: grid; gap: 8px; }
+        .whenBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 13px 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .sheetBack { position: fixed; inset: 0; z-index: 3000; background: rgba(20,20,20,.35); display: flex; align-items: flex-end; justify-content: center; }
+        .sheet { width: 100%; max-width: 480px; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; box-sizing: border-box; }
+        .grip { width: 40px; height: 5px; border-radius: 9px; background: #E2DACE; margin: 0 auto 4px; }
+        .sheetTitle { text-align: center; font-size: 17px; }
+        .wheels { display: flex; gap: 8px; direction: rtl; }
         .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
         .where { font-size: 12px; opacity: .8; }
         .hero { display: flex; flex-direction: column; gap: 14px; }
