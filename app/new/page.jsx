@@ -61,7 +61,6 @@ export default function NewAdventurePage() {
 function NewAdventure() {
   const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
-  const [heroImg, setHeroImg] = useState(null);
   const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה
   const [routeOpen, setRouteOpen] = useState(false); // בחירת נקודת יציאה וסיום
   const [originText, setOriginText] = useState('המיקום שלי');
@@ -84,16 +83,6 @@ function NewAdventure() {
     restoreProfile().then((p) => {
       if (!p) router.replace('/welcome');
       else setMeInitial((p.name || '').trim().charAt(0));
-      // תמונה למעלה: ממקום מומלץ, ואם אין – מכל מקום שיש לו תמונה
-      const pick = (list) => {
-        const pool = (Array.isArray(list) ? list : []).filter((x) => x.image);
-        return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-      };
-      fetch('/api/places')
-        .then((r) => r.json())
-        .then((list) => pick(list) || fetch('/api/places?all=1').then((r) => r.json()).then(pick))
-        .then((p) => p && setHeroImg(p))
-        .catch(() => {});
       setHud({ coins: loadWallet().coins || 0, places: Object.keys(loadVisited()).length, name: (p?.name || '').trim().split(' ')[0] });
     });
     // בחירות שהגיעו בקישור (מאזור במסך הבית, או "בחירה אחרת")
@@ -162,7 +151,7 @@ function NewAdventure() {
     <div dir="rtl" className="app">
       <main className="screen thv-page">
         {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
-        <header className="photoHead" style={heroImg ? { backgroundImage: `url(${heroImg.image})` } : undefined}>
+        <header className="birdHead">
           <div className="topRow">
             <span className="brand">
               <img src="/phoenix-pin.png" alt="" />
@@ -179,10 +168,15 @@ function NewAdventure() {
               {meInitial || <Icon name="users" size={18} />}
             </button>
           </div>
-          <div className="cap">
-            <T k="new.title" as="h1" className="q" />
-            {heroImg ? <small className="where">{heroImg.name}</small> : null}
+          {/* הפניקס עף במקום ומנפנף בכנפיים (שלוש שכבות: כנף שמאל, כנף ימין, גוף) */}
+          <div className="flyer" aria-hidden="true">
+            <div className="flyerIn">
+              <img className="wing wl" src="/bird/wing-l.webp" alt="" />
+              <img className="wing wr" src="/bird/wing-r.webp" alt="" />
+              <img className="bodyL" src="/bird/body.webp" alt="" />
+            </div>
           </div>
+          <T k="new.title" as="h1" className="q" />
         </header>
         <section className="hero">
 
@@ -368,37 +362,44 @@ function NewAdventure() {
         /* שמיים בהירים: תכלת למעלה שמתבהר ללבן, עם עננים */
         .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: #FBF8F3; }
         .screen { max-width: 480px; margin: 0 auto; padding: 0 18px 120px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
-        .photoHead { margin: 0 -18px; height: calc(270px + env(safe-area-inset-top, 0px)); padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 18px 18px; box-sizing: border-box; background: #6B7F5C center 45% / cover no-repeat; color: #fff; }
-        .photoHead::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.38), rgba(0,0,0,0) 38%, rgba(0,0,0,.55)); }
-        .photoHead > * { position: relative; }
-        .topRow { display: flex; align-items: center; gap: 10px; }
-        .brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; white-space: nowrap; }
-        .brand img { width: 24px; height: 24px; object-fit: contain; filter: brightness(0) invert(1); }
+        .birdHead { margin: 0 -18px; padding: calc(12px + env(safe-area-inset-top, 0px)) 18px 4px; display: grid; gap: 2px; }
+        .topRow { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+        .brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; white-space: nowrap; color: #7A6E60; }
+        .brand img { width: 22px; height: 22px; object-fit: contain; }
         .hudText { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; }
         .hudText img { width: 22px; height: 22px; }
-        .meDot { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-        .meDot:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-        .cap { display: grid; gap: 4px; }
+        .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+        .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
+        /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
+        .flyer { display: flex; justify-content: center; height: 170px; }
+        .flyerIn { position: relative; height: 170px; aspect-ratio: 1199 / 1312; animation: thvHover 1.8s ease-in-out infinite; }
+        .flyerIn img { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .wing { animation: thvFlapL .9s ease-in-out infinite; transform-origin: 47% 47%; }
+        .wr { animation-name: thvFlapR; transform-origin: 63% 47%; }
+        @keyframes thvHover { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
+        @keyframes thvFlapL { 0%,100% { transform: rotate(6deg); } 50% { transform: rotate(-20deg) scaleY(.92); } }
+        @keyframes thvFlapR { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(20deg) scaleY(.92); } }
+        @media (prefers-reduced-motion: reduce) { .flyerIn, .wing { animation: none; } }
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }
         .seg { display: flex; gap: 4px; background: #EFE9E0; border-radius: 16px; padding: 5px; }
         .segBtn { flex: 1; border: 0; background: none; border-radius: 12px; padding: 16px 0; font-weight: 800; font-size: 17px; color: #5E5347; cursor: pointer; }
         .segBtn.on { background: var(--or); color: #fff; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
-        .whenCard { display: grid; gap: 8px; }
+        .whenCard { display: grid; gap: 6px; }
+        .whenCard > .label { font-size: 13px; font-weight: 600; }
         /* הבחירות בתוך "הפתע אותי" / "התאמה אישית" (משך, סגנון...) – פחות בולטות מהמתג */
         .hero .panel { background: transparent; border: 0; padding: 0; }
         .hero .panel .chip { min-height: 38px; padding: 6px 8px; font-size: 13px; font-weight: 600; border-width: 1px; color: #5E5347; }
         .hero .panel .chip.on { color: var(--or-ink); font-weight: 700; }
         .hero .panel .label { font-size: 13px; font-weight: 600; }
-        .whenBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 13px 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .whenBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; color: #5E5347; cursor: pointer; }
         .sheetBack { position: fixed; inset: 0; z-index: 3000; background: rgba(20,20,20,.35); display: flex; align-items: flex-end; justify-content: center; }
         .sheet { width: 100%; max-width: 480px; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; box-sizing: border-box; }
         .grip { width: 40px; height: 5px; border-radius: 9px; background: #E2DACE; margin: 0 auto 4px; }
         .sheetTitle { text-align: center; font-size: 17px; }
         .wheels { display: flex; gap: 8px; direction: rtl; }
         .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
-        .where { font-size: 12px; opacity: .8; }
         .hero { display: flex; flex-direction: column; gap: 14px; }
         .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; min-height: 78px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); box-shadow: none; }
