@@ -282,6 +282,7 @@ function NewAdventure() {
             </button>
             {whenOpen ? (
               <div className="whenBody">
+                {/* תאריך ושעה בשורה אחת */}
                 <input
                   type="date"
                   className="chip dateIn"
@@ -290,19 +291,14 @@ function NewAdventure() {
                   onChange={(e) => setDate(e.target.value || israelToday())}
                   aria-label="תאריך היציאה"
                 />
-                <div className="departRow">
-                  <button type="button" className={`chip${!depart ? ' on' : ''}`} aria-pressed={!depart} onClick={() => setDepart('')}>
-                    {date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}
-                  </button>
-                  <select className={`chip sel${depart ? ' on' : ''}`} value={depart} onChange={(e) => setDepart(e.target.value)} aria-label="שעת יציאה">
-                    <option value="">בשעה...</option>
-                    {TIMES.map((x) => (
-                      <option key={x} value={x}>
-                        {x}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <select className="chip sel" value={depart} onChange={(e) => setDepart(e.target.value)} aria-label="שעת יציאה">
+                  <option value="">{date === israelToday() ? 'עכשיו' : 'בבוקר (08:00)'}</option>
+                  {TIMES.map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
               </div>
             ) : null}
           </div>
@@ -351,7 +347,7 @@ function NewAdventure() {
         .whenRow { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 13px 14px; font-size: 15px; font-weight: 600; cursor: pointer; text-align: right; }
         .whenRow > span:first-of-type { flex: 1; }
         .whenEdit { color: var(--or-ink); font-weight: 700; font-size: 14px; }
-        .whenBody { display: grid; gap: 8px; padding: 0 12px 12px; }
+        .whenBody { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; padding: 0 12px 12px; }
         .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
         .where { font-size: 12px; opacity: .8; }
         .hero { display: flex; flex-direction: column; gap: 14px; }
