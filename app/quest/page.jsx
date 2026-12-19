@@ -20,6 +20,62 @@ const postJson = (url, body) => fetch(url, { method: 'POST', headers: { 'Content
 
 const KEY = 'thv-quest';
 const NODE = 92; // גודל עיגול
+const BIRD_KEY = 'thv-quest-bird'; // באיזו תחנה הציפור הייתה בפעם האחרונה (כדי לעוף משם לתחנה החדשה)
+
+// הפניקס על השביל: מרחף בכנפיים פתוחות מעל התחנה. אם מאז הפעם הקודמת התקדמו – מתחיל בתחנה הקודמת
+// ועף (בתנועת מעוף מהצד, פונה לכיוון הטיסה) לתחנה החדשה
+function QuestBird({ index, pos }) {
+  const [at, setAt] = useState(index);
+  const [flying, setFlying] = useState(false);
+  const [faceLeft, setFaceLeft] = useState(false);
+  const ref = useRef(null);
+  // גוללים לתחנה שבה הציפור נמצאת, כדי שיראו אותה
+  useEffect(() => {
+    const t = setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    let prev = null;
+    try {
+      prev = Number(localStorage.getItem(BIRD_KEY));
+    } catch {}
+    try {
+      localStorage.setItem(BIRD_KEY, String(index));
+    } catch {}
+    if (!Number.isFinite(prev) || prev === null || prev >= index || prev < 0) {
+      setAt(index);
+      return undefined;
+    }
+    setAt(prev);
+    const t1 = setTimeout(() => {
+      setFaceLeft(pos(index).x < pos(prev).x);
+      setFlying(true);
+      setAt(index);
+    }, 900);
+    const t2 = setTimeout(() => setFlying(false), 900 + 2300);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+  const p = pos(at);
+  const W = flying ? 104 : 112;
+  const Hh = flying ? 79 : 77;
+  return (
+    <span ref={ref} aria-hidden="true" className="thv-qbird" style={{ left: p.x - W / 2, top: p.y - NODE / 2 - Hh + 6, width: W, height: Hh }}>
+      <span className={flying ? 'thv-qfly' : 'thv-qhover'} style={flying && faceLeft ? { transform: 'scaleX(-1)' } : null} />
+      <style>{`
+        .thv-qbird { position: absolute; z-index: 4; pointer-events: none; transition: left 2.2s ease-in-out, top 2.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.18)); }
+        .thv-qhover { display: block; width: 112px; height: 77px; background: url(/bird/hover.webp) 0 0 / 2240px 77px no-repeat; animation: thvQh .833s steps(20) infinite, thvQy 2.2s ease-in-out infinite; }
+        .thv-qfly { display: block; width: 104px; height: 79px; background: url(/bird/fly.webp) 0 0 / 1456px 79px no-repeat; animation: thvQf .62s steps(14) infinite; }
+        @keyframes thvQh { to { background-position: -2240px 0; } }
+        @keyframes thvQf { to { background-position: -1456px 0; } }
+        @keyframes thvQy { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -5px; } }
+        @media (prefers-reduced-motion: reduce) { .thv-qbird { transition: none; } .thv-qhover, .thv-qfly { animation: none; } }
+      `}</style>
+    </span>
+  );
+}
 const GAP = 175; // מרחק בין תחנות (גובה)
 const XS = [0.3, 0.7, 0.3, 0.7, 0.3, 0.7]; // איפה כל תחנה לרוחב (זיגזג)
 // אייקון לפי סוג המקום (בתחנה שכבר הגעתם אליה)
@@ -147,7 +203,6 @@ export default function QuestPage() {
   // מיקום כל תחנה על המסך: התחנה הראשונה למטה, והשביל עולה למעלה. התיבה בראש
   const H = (n + 1) * GAP + 110; // מקום למטה לנחל
   const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - 175 - i * GAP }); // i === n → התיבה. מקום למטה לשם של התחנה הראשונה
-  const birdAt = pos(allDone ? n : Math.max(0, current));
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
     if (!i) return `M ${p.x} ${p.y}`;
@@ -246,10 +301,8 @@ export default function QuestPage() {
                 </button>
               );
             })()}
-            {/* "אתם כאן" – מעל התחנה הנוכחית */}
-            <span aria-hidden="true" style={{ ...st.here, left: birdAt.x - 34, top: birdAt.y - NODE / 2 - 44 }}>
-              אתם כאן
-            </span>
+            {/* הפניקס מרחף מעל התחנה הנוכחית. כשמסיימים תחנה – הוא עף לתחנה הבאה */}
+            <QuestBird index={allDone ? n : Math.max(0, current)} pos={pos} />
           </div>
         )}
       </main>
