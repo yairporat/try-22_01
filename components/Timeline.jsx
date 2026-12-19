@@ -155,7 +155,7 @@ function initialLegs(adv) {
 
 const MUTED = '#64748b';
 const st = {
-  box: { background: '#fff', borderRadius: 20, boxShadow: 'none', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: '0 0 20px' },
+  box: { background: '#fff', borderRadius: 20, boxShadow: 'none', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: 0, border: '1.5px solid #E6DED2' },
   title: { margin: 0, fontSize: 18 },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 },
   leg: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: MUTED, padding: '2px 4px', borderInlineStart: '3px dotted #cbd5e1', marginInlineStart: 14 },
