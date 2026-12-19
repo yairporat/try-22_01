@@ -560,19 +560,11 @@ function AdventurePreview() {
         </div>
         {params.get('date') && params.get('date') !== israelToday() ? <span style={st.dateNote}>{formatTripDate(params.get('date'))}</span> : null}
       </header>
-      <div style={st.facts}>
-        {[
-          ['route', 'תחנות', `${adventure.stops.length}`],
-          ['clock', 'משך ההרפתקה', `כ-${formatMinutes(total)}`],
-          ['pin', 'אזור', adventure.region || '—'],
-          ['boot', 'סגנון', adventure.style || adventure.difficulty || '—'],
-        ].map(([icon, label, value]) => (
-          <div key={label} style={st.fact}>
-            <span style={st.factIcon}><Icon name={icon} size={18} /></span>
-            <small style={st.factLabel}>{label}</small>
-            <b style={st.factVal}>{value}</b>
-          </div>
-        ))}
+      <div style={st.chips}>
+        <span style={st.chip}>{adventure.stops.length} תחנות</span>
+        <span style={st.chip}>כ-{formatMinutes(total)}</span>
+        {adventure.region ? <span style={st.chip}>{adventure.region}</span> : null}
+        {adventure.style || adventure.difficulty ? <span style={st.chip}>{adventure.style || adventure.difficulty}</span> : null}
       </div>
       {/* כמה נקודות ההרפתקה שווה – לפי התחנות (ברגוע 20 · קצת מזיעים 30 · באים לעבוד 40). משתנה כשמורידים או מחליפים תחנה */}
       <div style={st.points} role="status" aria-live="polite">
@@ -895,7 +887,7 @@ const st = {
   pointsCoin: { width: 30, height: 30, objectFit: 'contain' },
   pointsNum: { fontSize: 20, fontWeight: 800, color: '#B4561B' },
   stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#A0650F', borderRadius: 999, padding: '0 7px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
-  chip: { background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 12, padding: '6px 12px', fontSize: 13, fontWeight: 800 },
+  chip: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 10, padding: '5px 12px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
   item: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 20, padding: 8, boxShadow: 'none', border: '1.5px solid #E6DED2', cursor: 'pointer' },
   itemOn: { borderColor: '#E8782A', boxShadow: 'none' },
