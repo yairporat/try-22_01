@@ -66,12 +66,6 @@ function NewAdventure() {
   const [originText, setOriginText] = useState('המיקום שלי');
   useEffect(() => setOriginText(originLabel()), []); // תמונה אמיתית של מקום מומלץ, לראש המסך
   const router = useRouter();
-  const [reduceMotion, setReduceMotion] = useState(false); // מי שביקש בטלפון פחות תנועה – הציפור לא זזה
-  useEffect(() => {
-    try {
-      setReduceMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch {}
-  }, []);
   const params = useSearchParams();
   const { t } = useSite();
   const [mode, setMode] = useState(null);
@@ -174,11 +168,21 @@ function NewAdventure() {
               {meInitial || <Icon name="users" size={18} />}
             </button>
           </div>
-          {/* הפניקס המונפש (תלת־ממד) בתוך עיגול – הכנפיים נכנסות מאחורי המסגרת. וידאו (חלק, בלי הבזקים).
-              למי שביקש פחות תנועה – התמונה הקבועה בלבד */}
+          {/* הפניקס עף במקום ומנפנף בכנפיים (שלוש שכבות: כנף שמאל, כנף ימין, גוף) */}
           <div className="flyer" aria-hidden="true">
-            <div className="medal">
-              <video className="phx" src="/bird/phoenix.mp4" poster="/bird/phoenix-poster.jpg" autoPlay={!reduceMotion} muted loop playsInline preload="auto" disablePictureInPicture />
+            <div className="flyerIn">
+              <div className="flyerBob">
+                <img className="part tail" src="/bird/tail.webp" alt="" />
+                <img className="part wing wl" src="/bird/wing-l.webp" alt="" />
+                <img className="part wing wr" src="/bird/wing-r.webp" alt="" />
+                <img className="part crest" src="/bird/crest.webp" alt="" />
+                <img className="part" src="/bird/body.webp" alt="" />
+                <img className="part mouth" src="/bird/mouth.webp" alt="" />
+                <img className="part jaw jawFill" src="/bird/jawfill.webp" alt="" />
+                <img className="part jaw" src="/bird/jaw.webp" alt="" />
+                <img className="part" src="/bird/beak.webp" alt="" />
+                <span className="lid" />
+              </div>
             </div>
           </div>
           <T k="new.title" as="h1" className="q" />
@@ -375,9 +379,30 @@ function NewAdventure() {
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
-        .flyer { display: flex; justify-content: center; padding: 4px 0 6px; }
-        .medal { width: 176px; height: 176px; border-radius: 50%; overflow: hidden; background: #fff; border: 1.5px solid #E6DED2; box-shadow: 0 0 0 6px #FFF4EA; }
-        .phx { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.04); pointer-events: none; }
+        .flyer { display: flex; justify-content: center; height: 196px; padding-top: 4px; }
+        /* תנועה כמו אנימציה מצוירת: מכה מהירה למטה, הרמה איטית, הגוף עולה עם כל מכה, הזנב והכרבולת נגררים אחרי */
+        .flyerIn { position: relative; height: 190px; aspect-ratio: 1199 / 1312; animation: thvDrift 5.3s ease-in-out infinite; }
+        .flyerBob { position: absolute; inset: 0; animation: thvBob .95s infinite; }
+        .part { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .wing { animation: thvFlapL .95s infinite; transform-origin: 46.7% 46.5%; }
+        .wr { animation-name: thvFlapR; transform-origin: 64.2% 46.5%; }
+        .tail { animation: thvTail .95s infinite; animation-delay: -.7s; transform-origin: 35% 60.2%; }
+        .crest { animation: thvCrest .95s infinite; animation-delay: -.75s; transform-origin: 53.4% 28.6%; }
+        .jaw { animation: thvJaw 3.4s infinite; transform-origin: 56.7% 36.7%; }
+        .jawFill { animation-name: thvJawFill; }
+        .mouth { animation: thvMouth 3.4s infinite; transform-origin: 63.4% 35.4%; }
+        .lid { position: absolute; left: 50.4%; top: 28.3%; width: 8.2%; height: 8.1%; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #2A97DE, #1A89D4 60%, #1574BF); box-shadow: inset 0 -2px 0 rgba(10,50,90,.35); transform: scaleY(0); transform-origin: 50% 0; animation: thvBlink 4.2s infinite; }
+        @keyframes thvDrift { 0%,100% { transform: translate(0,0) rotate(-1.5deg); } 30% { transform: translate(3px,-4px) rotate(.5deg); } 65% { transform: translate(-3px,-1px) rotate(1.5deg); } }
+        @keyframes thvBob { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.3,0,.2,1); } 38% { transform: translateY(-9px); animation-timing-function: cubic-bezier(.5,0,.6,1); } 100% { transform: translateY(0); } }
+        @keyframes thvFlapL { 0% { transform: rotate(5deg); animation-timing-function: cubic-bezier(.45,0,.25,1); } 38% { transform: rotate(-17deg) skewY(2deg); animation-timing-function: cubic-bezier(.4,0,.6,1); } 100% { transform: rotate(5deg); } }
+        @keyframes thvFlapR { 0% { transform: rotate(-5deg); animation-timing-function: cubic-bezier(.45,0,.25,1); } 38% { transform: rotate(17deg) skewY(-2deg); animation-timing-function: cubic-bezier(.4,0,.6,1); } 100% { transform: rotate(-5deg); } }
+        @keyframes thvTail { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+        @keyframes thvCrest { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+        @keyframes thvJaw { 0%,30% { transform: rotate(0); } 40%,72% { transform: rotate(-27deg); } 82%,100% { transform: rotate(0); } }
+        @keyframes thvMouth { 0%,30% { transform: scaleY(1); opacity: 1; } 40%,72% { transform: scaleY(.2); opacity: 0; } 82%,100% { transform: scaleY(1); opacity: 1; } }
+        @keyframes thvJawFill { 0%,30% { transform: rotate(0); opacity: 0; } 40%,72% { transform: rotate(-27deg); opacity: 1; } 82%,100% { transform: rotate(0); opacity: 0; } }
+        @keyframes thvBlink { 0%,90%,100% { transform: scaleY(0); } 93%,95% { transform: scaleY(1); } }
+        @media (prefers-reduced-motion: reduce) { .flyerIn, .flyerBob, .part, .lid { animation: none; } }
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }
