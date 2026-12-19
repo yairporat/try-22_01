@@ -5,7 +5,7 @@ import NoFreshModal from '../../components/NoFreshModal';
 import Face from '../../components/Face';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import AdventureMap from '../../components/AdventureMap';
+import AdventureRouteMap from '../../components/AdventureRouteMap';
 import TypeIcon from '../../components/TypeIcon';
 import GalleryModal from '../../components/GalleryModal';
 import { isFavorite, toggleFavorite } from '../../lib/favorites';
@@ -46,6 +46,15 @@ function AdventurePreview() {
   const [fav, setFav] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [gallery, setGallery] = useState(null); // מספר התמונה שפתוחה בגלריה
+  const inviteRef = useRef(null);
+  const [inviteVisible, setInviteVisible] = useState(false); // האזור של הזמנת המשתמשים על המסך – אז מסתירים את הכפתור הצף
+  useEffect(() => {
+    const el = inviteRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([e]) => setInviteVisible(e.isIntersecting), { threshold: 0.2 });
+    io.observe(el);
+    return () => io.disconnect();
+  });
   const [selected, setSelected] = useState(null);
   const [userPos, setUserPos] = useState(null);
   const [locStatus, setLocStatus] = useState('pending');
@@ -483,6 +492,15 @@ function AdventurePreview() {
   const rating = ratings?.adventures?.[adventure.curatedId || adventure.title];
   // כל התמונות: של ההרפתקה, של התחנות והגלריות שלהן
   const images = [...new Set([adventure.image, ...adventure.stops.flatMap((s) => [s.image, ...(s.gallery || [])])].filter(Boolean))];
+  // קולאז' לתמונה העליונה: מכל תחנה תמונה אחת (ושתיים כשיש מעט תחנות), עד 6
+  const perStop = adventure.stops.length <= 2 ? 2 : 1;
+  const collage = [];
+  adventure.stops.forEach((s) => {
+    [...new Set([s.image, ...(s.gallery || [])].filter(Boolean))].slice(0, perStop).forEach((src) => {
+      if (collage.length < 6 && !collage.some((c) => c.src === src)) collage.push({ src, name: s.name });
+    });
+  });
+  if (!collage.length && adventure.image) collage.push({ src: adventure.image, name: adventure.title });
   const description =
     adventure.description ||
     `${adventure.stops.length} תחנות ב${adventure.region}: ${adventure.stops.map((s) => s.name).join(', ')}. ${adventure.stops.map((s) => s.description).filter(Boolean)[0] || ''}`;
@@ -506,7 +524,7 @@ function AdventurePreview() {
   ) : null;
 
   return (
-    <main dir="rtl" style={st.page} className="thv-adv">
+    <main dir="rtl" style={st.page} className="thv-page">
       {exitModal}
       <div style={st.topbar} className="thv-top">
         <button type="button" style={st.backPill} onClick={goBack} aria-label="חזרה אחורה">
@@ -523,86 +541,68 @@ function AdventurePreview() {
         </button>
       </div>
 
-      {/* במחשב: התמונה והמפה בצד אחד, הפרטים והתחנות בצד השני. בטלפון – הכל בטור אחד, באותו סדר כמו קודם */}
-      <div className="thv-side">
-      <div className="o1" style={{ ...st.hero, ...(images[0] ? { backgroundImage: `url(${images[0]})` } : null) }} role="img" aria-label={adventure.title}>
-        {!images[0] && <img src="/phoenix-pin.png" alt="" style={{ height: 120, opacity: 0.9 }} />}
+      {/* 1. תמונה עליונה: קולאז' – תמונה או שתיים מכל תחנה */}
+      <div style={{ ...st.collage, ...collageGrid(collage.length) }} role="img" aria-label={`תמונות מהתחנות של ${adventure.title}`}>
+        {collage.length ? (
+          collage.map((c, i) => (
+            <button key={c.src} type="button" style={{ ...st.cTile, backgroundImage: `url(${c.src})`, ...(collage.length >= 3 && i === 0 ? { gridRow: 'span 2' } : null) }} onClick={() => setGallery(Math.max(0, images.indexOf(c.src)))} aria-label={`תמונה: ${c.name}`} />
+          ))
+        ) : (
+          <img src="/phoenix-pin.png" alt="" style={{ height: 120, opacity: 0.9, alignSelf: 'center', justifySelf: 'center' }} />
+        )}
       </div>
 
-      {images.length > 1 && (
-        <div className="o3" style={st.thumbs} aria-label="תמונות">
-          {images.slice(0, 4).map((src, i) => {
-            const extra = i === 3 && images.length > 4 ? images.length - 4 : 0;
-            return (
-              <button key={src} type="button" style={{ ...st.th, backgroundImage: `url(${src})` }} onClick={() => setGallery(i)} aria-label={extra ? `עוד ${extra} תמונות` : `תמונה ${i + 1}`}>
-                {extra ? <span style={st.plus}>+{extra}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-        <div className="o5 thv-mapwrap">
-        <AdventureMap stops={adventure.stops} route={adventure.route} userPos={userPos} selected={selected} onSelect={setSelected} height={200} />
-        </div>
-      </div>
-
-      <div className="thv-main">
-      <header className="o2" style={st.head}>
+      {/* 2. שם ההרפתקה ופרטים כלליים */}
+      <header style={st.head}>
         <div style={st.titleRow}>
           <h1 style={st.title}>{adventure.title}</h1>
           <span style={st.rate}>{rating ? <Birds value={rating.avg} size={18} /> : <small>חדש</small>}</span>
         </div>
-        {/* כמה נקודות ההרפתקה שווה – לפי התחנות (ברגוע 20 · קצת מזיעים 30 · באים לעבוד 40). משתנה כשמורידים או מחליפים תחנה */}
-        <div style={st.points} role="status" aria-live="polite">
-          <img src="/coin.png" alt="" style={st.pointsCoin} />
-          <span>ההרפתקה שווה <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b> נקודות</span>
-        </div>
-        <div style={st.chips}>
-          {params.get('date') && params.get('date') !== israelToday() ? <span style={st.chip}>{formatTripDate(params.get('date'))}</span> : null}
-          <span style={st.chip}>כ-{formatMinutes(total)}</span>
-          <span style={st.chip}>{adventure.region}</span>
-          <span style={st.chip}>{adventure.style || adventure.difficulty}</span>
-          <span style={st.chip}>{adventure.stops.length} תחנות</span>
-        </div>
+        {params.get('date') && params.get('date') !== israelToday() ? <span style={st.dateNote}>{formatTripDate(params.get('date'))}</span> : null}
+      </header>
+      <div style={st.facts}>
+        {[
+          ['route', 'תחנות', `${adventure.stops.length}`],
+          ['clock', 'משך ההרפתקה', `כ-${formatMinutes(total)}`],
+          ['pin', 'אזור', adventure.region || '—'],
+          ['boot', 'סגנון', adventure.style || adventure.difficulty || '—'],
+        ].map(([icon, label, value]) => (
+          <div key={label} style={st.fact}>
+            <span style={st.factIcon}><Icon name={icon} size={22} /></span>
+            <small style={st.factLabel}>{label}</small>
+            <b>{value}</b>
+          </div>
+        ))}
+      </div>
+      {/* כמה נקודות ההרפתקה שווה – לפי התחנות (ברגוע 20 · קצת מזיעים 30 · באים לעבוד 40). משתנה כשמורידים או מחליפים תחנה */}
+      <div style={st.points} role="status" aria-live="polite">
+        <img src="/coin.png" alt="" style={st.pointsCoin} />
+        <span style={{ flex: 1 }}>כמה מרוויחים בהרפתקה</span>
+        <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b>
+      </div>
+
+      {fitModal}
+
+      {/* 3. מידע על ההרפתקה */}
+      <section style={st.box} aria-label="על ההרפתקה">
+        <h2 style={st.h2}>על ההרפתקה</h2>
         <p style={{ ...st.lead, ...(moreText ? null : st.clamp) }}>{description}</p>
         {description.length > 120 && (
           <button type="button" style={st.more} onClick={() => setMoreText((v) => !v)}>
             {moreText ? 'פחות' : 'קרא עוד'}
           </button>
         )}
-      </header>
+        {/* נקודת היציאה נבחרת לפני ההרפתקה (במסך "הרפתקה חדשה"). כאן רק מוצגת */}
+        {originRef.current?.label ? <p style={st.originNote}>יוצאים מ: <b>{originRef.current.label}</b></p> : null}
+        {adventure.styleFallback && (
+          <p style={st.fallbackNote} role="status">
+            ההרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot; – רמה אחת פחות ממה שבחרתם (&quot;{adventure.styleFallback.from}&quot;).
+          </p>
+        )}
+      </section>
 
-      {fitModal}
-
-      {/* נקודת היציאה נבחרת לפני ההרפתקה (במסך "הרפתקה חדשה"). כאן רק מוצגת – אי אפשר לשנות */}
-      {originRef.current?.label ? (
-        <p className="o4" style={st.originNote}>יוצאים מ: <b>{originRef.current.label}</b></p>
-      ) : null}
-
-      {/* הזמנת משתתפים בוואטסאפ, ומי כבר הצטרף – רק למי שיצר את ההרפתקה */}
-      {guest && !group ? null : guest ? (
-        <div style={st.groupNote}>
-          <span style={{ display: 'flex' }}>
-            {(group.members || []).map((m, i) => (
-              <Face key={i} avatar={m.avatar} name={m.name} title={m.name} style={{ ...st.groupFace, marginInlineStart: i ? -10 : 0 }} />
-            ))}
-          </span>
-          <span style={{ flex: 1 }}>
-            הרפתקה קבוצתית של <b>{group.owner}</b>. רק {group.owner} יכול/ה לשנות אותה ולהזמין. כשכולם מסיימים – כולם מקבלים בונוס.
-          </span>
-        </div>
-      ) : (
-        <InviteBox adventure={adventure} dateStr={params.get('date') || israelToday()} originLabel={originRef.current?.label || ''} />
-      )}
-
-      {adventure.styleFallback && (
-        <p className="o4" style={st.fallbackNote} role="status">
-          ההרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot; – רמה אחת פחות ממה שבחרתם (&quot;{adventure.styleFallback.from}&quot;).
-        </p>
-      )}
-
-
+      {/* 4. התחנות */}
+      <h2 style={st.h2}>התחנות</h2>
       {!locked && <p style={st.swipeHint}>החליקו תחנה הצידה כדי להסיר אותה · לחיצה ארוכה וגרירה – לשינוי הסדר</p>}
       <ol style={st.list} aria-label="התחנות לפי הסדר">
         {adventure.stops.map((s, i) => (
@@ -752,17 +752,62 @@ function AdventurePreview() {
         </section>
       )}
 
+      {/* 5. תמונות */}
+      {images.length > 1 && (
+        <section aria-label="תמונות" style={{ display: 'grid', gap: 8 }}>
+          <h2 style={st.h2}>תמונות</h2>
+          <div style={st.thumbs}>
+            {images.slice(0, 8).map((src, i) => {
+              const extra = i === 7 && images.length > 8 ? images.length - 8 : 0;
+              return (
+                <button key={src} type="button" style={{ ...st.th, backgroundImage: `url(${src})` }} onClick={() => setGallery(i)} aria-label={extra ? `עוד ${extra} תמונות` : `תמונה ${i + 1}`}>
+                  {extra ? <span style={st.plus}>+{extra}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 6. מפה מאוירת (כמו בעמוד המפה) עם הדרך בכבישים */}
+      <section aria-label="מפה" style={{ display: 'grid', gap: 8 }}>
+        <h2 style={st.h2}>המפה</h2>
+        <AdventureRouteMap stops={adventure.stops} route={adventure.route} origin={originRef.current} selected={selected} onSelect={setSelected} height={280} />
+      </section>
+
+      {/* 7. לוח זמנים */}
+      <div style={{ display: 'grid', gap: 6 }}>
+        <Timeline adventure={adventure} />
+        {locStatus === 'denied' && <p style={st.hint}>אין גישה למיקום, ולכן הזמן לא כולל את הנסיעה אליכם וחזרה.</p>}
+      </div>
+
       <Reviews placeIds={adventure.stops.map((s) => s.id)} names={Object.fromEntries(adventure.stops.map((s) => [s.id, s.name]))} />
 
-      <details style={st.moreBox}>
-        <summary style={st.moreSum}>לוח זמנים ונסיעות</summary>
-        <div style={{ marginTop: 12 }}>
-          <Timeline adventure={adventure} />
+      {/* 8. הזמנת משתתפים בוואטסאפ, ומי כבר הצטרף – רק למי שיצר את ההרפתקה */}
+      <div id="thv-invite" ref={inviteRef} style={{ scrollMarginTop: 16 }}>
+      {guest && !group ? null : guest ? (
+        <div style={st.groupNote}>
+          <span style={{ display: 'flex' }}>
+            {(group.members || []).map((m, i) => (
+              <Face key={i} avatar={m.avatar} name={m.name} title={m.name} style={{ ...st.groupFace, marginInlineStart: i ? -10 : 0 }} />
+            ))}
+          </span>
+          <span style={{ flex: 1 }}>
+            הרפתקה קבוצתית של <b>{group.owner}</b>. רק {group.owner} יכול/ה לשנות אותה ולהזמין. כשכולם מסיימים – כולם מקבלים בונוס.
+          </span>
         </div>
-      </details>
-      {locStatus === 'denied' && <p style={st.hint}>אין גישה למיקום, ולכן הזמן לא כולל את הנסיעה אליכם וחזרה.</p>}
-
+      ) : (
+        <InviteBox adventure={adventure} dateStr={params.get('date') || israelToday()} originLabel={originRef.current?.label || ''} />
+      )}
       </div>
+
+      {/* כפתור צף בצד – קופץ להזמנת משתמשים (נעלם כשהאזור של ההזמנה על המסך) */}
+      {!guest && !inviteVisible ? (
+        <button type="button" style={st.inviteFab} onClick={() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="הזמנת משתמשים להרפתקה">
+          <Icon name="users" size={20} />
+          <span>הזמנה</span>
+        </button>
+      ) : null}
 
       {gallery !== null && <GalleryModal images={images} start={gallery} onClose={() => setGallery(null)} />}
 
@@ -799,10 +844,28 @@ function AdventurePreview() {
   );
 }
 
+// סידור הקולאז' לפי מספר התמונות
+function collageGrid(n) {
+  if (n <= 1) return { gridTemplateColumns: '1fr' };
+  if (n === 2) return { gridTemplateColumns: '1fr 1fr' };
+  if (n <= 4) return { gridTemplateColumns: '1.4fr 1fr', gridTemplateRows: `repeat(${n - 1}, 1fr)` };
+  return { gridTemplateColumns: '1.4fr 1fr 1fr', gridTemplateRows: 'repeat(2, 1fr)' };
+}
+
 const INK = '#1F2A33';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 3, background: '#EFE9DF' },
+  cTile: { border: 0, padding: 0, margin: 0, background: '#EFE9DF center/cover no-repeat', cursor: 'pointer', minHeight: 0 },
+  dateNote: { alignSelf: 'flex-start', background: '#FFF4EA', color: '#B4561B', borderRadius: 10, padding: '3px 10px', fontSize: 13, fontWeight: 700 },
+  facts: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 },
+  fact: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '12px 10px', display: 'grid', justifyItems: 'center', gap: 2, textAlign: 'center' },
+  factIcon: { color: '#B4561B', display: 'flex', marginBottom: 2 },
+  factLabel: { color: '#6B6157', fontSize: 13 },
+  box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '14px 16px', display: 'grid', gap: 8 },
+  h2: { margin: 0, fontSize: 18, fontWeight: 800 },
+  inviteFab: { position: 'fixed', left: 0, top: '58%', transform: 'translateY(-50%)', zIndex: 900, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, border: '1.5px solid #E8782A', borderLeft: 0, background: '#fff', color: '#B4561B', borderRadius: '0 14px 14px 0', padding: '10px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(31,42,51,.12)' },
   waitOwner: { flex: 1, minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', borderRadius: 18, background: '#FFF0DF', border: '2px solid #FFC58F', color: '#B3561A', fontWeight: 800, fontSize: 15, padding: '8px 12px' },
   groupNote: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF4E8', border: '2px solid #FFD2A6', borderRadius: 16, padding: 10, fontSize: 14, lineHeight: 1.45 },
   groupFace: { width: 34, height: 34, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
@@ -820,7 +883,7 @@ const st = {
   rate: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF1E6', color: '#B4470F', borderRadius: 999, padding: '6px 10px', fontSize: 14, flex: '0 0 auto', marginTop: 4 },
   clamp: { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
   more: { alignSelf: 'flex-start', background: 'none', border: 0, padding: 0, color: '#EE7A16', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
-  thumbs: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 },
+  thumbs: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   th: { aspectRatio: '1', borderRadius: 14, border: 0, background: '#FFF0DF center/cover no-repeat', cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: 0 },
   plus: { position: 'absolute', inset: 0, background: 'rgba(20,33,61,.55)', color: '#fff', fontWeight: 700, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' },
   back: { alignSelf: 'flex-start', background: 'none', border: 0, color: '#EE7A16', fontSize: 15, fontWeight: 600, padding: '4px 0', cursor: 'pointer', fontFamily: 'inherit' },
@@ -829,9 +892,9 @@ const st = {
   title: { margin: 0, fontSize: 25, fontWeight: 900, textWrap: 'balance' },
   lead: { margin: 0, color: MUTED, fontSize: 15, lineHeight: 1.5 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  points: { display: 'flex', alignItems: 'center', gap: 10, background: 'linear-gradient(90deg, #FFF4D6, #FFE7B0)', border: '2px solid #F7B52C', borderBottomWidth: 4, borderRadius: 16, padding: '8px 14px', fontSize: 16, fontWeight: 700, color: '#7A5410' },
+  points: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '10px 14px', fontSize: 15, fontWeight: 700, color: INK },
   pointsCoin: { width: 30, height: 30, objectFit: 'contain' },
-  pointsNum: { fontSize: 22, fontWeight: 900, color: '#C2520F' },
+  pointsNum: { fontSize: 20, fontWeight: 800, color: '#B4561B' },
   stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#A0650F', borderRadius: 999, padding: '0 7px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   chip: { background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 12, padding: '6px 12px', fontSize: 13, fontWeight: 800 },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
@@ -848,11 +911,11 @@ const st = {
   swap: { flex: '0 0 auto', border: '2px solid #FFC58F', boxShadow: 'none', background: '#fff', color: '#B3561A', borderRadius: 12, padding: '7px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   swapCol: { display: 'grid', gap: 4, flex: '0 0 auto' },
   del: { flex: '0 0 auto', width: 30, height: 30, borderRadius: '50%', border: '1px solid #E3EAF3', background: '#fff', color: '#8A96A8', fontSize: 12, cursor: 'pointer' },
-  swipeHint: { margin: '-8px 0 -8px', fontSize: 12, color: '#8A96A8', textAlign: 'center' },
+  swipeHint: { margin: '-10px 0 -6px', fontSize: 12, color: '#8A96A8' },
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
   restore: { flex: '0 0 auto', border: '2px solid #EE7A16', background: '#fff', color: '#EE7A16', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   backPill: { border: 0, background: '#fff', color: '#1F2A33', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
-  originNote: { margin: 0, textAlign: 'center', fontSize: 14, color: '#5B6677' },
+  originNote: { margin: 0, fontSize: 14, color: '#6B6157' },
   fallbackNote: { margin: 0, background: '#FFF4E5', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33', lineHeight: 1.5 },
   hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF0DF', border: '2px solid #FFC58F', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33' },
   wayBox: { display: 'grid', gap: 8, background: '#FFF8EE', border: '1px solid #F6D58B', borderRadius: 18, padding: 12 },
