@@ -126,6 +126,18 @@ function NewAdventure() {
     if (params.get('elat') && Number.isFinite(el) && Number.isFinite(eg)) setEnd({ lat: el, lng: eg, label: params.get('elabel') || 'נקודת הסיום' });
   }, [params, router]);
 
+  // מעבר בין "הפתע אותי" ל"התאמה אישית" – השלבים מתחילים מהתחלה.
+  // מאיפה ומתי יוצאים נשמרים: כשמגיעים שוב לשלב הזה – הפרטים שכבר בחרתם כבר שם (ומסומנים כמוכנים)
+  function pickMode(m) {
+    if (m === mode) return;
+    setMode(m);
+    setDuration('');
+    setAnyDuration(false);
+    setArea('');
+    setRegion('');
+    setStyle('');
+  }
+
   // מה כבר מוצג (כל שורה נפתחת רק אחרי שענו על הקודמת)
   const customArea = Boolean(region || end);
   const showOrigin = mode === 'surprise' ? Boolean(duration || anyDuration) : mode === 'custom' && customArea && Boolean(duration) && Boolean(style);
@@ -135,8 +147,8 @@ function NewAdventure() {
   const STEP_NAMES = mode === 'custom' ? ['איך בוחרים', 'אזור', 'משך', 'סגנון', 'מאיפה יוצאים', 'מתי יוצאים'] : ['איך בוחרים', 'משך', 'מאיפה יוצאים', 'מתי יוצאים'];
   const stepsDone =
     mode === 'custom'
-      ? [true, customArea, Boolean(duration), Boolean(style), originDone, whenDone]
-      : [Boolean(mode), Boolean(duration || anyDuration), originDone, whenDone];
+      ? [true, customArea, Boolean(duration), Boolean(style), showOrigin && originDone, showWhen && whenDone]
+      : [Boolean(mode), Boolean(duration || anyDuration), showOrigin && originDone, showWhen && whenDone];
   const doneCount = stepsDone.filter(Boolean).length;
   const left = STEP_NAMES.length - doneCount;
   const stage = !mode ? 0 : !showOrigin ? 1 + (mode === 'custom' ? (customArea ? 1 : 0) + (duration ? 1 : 0) : 0) : !showWhen ? 5 : !showFind ? 6 : 7;
@@ -221,10 +233,10 @@ function NewAdventure() {
 
           {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
           <div className="seg" role="radiogroup" aria-label="איך בוחרים">
-            <button type="button" role="radio" className={`segBtn${mode === 'surprise' ? ' on' : ''}`} aria-checked={mode === 'surprise'} onClick={() => setMode('surprise')}>
+            <button type="button" role="radio" className={`segBtn${mode === 'surprise' ? ' on' : ''}`} aria-checked={mode === 'surprise'} onClick={() => pickMode('surprise')}>
               <T k="new.surprise" />
             </button>
-            <button type="button" role="radio" className={`segBtn${mode === 'custom' ? ' on' : ''}`} aria-checked={mode === 'custom'} onClick={() => setMode('custom')}>
+            <button type="button" role="radio" className={`segBtn${mode === 'custom' ? ' on' : ''}`} aria-checked={mode === 'custom'} onClick={() => pickMode('custom')}>
               <T k="new.custom" />
             </button>
           </div>
@@ -461,7 +473,8 @@ function NewAdventure() {
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
-        .steps { display: grid; gap: 7px; }
+        /* הפס נשאר למעלה כל הזמן, גם כשגוללים */
+        .steps { position: sticky; top: 0; z-index: 30; display: grid; gap: 7px; margin: 0 -18px; padding: calc(10px + env(safe-area-inset-top, 0px)) 18px 10px; background: rgba(251, 248, 243, .94); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
         .stepsBar { display: flex; gap: 5px; }
         .stepSeg { flex: 1; height: 8px; border-radius: 99px; background: #E9E2D7; transition: background .35s; }
         .stepSeg.now { background: #F3D9BF; }
