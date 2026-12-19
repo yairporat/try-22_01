@@ -29,6 +29,10 @@ const P = {
   star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
   route: <><circle cx="6" cy="18" r="2" /><circle cx="18" cy="6" r="2" /><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7" /></>,
   home: <><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /></>,
+  thumbUp: <><path d="M7 11v9H4v-9z" /><path d="M7 11l4-7c1.4 0 2.2 1 2 2.4L12.5 10H18a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7" /></>,
+  thumbDown: <><path d="M7 13V4H4v9z" /><path d="M7 13l4 7c1.4 0 2.2-1 2-2.4L12.5 14H18a2 2 0 0 0 2-2.3l-1.2-6A2 2 0 0 0 16.8 4H7" /></>,
+  trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9.5 17h5" /></>,
+  map: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
 };
 
@@ -58,3 +62,9 @@ const TYPE = [
   ['אגם', 'boat'],
 ];
 export const typeIcon = (type = '') => TYPE.find(([k]) => type.includes(k))?.[1] || 'pin';
+
+// הישגים נשמרו עם אימוג'י (גם בטיולים ישנים) – מציגים במקומו אייקון קו
+const ACH = { '🗝️': 'flag', '🗝': 'flag', '🏆': 'star', '📍': 'pin', '🧭': 'route' };
+export function achIcon(e) {
+  return ACH[e] || 'star';
+}

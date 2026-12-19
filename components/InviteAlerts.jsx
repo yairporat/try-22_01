@@ -3,6 +3,7 @@
 // התראה בצד המסך למי שהזמין: "מישהו הצטרף להרפתקה". לחיצה פותחת מי הצטרף, ו"קיבלתי" מעלים את ההתראה.
 
 import Face from './Face';
+import Icon from './Icon';
 import { useEffect, useState } from 'react';
 import { BTN } from '../lib/ui';
 import { groupGet, markGroupBonus, myGroups } from '../lib/invitesClient';
@@ -68,7 +69,7 @@ export default function InviteAlerts() {
 
   const bonusToast = bonus.length ? (
     <div role="status" style={s.bonus}>
-      <span style={{ fontSize: 28 }} aria-hidden="true">🎉</span>
+      <span style={{ color: '#D9691C', display: 'flex' }} aria-hidden="true"><Icon name="gift" size={28} /></span>
       <span style={{ flex: 1 }}>
         <b>כולם סיימו את {bonus[0]}!</b>
         <br />

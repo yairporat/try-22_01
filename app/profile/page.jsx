@@ -2,7 +2,7 @@
 
 // הפרופיל האישי: הרשמה (שם ואימייל), ואחריה מטבעות, סטטיסטיקות והיסטוריית הרפתקאות.
 
-import Icon from '../../components/Icon';
+import Icon, { achIcon } from '../../components/Icon';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import TabBar from '../../components/TabBar';
@@ -752,7 +752,7 @@ function Profile({ profile, onChange }) {
       <ul style={st.list} aria-label="הישגים">
         {achievements.map((a) => (
           <li key={a.id} style={{ ...st.item, opacity: a.earnedAt ? 1 : 0.92 }}>
-            <span style={{ ...st.badge, filter: a.earnedAt ? 'none' : 'grayscale(1)', opacity: a.earnedAt ? 1 : 0.55 }} aria-hidden="true">{a.earnedAt ? a.icon : '🔒'}</span>
+            <span style={{ ...st.badge, filter: a.earnedAt ? 'none' : 'grayscale(1)', opacity: a.earnedAt ? 1 : 0.55 }} aria-hidden="true"><Icon name={a.earnedAt ? achIcon(a.icon) : 'lock'} size={22} /></span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <b style={st.itemTitle}>{a.title}</b>
               {a.earnedAt ? (
@@ -837,7 +837,7 @@ const st = {
   tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', whiteSpace: 'nowrap' },
   tabOn: { background: '#FFF0DF', borderColor: '#E8782A', color: '#B3561A' },
   switchLink: { background: 'none', border: 0, padding: 8, color: '#EE7A16', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
-  badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF6E5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
+  badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
   bar: { height: 12, borderRadius: 999, background: '#F3E7D7', marginTop: 6, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#FFC24A,#E8782A)' },
   favOpen: { flex: 1, minWidth: 0, background: 'none', border: 0, padding: 0, textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' },

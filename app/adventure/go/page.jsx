@@ -6,7 +6,7 @@
 // וגם בו אפשר לאמת או לדלג. אחרי כל התחנות – לחיצה ארוכה על "סיום ההרפתקה" ומסך סיכום.
 // מנהל מחובר יכול לאמת תחנה בלי להיות במקום (לבדיקות).
 
-import Icon from '../../../components/Icon';
+import Icon, { achIcon } from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdventureMap from '../../../components/AdventureMap';
@@ -839,7 +839,7 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 // ---------- מסך סיום ----------
 function Summary({ trip, group, userPos, onDone, onHome }) {
   const [busy, setBusy] = useState(false);
-  const [worth, setWorth] = useState(null); // "האם הנסיעה הייתה שווה?" 👍 = 3 / 👎 = 1
+  const [worth, setWorth] = useState(null); // "האם הנסיעה הייתה שווה?" אגודל למעלה = 3 / למטה = 1
   const stops = trip.adventure.stops;
   const done = stops.filter((s) => trip.verified[s.id]).length;
   const complete = trip.ended.status === 'completed' && done === stops.length;
@@ -868,8 +868,8 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
         {trip.achievements?.length ? (
           <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 6 }} aria-label="הישגים חדשים">
             {trip.achievements.map((a) => (
-              <li key={a.id} style={{ background: '#FFF6E5', border: '1px solid #F5D9A6', borderRadius: 14, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
-                <span aria-hidden="true" style={{ fontSize: 22 }}>{a.icon}</span>
+              <li key={a.id} style={{ background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+                <span aria-hidden="true" style={{ color: '#B4561B', display: 'flex' }}><Icon name={achIcon(a.icon)} size={22} /></span>
                 <span style={{ flex: 1 }}>הישג חדש: {a.title}</span>
                 <bdi dir="ltr" style={{ color: '#B4470F' }}>+{ACHIEVEMENT_REWARD}</bdi>
               </li>
@@ -899,8 +899,8 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
             <b style={{ fontSize: 17 }}>האם הנסיעה הייתה שווה?</b>
             <div style={{ display: 'flex', gap: 8 }}>
               {[
-                [3, '👍', 'כן, הייתה שווה'],
-                [1, '👎', 'לא הייתה שווה'],
+                [3, 'thumbUp', 'כן, הייתה שווה'],
+                [1, 'thumbDown', 'לא הייתה שווה'],
               ].map(([v, label, aria]) => (
                 <button
                   key={v}
@@ -909,9 +909,9 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
                   aria-checked={worth === v}
                   aria-label={aria}
                   onClick={() => setWorth(worth === v ? null : v)}
-                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, fontSize: 30, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '2px solid #F26B1D' : '2px solid #E3E8EF', background: worth === v ? '#FFF1E8' : '#fff', color: '#1F2A33' }}
+                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, display: 'flex', justifyContent: 'center', cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '1.5px solid #E8782A' : '1.5px solid #E6DED2', background: worth === v ? '#FFF4EA' : '#fff', color: '#1F2A33' }}
                 >
-                  {label}
+                  <Icon name={label} size={28} style={{ color: worth === v ? '#D9691C' : '#6B6157' }} />
                 </button>
               ))}
             </div>
@@ -1001,7 +1001,7 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, on
           <p style={st.modalText}>{w.kind === 'way' ? `רוצים לעצור עוד פעם ${oneWay ? 'בדרך' : 'בדרך הביתה'}?` : 'רוצים עוד עצירה באזור?'}</p>
           <div style={st.homeStop}>
             <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">
-              {w.image ? null : '📍'}
+              {w.image ? null : <Icon name="pin" size={20} />}
             </span>
             <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
               <b>{w.name}</b>
@@ -1042,7 +1042,7 @@ function NearEnd({ end, skip }) {
       <div style={st.homeStops}>
         {list.map((w) => (
           <div key={w.id} style={st.homeStop}>
-            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
+            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
             <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
               <b>{w.name}</b>
               <small style={{ color: MUTED }}>
@@ -1101,7 +1101,7 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
           <p style={{ margin: 0, fontWeight: 700 }}>רוצים לעצור במקום נוסף בדרך הביתה?</p>
           {extra.map((w) => (
             <div key={w.id} style={st.homeStop}>
-              <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : '📍'}</span>
+              <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
               <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                 <b>{w.name}</b>
                 <small style={{ color: MUTED }}>

@@ -198,7 +198,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
         const box = document.createElement('div');
         g.items.forEach((p) => {
           const row = document.createElement('div');
-          row.textContent = `🐦 ${p.name}`;
+          row.textContent = p.name;
           box.append(row);
         });
         new lib.Popup({ offset: 40, closeButton: false }).setLngLat(at).setDOMContent(box).addTo(map);

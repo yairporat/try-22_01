@@ -61,7 +61,7 @@ export default function UsersPage() {
                     <b style={st.name}>{u.name}</b>
                     <span style={st.meta} dir="ltr">@{u.username}</span>
                     <span style={st.meta}>
-                      {u.places} מקומות{u.city ? ` · 📍 ${u.city}` : ''}
+                      {u.places} מקומות{u.city ? ` · ${u.city}` : ''}
                     </span>
                   </span>
                   <span style={st.chev} aria-hidden="true">‹</span>

@@ -38,7 +38,7 @@ export default function SyncAgent() {
   return (
     <div role="dialog" aria-modal="true" aria-label="מטבעות חדשים" dir="rtl" style={s.overlay} onClick={() => setGift(null)}>
       <div style={s.box} onClick={(e) => e.stopPropagation()}>
-        <div style={{ fontSize: 64 }} aria-hidden="true">{plus ? '🎁' : '🪙'}</div>
+        <div style={{ display: 'flex', justifyContent: 'center' }} aria-hidden="true"><img src="/coin.png" alt="" style={{ width: 64, height: 64 }} /></div>
         <h2 style={s.title}>{plus ? `קיבלת ${gift.amount} מטבעות!` : `ירדו ${Math.abs(gift.amount)} מטבעות`}</h2>
         {gift.reasons.length ? <p style={s.text}>{gift.reasons.join(' · ')}</p> : <p style={s.text}>{plus ? 'מתנה מצוות THV' : 'עדכון מצוות THV'}</p>}
         {gift.coins != null ? <p style={s.text}>עכשיו יש לך <b>{gift.coins}</b> מטבעות</p> : null}

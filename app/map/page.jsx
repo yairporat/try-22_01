@@ -13,6 +13,7 @@ import { formatDate, lastVisit, loadVisited, visitedList } from '../../lib/visit
 import { loadDoneAdventures } from '../../lib/history';
 import { loadWallet } from '../../lib/profile';
 import PlaceSheet from '../../components/PlaceSheet';
+import Icon from '../../components/Icon';
 
 export default function MapPage() {
   const router = useRouter();
@@ -120,7 +121,7 @@ export default function MapPage() {
                     }}
                     style={{ ...st.region, ...(r.seen ? null : st.regionLocked), ...(shownRegion === r.name ? st.regionOn : null) }}
                   >
-                  <span style={st.regionIcon} aria-hidden="true">{r.seen ? (r.pct >= 100 ? '🏆' : '🏞️') : '🔒'}</span>
+                  <span style={st.regionIcon} aria-hidden="true"><Icon name={r.seen ? (r.pct >= 100 ? 'trophy' : 'mountain') : 'lock'} size={20} /></span>
                   <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 5 }}>
                     <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                       <b style={{ fontSize: '1.02rem' }}>{r.name}</b>
@@ -186,7 +187,7 @@ export default function MapPage() {
             {done.map((a) => (
               <li key={a.key} style={st.advItem}>
                 <span style={{ ...st.advIcon, background: a.status === 'completed' ? '#22A06B' : '#B9C3CF' }} aria-hidden="true">
-                  {a.status === 'completed' ? '🏆' : '🏁'}
+                  <Icon name={a.status === 'completed' ? 'trophy' : 'flag'} size={20} />
                 </span>
                 <span style={st.itemText}>
                   <b style={st.itemName}>{a.title}</b>

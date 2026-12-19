@@ -3,6 +3,7 @@
 // "רק מקומות שלא הייתי בהם" – ואין מקומות חדשים שמתאימים: שואלים מה לעשות,
 // במקום לערבב בשקט מקומות שכבר ביקרו בהם
 import { useRouter } from 'next/navigation';
+import Icon from './Icon';
 import { BTN, BTN_SOFT } from '../lib/ui';
 import { resetNavTo } from '../lib/nav';
 
@@ -20,7 +21,7 @@ export default function NoFreshModal({ region, query }) {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="nofresh-title" style={st.back}>
       <div style={st.sheet}>
-        <div style={{ fontSize: 44, textAlign: 'center' }} aria-hidden="true">🗺️</div>
+        <div style={{ display: 'flex', justifyContent: 'center', color: '#B4561B' }} aria-hidden="true"><Icon name="map" size={44} /></div>
         <h2 id="nofresh-title" style={st.title}>
           כבר הייתם בכל המקומות {region ? `ב${region}` : 'שמתאימים'}!
         </h2>

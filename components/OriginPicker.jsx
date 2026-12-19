@@ -109,7 +109,7 @@ export function OriginSheet({ current, onPick, onClose }) {
         ) : (
           <div style={s.list}>
             {option(MY_LOCATION, 'המיקום שלי עכשיו', 'לפי ה-GPS של הטלפון')}
-            {custom && option(CUSTOM, `⭐ ${custom.name}`, 'המקום האחרון שחיפשתם')}
+            {custom && option(CUSTOM, custom.name, 'המקום האחרון שחיפשתם')}
             <p style={s.groupLabel}>ערים</p>
             <div style={s.cities}>
               {CITIES.map((c) => (
