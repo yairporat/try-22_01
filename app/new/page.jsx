@@ -209,7 +209,7 @@ function NewAdventure() {
 
   return (
     <div dir="rtl" className="app">
-      <main className="screen thv-page">
+      <main className={`screen thv-page${mode ? '' : ' start'}`}>
         {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
         <header className="birdHead">
           <div className="topRow">
@@ -237,6 +237,7 @@ function NewAdventure() {
         <section className="hero">
 
           {/* באיזה שלב אנחנו וכמה נשאר עד שיוצאים */}
+          {mode ? (
           <div className="steps" role="progressbar" aria-valuemin={0} aria-valuemax={STEP_NAMES.length} aria-valuenow={doneCount} aria-label={left === 0 ? 'הכל מוכן – יוצאים להרפתקה' : `שלב ${doneCount + 1} מתוך ${STEP_NAMES.length}`}>
             <div className="stepsBar">
               {STEP_NAMES.map((n, i) => (
@@ -244,6 +245,7 @@ function NewAdventure() {
               ))}
             </div>
           </div>
+          ) : null}
 
           {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
           <div className="seg" role="radiogroup" aria-label="איך בוחרים">
@@ -524,6 +526,11 @@ function NewAdventure() {
         .wheels { display: flex; gap: 8px; direction: rtl; }
         .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
         .hero { display: flex; flex-direction: column; gap: 14px; }
+        /* מסך הפתיחה (עוד לא בחרו): הציפור, הכותרת והכפתורים באמצע הגובה – בלי חלל ריק למטה */
+        .screen.start { min-height: 100dvh; }
+        .screen.start .birdHead { flex: 1 1 auto; display: flex; flex-direction: column; }
+        .screen.start .flyer { margin-top: auto; }
+        .screen.start .hero { flex: 1 1 auto; }
         .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; min-height: 78px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); box-shadow: none; }
         .tile.on { background: var(--or-pale); border-color: var(--or); color: var(--or-ink); box-shadow: none; }
