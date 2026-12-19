@@ -131,6 +131,14 @@ function NewAdventure() {
   const showOrigin = mode === 'surprise' ? Boolean(duration || anyDuration) : mode === 'custom' && customArea && Boolean(duration) && Boolean(style);
   const showWhen = showOrigin && originDone;
   const showFind = showWhen && whenDone;
+  // פס ההתקדמות למעלה: כל שלב שהושלם נצבע בירוק
+  const STEP_NAMES = mode === 'custom' ? ['איך בוחרים', 'אזור', 'משך', 'סגנון', 'מאיפה יוצאים', 'מתי יוצאים'] : ['איך בוחרים', 'משך', 'מאיפה יוצאים', 'מתי יוצאים'];
+  const stepsDone =
+    mode === 'custom'
+      ? [true, customArea, Boolean(duration), Boolean(style), originDone, whenDone]
+      : [Boolean(mode), Boolean(duration || anyDuration), originDone, whenDone];
+  const doneCount = stepsDone.filter(Boolean).length;
+  const left = STEP_NAMES.length - doneCount;
   const stage = !mode ? 0 : !showOrigin ? 1 + (mode === 'custom' ? (customArea ? 1 : 0) + (duration ? 1 : 0) : 0) : !showWhen ? 5 : !showFind ? 6 : 7;
   // שורה חדשה נפתחה – גוללים אליה בעדינות
   useEffect(() => {
@@ -201,6 +209,27 @@ function NewAdventure() {
           <T k="new.title" as="h1" className="q" />
         </header>
         <section className="hero">
+
+          {/* באיזה שלב אנחנו וכמה נשאר עד שיוצאים */}
+          <div className="steps" role="progressbar" aria-valuemin={0} aria-valuemax={STEP_NAMES.length} aria-valuenow={doneCount} aria-label="התקדמות עד היציאה להרפתקה">
+            <div className="stepsText">
+              {left === 0 ? (
+                <b>הכל מוכן – יוצאים להרפתקה!</b>
+              ) : (
+                <>
+                  <b>
+                    שלב {doneCount + 1} מתוך {STEP_NAMES.length}: {STEP_NAMES[doneCount]}
+                  </b>
+                  <span>{left === 1 ? 'עוד שלב אחד ויוצאים' : `עוד ${left} שלבים ויוצאים`}</span>
+                </>
+              )}
+            </div>
+            <div className="stepsBar">
+              {STEP_NAMES.map((n, i) => (
+                <span key={n} className={`stepSeg${stepsDone[i] ? ' done' : i === doneCount ? ' now' : ''}`} title={n} />
+              ))}
+            </div>
+          </div>
 
           {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
           <div className="seg" role="radiogroup" aria-label="איך בוחרים">
@@ -444,6 +473,14 @@ function NewAdventure() {
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
+        .steps { display: grid; gap: 7px; }
+        .stepsText { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+        .stepsText b { font-weight: 800; color: var(--ink, #1F2A33); }
+        .stepsText span { color: #6B6157; font-size: 13px; white-space: nowrap; }
+        .stepsBar { display: flex; gap: 5px; }
+        .stepSeg { flex: 1; height: 8px; border-radius: 99px; background: #E9E2D7; transition: background .35s; }
+        .stepSeg.now { background: #F3D9BF; }
+        .stepSeg.done { background: #3FAE5A; }
         .reveal { animation: thvReveal .35s ease-out both; }
         @keyframes thvReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
