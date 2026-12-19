@@ -2,10 +2,26 @@ import { SiteProvider } from '../components/Site';
 import EdgeSwipeGuard from '../components/EdgeSwipeGuard';
 import SyncAgent from '../components/SyncAgent';
 import InviteAlerts from '../components/InviteAlerts';
+import AppInstall from '../components/AppInstall';
 
 export const metadata = {
-  title: 'THV',
+  title: 'THE HIDDEN VALLEY',
   description: 'הרפתקאות בטבע',
+  applicationName: 'Hidden Valley',
+  // כשמוסיפים למסך הבית באייפון – נפתח במסך מלא, עם השם והאייקון של הפניקס
+  appleWebApp: { capable: true, title: 'Hidden Valley', statusBarStyle: 'default' },
+  icons: {
+    icon: [{ url: '/icons/favicon-48.png', sizes: '48x48', type: 'image/png' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#FBF8F3',
 };
 
 // התאמה למחשב (מסך רחב) – מוסיף על העיצוב של הטלפון, בלי לשנות אותו.
@@ -39,6 +55,7 @@ export default function RootLayout({ children }) {
         <EdgeSwipeGuard />
         <SyncAgent />
         <InviteAlerts />
+        <AppInstall />
         <SiteProvider>{children}</SiteProvider>
       </body>
     </html>
