@@ -42,7 +42,33 @@ export function loadLib() {
 
 const CLUSTER_PX = 54;
 
-const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
+// מנעול לחלקי הפאזל הנעולים (מצויר פעם אחת על קנבס)
+function lockImage() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,.95)';
+  g.beginPath();
+  g.arc(32, 32, 26, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#7C746A';
+  g.lineWidth = 4.5;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(32, 27, 8, Math.PI, 0);
+  g.lineTo(40, 31);
+  g.moveTo(24, 31);
+  g.lineTo(24, 27);
+  g.stroke();
+  g.fillStyle = '#7C746A';
+  g.beginPath();
+  g.roundRect(20, 30, 24, 17, 4);
+  g.fill();
+  return g.getImageData(0, 0, 64, 64);
+}
+
+// puzzle: { pieces, locks } מ-lib/puzzle.js · fresh: חלקים שנחשפו עכשיו (מודגשים בכתום)
+const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [] }, ref) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const libRef = useRef(null);
@@ -52,6 +78,9 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   const [failed, setFailed] = useState(false);
   const placesRef = useRef(places);
   placesRef.current = places;
+  const puzzleRef = useRef({ puzzle, fresh });
+  puzzleRef.current = { puzzle, fresh };
+  const [ready, setReady] = useState(false);
 
   function fitAllPlaces() {
     const map = mapRef.current;
@@ -123,6 +152,18 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
           map.addSource('region', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           map.addLayer({ id: 'region-fill', type: 'fill', source: 'region', paint: { 'fill-color': '#E8782A', 'fill-opacity': 0.2 } });
           map.addLayer({ id: 'region-line', type: 'line', source: 'region', paint: { 'line-color': '#F26B1D', 'line-width': 3, 'line-dasharray': [2, 1] } });
+          // הפאזל: חלק נעול – אפור "מטושטש" עם מנעול; חלק שנחשף – שקוף; קווים לבנים בין החלקים
+          const empty = { type: 'FeatureCollection', features: [] };
+          map.addSource('puzzle', { type: 'geojson', data: empty });
+          map.addSource('puzzle-locks', { type: 'geojson', data: empty });
+          if (!map.hasImage('thv-lock')) map.addImage('thv-lock', lockImage(), { pixelRatio: 2 });
+          const before = 'region-fill';
+          map.addLayer({ id: 'puzzle-shade', type: 'fill', source: 'puzzle', filter: ['!', ['get', 'done']], paint: { 'fill-color': '#B8B2AA', 'fill-opacity': 0.9 } }, before);
+          map.addLayer({ id: 'puzzle-grain', type: 'fill', source: 'puzzle', filter: ['!', ['get', 'done']], paint: { 'fill-color': '#D9D4CC', 'fill-opacity': 0.35, 'fill-translate': [3, 3] } }, before);
+          map.addLayer({ id: 'puzzle-edge', type: 'line', source: 'puzzle', layout: { 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.2, 12, 3], 'line-opacity': ['case', ['get', 'done'], 0.55, 0.95] } }, before);
+          map.addLayer({ id: 'puzzle-new', type: 'line', source: 'puzzle', filter: ['in', ['get', 'id'], ['literal', []]], layout: { 'line-join': 'round' }, paint: { 'line-color': '#E8782A', 'line-width': 4 } }, before);
+          map.addLayer({ id: 'puzzle-lock', type: 'symbol', source: 'puzzle-locks', minzoom: 6.8, layout: { 'icon-image': 'thv-lock', 'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.55, 12, 0.9], 'icon-allow-overlap': false } });
+          setReady(true);
           draw(true);
         });
         // מקבצים מחדש רק כשהזום משתנה (בהזזה בלבד – הציפורים והבועות נשארות)
@@ -210,6 +251,22 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   useEffect(() => {
     draw(true);
   }, [places]);
+
+  // הפאזל: מעדכנים את החלקים, ומראים את החלק החדש
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !puzzle) return;
+    map.getSource('puzzle')?.setData(puzzle.pieces);
+    map.getSource('puzzle-locks')?.setData(puzzle.locks);
+    map.setFilter('puzzle-new', ['in', ['get', 'id'], ['literal', fresh.map(String)]]);
+    const first = puzzle.pieces.features.find((f) => fresh.map(String).includes(f.properties.id));
+    if (first) {
+      const ring = first.geometry.coordinates.flat(2);
+      const lngs = ring.map((c) => c[0]);
+      const lats = ring.map((c) => c[1]);
+      setTimeout(() => map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 60, maxZoom: 11, duration: 1200 }), 700);
+    }
+  }, [ready, puzzle, fresh.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setTimeout(() => mapRef.current?.resize(), 50);

@@ -4,7 +4,7 @@
 // וההתקדמות בכל אזור (אזור שעוד לא ביקרתי בו – נעול).
 // מתחת: רשימת המקומות שביקרתי בהם (לחיצה פותחת את כל הפרטים והניווט) והרפתקאות שסיימתי.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import VisitedMap from '../../components/VisitedMap';
 import { REGIONS } from '../../lib/regions';
@@ -14,6 +14,7 @@ import { loadDoneAdventures } from '../../lib/history';
 import { loadWallet } from '../../lib/profile';
 import PlaceSheet from '../../components/PlaceSheet';
 import Icon from '../../components/Icon';
+import { buildPuzzle, freshPieces } from '../../lib/puzzle';
 
 export default function MapPage() {
   const router = useRouter();
@@ -26,6 +27,13 @@ export default function MapPage() {
   const [done, setDone] = useState([]);
   const [ratings, setRatings] = useState({ places: {} });
   const [shownRegion, setShownRegion] = useState(null); // האזור שמסומן על המפה
+  const [fresh, setFresh] = useState([]); // חלקי פאזל שנחשפו מאז הפעם הקודמת
+  // הפאזל: חלק לכל מקום באפליקציה, נחשף כשמבקרים בו
+  const puzzle = useMemo(() => (allPlaces.length && visited ? buildPuzzle(allPlaces, Object.fromEntries(visited.map((p) => [p.id, true]))) : null), [allPlaces, visited]);
+  useEffect(() => {
+    if (!puzzle) return;
+    setFresh(freshPieces(puzzle.pieces.features.filter((f) => f.properties.done).map((f) => f.properties.id)));
+  }, [puzzle]);
 
   useEffect(() => {
     setVisited(visitedList(loadVisited()));
@@ -93,8 +101,27 @@ export default function MapPage() {
           </>
         )}
 
+        {puzzle ? (
+          <div style={st.puzzleCard} aria-label={`הפאזל: ${puzzle.done} מתוך ${puzzle.total} חלקים`}>
+            <span style={st.puzzleIcon}><Icon name="map" size={22} /></span>
+            <span style={{ flex: 1, display: 'grid', gap: 4 }}>
+              <b style={{ fontSize: 15 }}>
+                הפאזל של הארץ · <bdi dir="ltr">{puzzle.done}/{puzzle.total}</bdi> חלקים
+              </b>
+              <span style={st.bar}>
+                <span style={{ ...st.barFill, width: `${puzzle.total ? Math.max(2, (puzzle.done / puzzle.total) * 100) : 0}%` }} />
+              </span>
+              <small style={{ color: '#6B6157', fontSize: 12 }}>
+                {fresh.length ? `נחשף${fresh.length > 1 ? 'ו' : ''} ${fresh.length === 1 ? 'חלק חדש' : `${fresh.length} חלקים חדשים`}: ${fresh.map((id) => allPlaces.find((p) => String(p.id) === id)?.name).filter(Boolean).slice(0, 3).join(', ')}` : 'כל מקום שמגיעים אליו משלים חלק בפאזל'}
+              </small>
+            </span>
+          </div>
+        ) : null}
+
         <VisitedMap
           ref={mapRef}
+          puzzle={puzzle}
+          fresh={fresh}
           places={visited}
           onSelect={(id) => {
             setSelected(id);
@@ -225,6 +252,8 @@ const MUTED = '#6b7b88';
 const LINE = '#e3e9ef';
 
 const st = {
+  puzzleCard: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '12px 14px' },
+  puzzleIcon: { width: 42, height: 42, borderRadius: 12, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hi: { margin: 0, color: MUTED, fontSize: '0.95rem' },
