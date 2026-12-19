@@ -47,7 +47,7 @@ export function GroupStrip({ group, stops }) {
       <div style={s.stripTop}>
         <b>ההרפתקה הקבוצתית</b>
         <small style={{ color: '#7A5410', fontWeight: 700 }}>
-          {group.allFinished ? `כולם סיימו! +${GROUP_BONUS} בונוס` : `🎁 ${done}/${group.members.length} סיימו · כשכולם יסיימו: +${GROUP_BONUS}`}
+          {group.allFinished ? `כולם סיימו! +${GROUP_BONUS} בונוס` : `${done}/${group.members.length} סיימו · כשכולם יסיימו: +${GROUP_BONUS}`}
         </small>
       </div>
       <ul style={s.people}>

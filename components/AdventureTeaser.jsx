@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { formatMinutes, hasCoords } from '../lib/travel';
+import Icon from './Icon';
 
 // עיגול לכל תחנה (בערך – המרכז מוזז כמה ק"מ, קבוע לכל תחנה), כדי שלא יהיה אפשר לדעת את המקום המדויק
 function areasOf(stops) {
@@ -42,9 +43,9 @@ export function TeaserMap({ stops, origin, height = 280 }) {
         // עיגול וסימן שאלה על האזור של כל תחנה – בלי מסלול
         areas.forEach((a) => {
           const r = a.radiusKm * 1000;
-          L.circle([a.center.lat, a.center.lng], { radius: r, color: '#F26B1D', weight: 3, fillColor: '#F26B1D', fillOpacity: 0.2, dashArray: '8 6' }).addTo(map);
+          L.circle([a.center.lat, a.center.lng], { radius: r, color: '#E8782A', weight: 2, fillColor: '#E8782A', fillOpacity: 0.2, dashArray: '8 6' }).addTo(map);
           L.marker([a.center.lat, a.center.lng], {
-            icon: L.divIcon({ className: '', html: '<div style="width:40px;height:40px;border-radius:50%;background:#F26B1D;color:#fff;font:800 24px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 5px 14px rgba(0,0,0,.25)">?</div>', iconSize: [40, 40], iconAnchor: [20, 20] }),
+            icon: L.divIcon({ className: '', html: '<div style="width:40px;height:40px;border-radius:50%;background:#E8782A;color:#fff;font:800 22px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff">?</div>', iconSize: [40, 40], iconAnchor: [20, 20] }),
             interactive: false,
           }).addTo(map);
           const dLat = a.radiusKm / 111;
@@ -52,7 +53,7 @@ export function TeaserMap({ stops, origin, height = 280 }) {
           pts.push([a.center.lat - dLat, a.center.lng - dLng], [a.center.lat + dLat, a.center.lng + dLng]);
         });
         if (hasCoords(origin)) {
-          L.circleMarker([origin.lat, origin.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#14213D', fillOpacity: 1 }).bindTooltip('יציאה').addTo(map);
+          L.circleMarker([origin.lat, origin.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#1F2A33', fillOpacity: 1 }).bindTooltip('יציאה').addTo(map);
           pts.push([origin.lat, origin.lng]);
         }
         map.fitBounds(pts, { padding: [24, 24] });
@@ -71,11 +72,11 @@ export function TeaserMap({ stops, origin, height = 280 }) {
   }, [stops.map((s) => s.id).join(','), origin?.lat, origin?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   if (failed)
     return (
-      <div style={{ height: Math.min(200, height), borderRadius: 22, background: 'linear-gradient(160deg, #DCEAFB, #FFE7D6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64 }} aria-hidden="true">
-        ❓
+      <div style={{ height: Math.min(200, height), borderRadius: 22, background: '#F3EDE4', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true">
+        <Icon name="question" size={56} />
       </div>
     );
-  return <div ref={box} style={{ width: '100%', height, borderRadius: 22, overflow: 'hidden', background: '#DCEAFB', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" />;
+  return <div ref={box} style={{ width: '100%', height, borderRadius: 22, overflow: 'hidden', background: '#EFE9DF', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" />;
 }
 
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
@@ -88,14 +89,14 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
   const endAt = total ? new Date(start.getTime() + total * 60000) : null;
   const types = [...new Set(adventure.stops.map((s) => s.type).filter(Boolean))];
   const facts = [
-    ['🧭', 'תחנות', `${adventure.stops.length}`],
-    ['⏱️', 'משך ההרפתקה', total ? `כ-${formatMinutes(total)}` : '—'],
-    ['📍', 'אזור', adventure.region || '—'],
-    ['🥾', 'סגנון', adventure.style || adventure.level || '—'],
+    ['route', 'תחנות', `${adventure.stops.length}`],
+    ['clock', 'משך ההרפתקה', total ? `כ-${formatMinutes(total)}` : '—'],
+    ['pin', 'אזור', adventure.region || '—'],
+    ['boot', 'סגנון', adventure.style || adventure.level || '—'],
   ];
   return (
     <main dir="rtl" className="thv-page" style={s.page}>
-      <button type="button" style={s.back} onClick={onBack}>→ חזרה</button>
+      <button type="button" style={s.back} onClick={onBack}>חזרה</button>
       <header style={{ display: 'grid', gap: 4 }}>
         <span style={s.kicker}>ההרפתקה שלכם מחכה</span>
         <h1 style={s.title}>{adventure.curatedId ? adventure.title : `הרפתקה מסתורית ב${adventure.region}`}</h1>
@@ -107,7 +108,7 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
       {adventure.scores?.average ? (
         <section style={s.rating} aria-label={`דירוג ההרפתקה: ${adventure.scores.average} מתוך 5`}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 30 }} aria-hidden="true">⭐</span>
+            <span style={s.ratingIcon}><Icon name="star" size={24} /></span>
             <div>
               <small style={s.muted}>דירוג ההרפתקה</small>
               <div style={{ fontSize: 24, fontWeight: 800 }}>
@@ -121,7 +122,7 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
       <div style={s.grid}>
         {facts.map(([icon, label, value]) => (
           <div key={label} style={s.fact}>
-            <span aria-hidden="true" style={{ fontSize: 22 }}>{icon}</span>
+            <span style={s.factIcon}><Icon name={icon} size={22} /></span>
             <small style={s.muted}>{label}</small>
             <b>{value}</b>
           </div>
@@ -158,21 +159,24 @@ function Row({ label, value, strong = false }) {
   );
 }
 
-const INK = '#14213D';
+const INK = '#1F2A33';
+const LINE = '1.5px solid #E6DED2';
 const s = {
-  rating: { background: '#FFF8E8', border: '1px solid #FFE1A6', borderRadius: 20, padding: '12px 16px', display: 'grid', gap: 8 },
-  page: { minHeight: '100dvh', maxWidth: 480, margin: '0 auto', padding: '20px 18px 150px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start', background: '#F4F8FC', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
-  back: { justifySelf: 'start', border: 0, background: '#fff', borderRadius: 999, padding: '8px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK, boxShadow: '0 2px 8px rgba(20,33,61,.08)' },
-  kicker: { color: '#F26B1D', fontWeight: 800, fontSize: 13 },
+  rating: { background: '#fff', border: LINE, borderRadius: 16, padding: '12px 16px', display: 'grid', gap: 8 },
+  ratingIcon: { width: 42, height: 42, borderRadius: 12, background: '#FFF4EA', color: '#D9691C', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  page: { minHeight: '100dvh', maxWidth: 480, margin: '0 auto', padding: 'calc(16px + env(safe-area-inset-top, 0px)) 18px 150px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
+  back: { justifySelf: 'start', border: LINE, background: '#fff', borderRadius: 999, padding: '7px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  kicker: { color: '#B4561B', fontWeight: 700, fontSize: 13 },
   title: { margin: 0, fontSize: 26, fontWeight: 800 },
-  sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
+  sub: { margin: 0, color: '#6B6157', lineHeight: 1.5 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 },
-  fact: { background: '#fff', borderRadius: 18, padding: '12px 10px', display: 'grid', justifyItems: 'center', gap: 2, boxShadow: '0 4px 14px rgba(20,33,61,.06)', textAlign: 'center' },
-  muted: { color: '#5B6677', fontSize: 14 },
-  box: { background: '#fff', borderRadius: 20, padding: '14px 16px', display: 'grid', gap: 10, boxShadow: '0 4px 14px rgba(20,33,61,.06)' },
+  fact: { background: '#fff', border: LINE, borderRadius: 16, padding: '12px 10px', display: 'grid', justifyItems: 'center', gap: 2, textAlign: 'center' },
+  factIcon: { color: '#B4561B', display: 'flex', marginBottom: 2 },
+  muted: { color: '#6B6157', fontSize: 14 },
+  box: { background: '#fff', border: LINE, borderRadius: 16, padding: '14px 16px', display: 'grid', gap: 10 },
   h2: { margin: 0, fontSize: 17, fontWeight: 800 },
-  row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderBottom: '1px dashed #E3EAF3', paddingBottom: 8 },
-  footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 18px calc(14px + env(safe-area-inset-bottom))', background: 'linear-gradient(180deg, rgba(244,248,252,0), #F4F8FC 30%)', display: 'grid', gap: 8, maxWidth: 480, margin: '0 auto', zIndex: 20 },
-  buy: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 18, padding: '16px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
-  other: { border: 0, background: 'none', color: '#1f78a8', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 },
+  row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderBottom: '1px dashed #E6DED2', paddingBottom: 8 },
+  footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 18px calc(14px + env(safe-area-inset-bottom))', background: 'linear-gradient(180deg, rgba(251,248,243,0), #FBF8F3 30%)', display: 'grid', gap: 8, maxWidth: 480, margin: '0 auto', zIndex: 20 },
+  buy: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 18, padding: '16px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  other: { border: 0, background: 'none', color: '#B4561B', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 },
 };

@@ -61,12 +61,12 @@ export default function WalkMap({ stop, onClose }) {
         map.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E8782A', 'line-width': 5, 'line-dasharray': [1.4, 1] } });
         const pin = (txt, bg) => {
           const el = document.createElement('div');
-          el.style.cssText = `width:38px;height:38px;border-radius:50%;background:${bg};border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:18px`;
-          el.textContent = txt;
+          el.style.cssText = `width:38px;height:38px;border-radius:50%;background:${bg};border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:#fff;font:800 17px Rubik,sans-serif`;
+          el.innerHTML = txt;
           return el;
         };
-        new lib.Marker({ element: pin('🅿️', '#2E86DE') }).setLngLat(line[0]).addTo(map);
-        new lib.Marker({ element: pin('🏁', '#E8782A') }).setLngLat(line[line.length - 1]).addTo(map);
+        new lib.Marker({ element: pin('P', '#2E86DE') }).setLngLat(line[0]).addTo(map);
+        new lib.Marker({ element: pin('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>', '#E8782A') }).setLngLat(line[line.length - 1]).addTo(map);
         const dot = document.createElement('div');
         dot.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(30,136,255,.25)';
         meRef.current = new lib.Marker({ element: dot });

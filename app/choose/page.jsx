@@ -13,9 +13,9 @@ import { formatMinutes } from '../../lib/travel';
 import { dropCurrentNav, navBack } from '../../lib/nav';
 
 const INDICES = [
-  { key: 'wow', icon: '🤩', label: 'מדד הוואו' },
-  { key: 'worth', icon: '💪', label: 'שווה את המאמץ' },
-  { key: 'secret', icon: '🕵️', label: 'מדד הנסתרות' },
+  { key: 'wow', label: 'מדד הוואו' },
+  { key: 'worth', label: 'שווה את המאמץ' },
+  { key: 'secret', label: 'מדד הנסתרות' },
 ];
 
 export default function ChoosePage() {
@@ -118,7 +118,7 @@ function Choose() {
           ) : null}
 
           <div style={st.scores}>
-            {INDICES.map(({ key, icon, label }) => (
+            {INDICES.map(({ key, label }) => (
               <div key={key} style={st.scoreRow}>
                 <span style={{ flex: 1, fontSize: 14 }}>
                   {label}

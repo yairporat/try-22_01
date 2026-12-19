@@ -137,7 +137,7 @@ export default function Home() {
             <div className="placeRow" data-noswipe aria-label="מקומות מומלצים">
               {topPlaces.map((p) => (
                 <button key={p.id} type="button" className="placeCard" onClick={() => setOpenPlace(p.id)}>
-                  <span className="placePic" style={p.image ? { backgroundImage: `url(${p.image})` } : null}>{p.image ? null : '📍'}</span>
+                  <span className="placePic" style={p.image ? { backgroundImage: `url(${p.image})` } : null}>{p.image ? null : <Icon name="pin" size={20} />}</span>
                   <span className="placeName">{p.name}</span>
                   <span className="placeMeta">
                     {p.type} · {p.region}

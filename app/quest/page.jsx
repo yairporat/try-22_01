@@ -4,7 +4,7 @@
 // הציפור עומדת על התחנה הנוכחית; כשמאמתים שהגעתם (לפי המיקום, ואפשר גם להוסיף תמונה) – היא עפה לתחנה הבאה.
 // בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
 
-import Icon, { typeIcon } from '../../components/Icon';
+import Icon, { typeIcon, achIcon } from '../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TabBar from '../../components/TabBar';
 import { useSite } from '../../components/Site';
@@ -301,9 +301,9 @@ export default function QuestPage() {
               <img src="/art/chest.png" alt="" className="thv-chest-body" />
               <img src="/art/chest.png" alt="" className="thv-chest-lid" />
             </div>
-            {['✨', '🪙', '⭐', '🪙', '✨', '💎', '🪙', '⭐'].map((e, i) => (
+            {Array.from({ length: 8 }, (_, i) => (
               <span key={i} className="thv-spark" style={{ '--a': `${i * 45 - 160}deg`, animationDelay: `${1.55 + (i % 4) * 0.06}s` }}>
-                {e}
+                <img src="/coin.png" alt="" style={{ width: i % 2 ? 22 : 16, height: i % 2 ? 22 : 16, display: 'block' }} />
               </span>
             ))}
           </div>
@@ -312,7 +312,7 @@ export default function QuestPage() {
             <p style={st.sub}>הגעת לכל {n} המקומות במסע.</p>
             {newAch.map((a) => (
               <p key={a.id} style={{ margin: 0, fontWeight: 800, color: '#C2520F' }}>
-                {a.icon} הישג חדש: {a.title} · <bdi dir="ltr">+{ACHIEVEMENT_REWARD}</bdi> נקודות
+                <Icon name={achIcon(a.icon)} size={18} style={{ verticalAlign: '-3px' }} /> הישג חדש: {a.title} · <bdi dir="ltr">+{ACHIEVEMENT_REWARD}</bdi> נקודות
               </p>
             ))}
             <button type="button" style={st.primary} onClick={() => setFinished(false)}>
