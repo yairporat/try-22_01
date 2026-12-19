@@ -3,6 +3,7 @@
 // "מה מטיילים אומרים": ההמלצות שמטיילים כתבו על המקומות, גלויות לכולם.
 // placeIds: המקומות שמציגים עליהם המלצות. names: { id: שם } כדי לכתוב על איזה מקום ההמלצה.
 
+import { thumb } from '../lib/img';
 import { useEffect, useState } from 'react';
 import { T } from './Site';
 
@@ -48,7 +49,7 @@ export default function Reviews({ placeIds, names = {}, limit = 6, title = true 
             {r.photos?.length ? (
               <div style={s.photos}>
                 {r.photos.map((u) => (
-                  <a key={u} href={u} target="_blank" rel="noreferrer" style={{ ...s.photo, backgroundImage: `url(${u})` }} aria-label="תמונה מהמטייל" />
+                  <a key={u} href={u} target="_blank" rel="noreferrer" style={{ ...s.photo, backgroundImage: `url(${thumb(u, 384)})` }} aria-label="תמונה מהמטייל" />
                 ))}
               </div>
             ) : null}

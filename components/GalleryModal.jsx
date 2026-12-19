@@ -1,6 +1,7 @@
 'use client';
 
 // גלריה במסך מלא: גוללים הצידה בין כל התמונות
+import { thumb } from '../lib/img';
 import { useEffect, useRef, useState } from 'react';
 
 export default function GalleryModal({ images, start = 0, onClose }) {
@@ -29,7 +30,7 @@ export default function GalleryModal({ images, start = 0, onClose }) {
       >
         {images.map((src, i) => (
           <div key={src + i} style={s.slide}>
-            <img src={src} alt="" style={s.img} />
+            <img src={thumb(src, 1080)} alt="" style={s.img} />
           </div>
         ))}
       </div>

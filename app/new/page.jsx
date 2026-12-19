@@ -160,13 +160,18 @@ function NewAdventure() {
       const els = document.querySelectorAll('.reveal');
       // גוללים לשורה הראשונה מבין אלה שנפתחו עכשיו (שלא תדלג על שורה)
       const el = els[Math.min(revealCount.current, els.length - 1)];
+      const lastEl = els[els.length - 1];
       revealCount.current = els.length;
       if (!el) return;
-      // השורה החדשה עולה עד מתחת לסרגל ההתקדמות – בלי שתצטרכו לגלול
+      // גוללים רק כמה שצריך כדי שהשורה החדשה תיראה מעל הכפתורים שבתחתית (לא יותר)
       const bar = document.querySelector('.steps');
       const barBottom = bar ? bar.getBoundingClientRect().bottom : 0;
-      const top = el.getBoundingClientRect().top + window.scrollY - barBottom - 14;
-      if (top > window.scrollY + 4) window.scrollTo({ top, behavior: 'smooth' });
+      const r = { top: el.getBoundingClientRect().top, bottom: lastEl.getBoundingClientRect().bottom }; // מתחילת השורה החדשה הראשונה ועד סוף האחרונה
+      const bottomBars = document.querySelector('.findBar') ? 190 : 110; // סרגל הלשוניות (וכפתור "מצאו לי מסלול")
+      const visibleBottom = window.innerHeight - bottomBars;
+      let by = r.bottom - visibleBottom + 12;
+      if (r.top - by < barBottom + 8) by = r.top - barBottom - 8; // לא להעלים את תחילת השורה מתחת לסרגל
+      if (by > 4) window.scrollBy({ top: by, behavior: 'smooth' });
     }, 120);
     return () => clearTimeout(t);
   }, [stage]);
@@ -204,7 +209,7 @@ function NewAdventure() {
 
   return (
     <div dir="rtl" className="app">
-      <main className="screen thv-page">
+      <main className={`screen thv-page${mode ? '' : ' start'}`}>
         {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
         <header className="birdHead">
           <div className="topRow">
@@ -225,13 +230,15 @@ function NewAdventure() {
           </div>
           {/* הפניקס מנפנף בכנפיים פתוחות (מתוך הסרטון): גיליון של 20 תמונות שמוחלפות ב-CSS – בלי הבזקים ובלי כנפיים חתוכות */}
           <div className="flyer" aria-hidden="true">
-            <span className="phxSprite" />
+            {/* וידאו באיכות מלאה; הרקע הלבן שלו "נעלם" על הרקע הבהיר בעזרת mix-blend-mode */}
+            <video className="phxVideo" src="/bird/hover.mp4" poster="/bird/hover-poster.jpg" autoPlay muted loop playsInline preload="auto" disablePictureInPicture />
           </div>
           <T k="new.title" as="h1" className="q" />
         </header>
         <section className="hero">
 
           {/* באיזה שלב אנחנו וכמה נשאר עד שיוצאים */}
+          {mode ? (
           <div className="steps" role="progressbar" aria-valuemin={0} aria-valuemax={STEP_NAMES.length} aria-valuenow={doneCount} aria-label={left === 0 ? 'הכל מוכן – יוצאים להרפתקה' : `שלב ${doneCount + 1} מתוך ${STEP_NAMES.length}`}>
             <div className="stepsBar">
               {STEP_NAMES.map((n, i) => (
@@ -239,6 +246,7 @@ function NewAdventure() {
               ))}
             </div>
           </div>
+          ) : null}
 
           {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
           <div className="seg" role="radiogroup" aria-label="איך בוחרים">
@@ -446,9 +454,6 @@ function NewAdventure() {
             </div>
           ) : null}
 
-          {/* מקום ריק בתחתית, כדי שאפשר יהיה להעלות את השורה הבאה למעלה */}
-          {mode && !showFind ? <div aria-hidden="true" style={{ height: '88vh', flex: '0 0 auto' }} /> : null}
-
           {showFind ? (
             <>
               <label className="newOnly reveal">
@@ -497,10 +502,9 @@ function NewAdventure() {
         .okLink { justify-self: center; border: 0; background: none; color: var(--or-ink, #B4561B); font: inherit; font-size: 14px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
         .chip.any { margin-top: 8px; width: 100%; }
         .flyer { display: flex; justify-content: center; height: 196px; padding-top: 4px; }
-        .phxSprite { display: block; width: 278px; height: 190px; background: url(/bird/hover.webp) 0 0 / 5560px 190px no-repeat; animation: thvHover .833s steps(20) infinite, thvHoverY 2.4s ease-in-out infinite; }
-        @keyframes thvHover { to { background-position: -5560px 0; } }
+        .phxVideo { display: block; width: 278px; height: 190px; object-fit: contain; mix-blend-mode: multiply; pointer-events: none; animation: thvHoverY 2.4s ease-in-out infinite; }
         @keyframes thvHoverY { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -5px; } }
-        @media (prefers-reduced-motion: reduce) { .phxSprite { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .phxVideo { animation: none; } }
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }
@@ -522,6 +526,11 @@ function NewAdventure() {
         .wheels { display: flex; gap: 8px; direction: rtl; }
         .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
         .hero { display: flex; flex-direction: column; gap: 14px; }
+        /* מסך הפתיחה (עוד לא בחרו): הציפור, הכותרת והכפתורים באמצע הגובה – בלי חלל ריק למטה */
+        .screen.start { min-height: 100dvh; }
+        .screen.start .birdHead { flex: 1 1 auto; display: flex; flex-direction: column; }
+        .screen.start .flyer { margin-top: auto; }
+        .screen.start .hero { flex: 1 1 auto; }
         .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; min-height: 78px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); box-shadow: none; }
         .tile.on { background: var(--or-pale); border-color: var(--or); color: var(--or-ink); box-shadow: none; }

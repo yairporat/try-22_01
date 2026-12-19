@@ -2,6 +2,7 @@
 
 // הפרופיל האישי: הרשמה (שם ואימייל), ואחריה מטבעות, סטטיסטיקות והיסטוריית הרפתקאות.
 
+import { thumb } from '../../lib/img';
 import Icon, { achIcon } from '../../components/Icon';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -343,7 +344,7 @@ function SignUp({ onDone, onLogin }) {
       </section>
       <form onSubmit={submit} noValidate style={st.card} autoComplete="on">
         <div style={st.avatarPick}>
-          <label htmlFor="suAvatar" style={{ ...st.avatar, ...(avatar ? { backgroundImage: `url(${avatar})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null), cursor: 'pointer' }}>
+          <label htmlFor="suAvatar" style={{ ...st.avatar, ...(avatar ? { backgroundImage: `url(${thumb(avatar, 384)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null), cursor: 'pointer' }}>
             {avatar ? null : <Icon name="camera" size={28} />}
           </label>
           <input
@@ -568,7 +569,7 @@ function Profile({ profile, onChange }) {
         <div style={st.heroTop}>
           <label
             htmlFor="pfAvatar"
-            style={{ ...st.avatar, background: '#FFF4EA', cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${profile.avatar})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
+            style={{ ...st.avatar, background: '#FFF4EA', cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${thumb(profile.avatar, 384)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
             title="החלפת תמונה"
           >
             {profile.avatar ? null : <span style={{ fontSize: 34, fontWeight: 800, color: '#B4561B' }}>{(profile.name || '?').trim().charAt(0)}</span>}

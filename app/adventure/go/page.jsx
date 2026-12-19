@@ -6,11 +6,13 @@
 // וגם בו אפשר לאמת או לדלג. אחרי כל התחנות – לחיצה ארוכה על "סיום ההרפתקה" ומסך סיכום.
 // מנהל מחובר יכול לאמת תחנה בלי להיות במקום (לבדיקות).
 
+import { thumb } from '../../../lib/img';
 import FlyingLoader from '../../../components/FlyingLoader';
 import Icon, { achIcon } from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdventureMap from '../../../components/AdventureMap';
+import AdventureRouteMap from '../../../components/AdventureRouteMap';
 import PhoenixRating from '../../../components/PhoenixRating';
 import TypeIcon from '../../../components/TypeIcon';
 import Reviews from '../../../components/Reviews';
@@ -390,7 +392,7 @@ export default function GoPage() {
                     style={{ ...st.tCard, cursor: 'default', ...(isCur ? st.tCardCur : null), ...(sk ? { opacity: 0.6 } : null) }}
                     aria-current={isCur ? 'step' : undefined}
                   >
-                    <span style={{ ...st.tThumb, ...(s.image ? { backgroundImage: `url(${s.image})` } : null) }} aria-hidden="true">
+                    <span style={{ ...st.tThumb, ...(s.image ? { backgroundImage: `url(${thumb(s.image, 384)})` } : null) }} aria-hidden="true">
                       {s.image ? null : <TypeIcon type={s.type} size={24} />}
                     </span>
                     <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 4 }}>
@@ -644,7 +646,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
 
       <div style={st.gallery} aria-label="תמונות">
         {images.length ? (
-          images.map((src, i) => <img key={src + i} src={src} alt={i === 0 ? stop.name : ''} style={st.galleryImg} />)
+          images.map((src, i) => <img key={src + i} src={thumb(src, 1080)} alt={i === 0 ? stop.name : ''} style={st.galleryImg} />)
         ) : (
           <div style={st.galleryEmpty} aria-hidden="true"><TypeIcon type={stop.type} size={44} /></div>
         )}
@@ -765,7 +767,7 @@ function RateModal({ stop, onSave, onSkip }) {
       />
       <div style={st.photoRow}>
         {photos.map((u) => (
-          <span key={u} style={{ ...st.photoThumb, backgroundImage: `url(${u})` }}>
+          <span key={u} style={{ ...st.photoThumb, backgroundImage: `url(${thumb(u, 384)})` }}>
             <button type="button" style={st.photoX} onClick={() => setPhotos((p) => p.filter((x) => x !== u))} aria-label="הסרת התמונה">✕</button>
           </span>
         ))}
@@ -931,7 +933,7 @@ function Summary({ trip, group, userPos, onDone, onHome }) {
         )}
       </section>
 
-      <AdventureMap stops={stops} route={trip.adventure.route} userPos={null} selected={null} height={220} onSelect={() => {}} />
+      <AdventureRouteMap stops={stops} route={trip.adventure.route} origin={trip.adventure.plan?.origin || null} height={240} />
 
       <ol style={st.cards}>
         {stops.map((s, i) => {
@@ -1001,7 +1003,7 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, on
         <>
           <p style={st.modalText}>{w.kind === 'way' ? `רוצים לעצור עוד פעם ${oneWay ? 'בדרך' : 'בדרך הביתה'}?` : 'רוצים עוד עצירה באזור?'}</p>
           <div style={st.homeStop}>
-            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">
+            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">
               {w.image ? null : <Icon name="pin" size={20} />}
             </span>
             <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
@@ -1043,7 +1045,7 @@ function NearEnd({ end, skip }) {
       <div style={st.homeStops}>
         {list.map((w) => (
           <div key={w.id} style={st.homeStop}>
-            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
+            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
             <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
               <b>{w.name}</b>
               <small style={{ color: MUTED }}>
@@ -1102,7 +1104,7 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
           <p style={{ margin: 0, fontWeight: 700 }}>רוצים לעצור במקום נוסף בדרך הביתה?</p>
           {extra.map((w) => (
             <div key={w.id} style={st.homeStop}>
-              <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
+              <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
               <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                 <b>{w.name}</b>
                 <small style={{ color: MUTED }}>

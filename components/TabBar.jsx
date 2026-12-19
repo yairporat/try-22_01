@@ -54,6 +54,14 @@ function blocksSwipe(el) {
 
 export default function TabBar({ active }) {
   const router = useRouter();
+  // טוענים מראש את המסכים של הלשוניות – כדי שהמעבר ביניהם יהיה מיידי
+  useEffect(() => {
+    ['/new', '/recommended', '/map', '/quest', '/profile', '/adventure', '/adventure/go'].forEach((h) => {
+      try {
+        router.prefetch(h);
+      } catch {}
+    });
+  }, [router]);
   const { t } = useSite();
   // יש הרפתקה פעילה – הכפתור העגול באמצע הופך לירוק ומחזיר אליה (במקום "הרפתקה חדשה")
   const [trip, setTrip] = useState(false);

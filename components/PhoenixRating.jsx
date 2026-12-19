@@ -38,7 +38,7 @@ export default function PhoenixRating({ title, placeholder = 'מה אהבתם? �
           להציג את ההמלצה לכל המטיילים (עם השם הפרטי שלי)
         </label>
       ) : null}
-      <div style={s.actions}>
+      <div style={onSkip ? s.actions : s.actionsOne}>
         <button type="button" style={{ ...s.save, opacity: rating && !busy ? 1 : 0.45 }} disabled={!rating || busy} onClick={() => onSubmit({ rating, review: text.trim(), share: share ? shared : false })}>
           {busy ? 'שומרים...' : submitLabel}
         </button>
@@ -62,6 +62,7 @@ const s = {
   ta: { font: 'inherit', fontSize: 15, fontWeight: 400, padding: 12, borderRadius: 12, border: '1px solid #D5DFEB', resize: 'vertical', width: '100%', boxSizing: 'border-box', color: '#14213D' },
   share: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#3A4658', cursor: 'pointer' },
   actions: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8, marginTop: 4 },
-  save: { border: 0, borderRadius: 18, padding: '12px 0', fontSize: 16, fontWeight: 800, background: '#E8782A', color: '#3B1C05', cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
+  actionsOne: { display: 'grid', gridTemplateColumns: '1fr', marginTop: 4 }, // כפתור אחד – לכל הרוחב, באמצע
+  save: { width: '100%', border: 0, borderRadius: 14, padding: '13px 0', fontSize: 16, fontWeight: 700, background: '#E8782A', color: '#fff', cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
   skip: { border: '1px solid #D5DFEB', borderRadius: 999, background: '#fff', color: '#3A4658', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' },
 };

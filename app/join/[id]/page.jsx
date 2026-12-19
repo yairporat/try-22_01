@@ -5,6 +5,7 @@
 // מי שיצר את ההרפתקה צריך לאשר. מי שלא רשום – נרשם קודם וחוזר לכאן.
 // אחרי שמי שהזמין יצא לדרך – אי אפשר להצטרף ("נראה שההרפתקה כבר התחילה"), ואחרי שסיים – גם לא להמשיך.
 
+import { thumb } from '../../../lib/img';
 import Face from '../../../components/Face';
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -122,7 +123,7 @@ export default function JoinPage({ params }) {
         <ol style={st.stops}>
           {(a.stops || []).map((s) => (
             <li key={s.id || s.name} style={st.stop}>
-              <span style={{ ...st.pic, ...(s.image ? { backgroundImage: `url(${s.image})` } : null) }} aria-hidden="true" />
+              <span style={{ ...st.pic, ...(s.image ? { backgroundImage: `url(${thumb(s.image, 384)})` } : null) }} aria-hidden="true" />
               <span style={{ display: 'grid', gap: 2 }}>
                 <b>{s.name}</b>
                 <small style={st.muted}>{[s.type, s.region, s.visitMinutes ? formatMinutes(s.visitMinutes) : ''].filter(Boolean).join(' · ')}</small>

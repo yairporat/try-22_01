@@ -3,6 +3,7 @@
 // מסך "מומלצים" (⭐ בסרגל התחתון) – בסגנון הפניקס, נקי ונגיש: הרפתקאות מומלצות ומקומות מומלצים.
 // הרפתקה חדשה – בכפתור העגול שבאמצע הסרגל.
 
+import { thumb } from '../../lib/img';
 import Icon from '../../components/Icon';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -104,7 +105,7 @@ export default function Home() {
               const r = ratings.adventures?.[c.id];
               return (
                 <button key={c.id} type="button" className="card" onClick={() => router.push(`/adventure?curated=${encodeURIComponent(c.id)}`)}>
-                  <span className="pic" style={{ backgroundImage: `url(${img})` }}>
+                  <span className="pic" style={{ backgroundImage: `url(${thumb(img, 828)})` }}>
                     <span className="badge">{c.stopCount} תחנות</span>
                   </span>
                   <span className="cbody">
@@ -137,7 +138,7 @@ export default function Home() {
             <div className="placeRow" data-noswipe aria-label="מקומות מומלצים">
               {topPlaces.map((p) => (
                 <button key={p.id} type="button" className="placeCard" onClick={() => setOpenPlace(p.id)}>
-                  <span className="placePic" style={p.image ? { backgroundImage: `url(${p.image})` } : null}>{p.image ? null : <Icon name="pin" size={20} />}</span>
+                  <span className="placePic" style={p.image ? { backgroundImage: `url(${thumb(p.image, 384)})` } : null}>{p.image ? null : <Icon name="pin" size={20} />}</span>
                   <span className="placeName">{p.name}</span>
                   <span className="placeMeta">
                     {p.type} · {p.region}
@@ -255,7 +256,7 @@ function PlaceSheet({ id, onClose, onGo }) {
           <p style={{ textAlign: 'center', color: '#55687A' }}>{place.error}</p>
         ) : (
           <>
-            {place.image ? <div style={{ height: 190, borderRadius: 20, background: `#DDF0F7 url(${place.image}) center/cover` }} /> : null}
+            {place.image ? <div style={{ height: 190, borderRadius: 20, background: `#DDF0F7 url(${thumb(place.image, 828)}) center/cover` }} /> : null}
             <h2 style={{ margin: 0, fontSize: 22 }}>{place.name}</h2>
             <p style={{ margin: 0, color: '#55687A' }}>
               {place.type} · {place.region}

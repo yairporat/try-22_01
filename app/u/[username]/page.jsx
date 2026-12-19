@@ -2,6 +2,7 @@
 
 // הפרופיל והמפה של משתמש אחר: המקומות שהוא ביקר בהם (בלי תאריכים, אימייל או מטבעות).
 
+import { thumb } from '../../../lib/img';
 import FlyingLoader from '../../../components/FlyingLoader';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -39,7 +40,7 @@ export default function UserMapPage() {
         ) : (
           <>
             <header style={st.head}>
-              <span style={{ ...st.avatar, ...(user.avatar ? { backgroundImage: `url(${user.avatar})` } : null) }} aria-hidden="true">
+              <span style={{ ...st.avatar, ...(user.avatar ? { backgroundImage: `url(${thumb(user.avatar, 384)})` } : null) }} aria-hidden="true">
                 {user.avatar ? null : <img src="/phoenix-pin.png" alt="" style={{ width: 52, height: 52, objectFit: 'contain' }} />}
               </span>
               <div style={{ minWidth: 0 }}>
