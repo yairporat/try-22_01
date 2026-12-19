@@ -2,6 +2,7 @@
 
 // עד 3 אפשרויות להרפתקה (אחרי "בחר את ההרפתקה שלך"): הכי טובות לפי הדירוג – וואו, שווה את המאמץ, נסתרות.
 // לכל אחת: זמנים, כמה תחנות, מה מחכה, ומפה עם סימן שאלה. התחנות עצמן לא נחשפות עד שבוחרים.
+import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -89,7 +90,7 @@ function Choose() {
       {data?.notice ? <p style={st.notice}>{data.notice}</p> : null}
       {error ? <p style={st.status}>{error}</p> : null}
       {data?.noFresh ? <NoFreshModal region={data.region} query={query} /> : null}
-      {!data && !error ? <p style={st.status}>מחפשים את ההרפתקאות הכי טובות...</p> : null}
+      {!data && !error ? <FlyingLoader text="מחפשים את ההרפתקאות הכי טובות..." /> : null}
 
       {data?.options.map((o, i) => (
         <article key={o.ids.join(',')} style={st.card} aria-label={`אפשרות ${i + 1}: ${o.title}`}>

@@ -2,6 +2,7 @@
 
 // הפרופיל והמפה של משתמש אחר: המקומות שהוא ביקר בהם (בלי תאריכים, אימייל או מטבעות).
 
+import FlyingLoader from '../../../components/FlyingLoader';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -34,7 +35,7 @@ export default function UserMapPage() {
         {error ? (
           <p style={st.sub}>{error}</p>
         ) : !user ? (
-          <p style={st.sub}>טוען...</p>
+          <FlyingLoader />
         ) : (
           <>
             <header style={st.head}>

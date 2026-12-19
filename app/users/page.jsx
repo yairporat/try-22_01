@@ -2,6 +2,7 @@
 
 // חיפוש משתמשים: מקלידים שם או שם משתמש, ולוחצים כדי לראות את המפה שלהם.
 
+import FlyingLoader from '../../components/FlyingLoader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TabBar from '../../components/TabBar';
@@ -46,7 +47,7 @@ export default function UsersPage() {
         />
         {error && <p style={st.sub} role="alert">{error}</p>}
         {users === null ? (
-          <p style={st.sub}>טוען...</p>
+          <FlyingLoader />
         ) : users.length === 0 ? (
           <p style={st.sub}>{q.trim() ? 'לא מצאנו משתמשים כאלה.' : 'עוד אין משתמשים עם מפה גלויה.'}</p>
         ) : (
