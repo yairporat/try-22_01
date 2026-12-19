@@ -353,7 +353,9 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
         }
         .thv-game-map .maplibregl-ctrl-group { border: 0; box-shadow: 0 3px 0 rgba(18,50,74,.18), 0 2px 8px rgba(0,0,0,.15) !important; border-radius: 14px; overflow: hidden; margin: 70px 0 0 12px !important; }
         .thv-game-map .maplibregl-ctrl-group button { width: 40px; height: 40px; }
-        .thv-game-map .maplibregl-popup-content { border-radius: 16px; box-shadow: 0 4px 0 rgba(18,50,74,.15), 0 6px 16px rgba(0,0,0,.18); font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.5; padding: 10px 14px; direction: rtl; }
+        .thv-game-map .maplibregl-popup-content { border-radius: 14px; border: 1.5px solid #E6DED2; box-shadow: 0 4px 14px rgba(31,42,51,.12); font-family: "Rubik", "Heebo", system-ui, sans-serif; font-size: 14px; line-height: 1.45; color: #1F2A33; padding: 10px 14px; direction: rtl; text-align: right; }
+        .thv-game-map .maplibregl-popup-content b { font-weight: 800; font-size: 15px; display: block; }
+        .thv-game-map .maplibregl-popup-content div { color: #6B6157; font-size: 13px; }
         .thv-game-map .maplibregl-ctrl-attrib { font-size: 10px; }
         .thv-bird { position: relative; width: 46px; height: 46px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); animation: thvBob 2.6s ease-in-out infinite; }
         .thv-bird::after { content: ''; position: absolute; left: 50%; bottom: -3px; width: 26px; height: 8px; transform: translateX(-50%); border-radius: 50%; background: rgba(0,0,0,.22); z-index: -1; }

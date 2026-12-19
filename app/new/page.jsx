@@ -4,7 +4,7 @@
 // בוחרים "הפתע אותי" או "התאמה אישית" (אזור, משך, סגנון ההרפתקה), מאיפה יוצאים ומתי – ומקבלים הרפתקה.
 // אפשר להגיע לכאן עם בחירות מוכנות: /new?region=גולן&duration=חצי יום&style=ברגוע&mode=custom
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { loadProfile, loadWallet, restoreProfile } from '../../lib/profile';
@@ -153,12 +153,21 @@ function NewAdventure() {
   const left = STEP_NAMES.length - doneCount;
   const stage = !mode ? 0 : !showOrigin ? 1 + (mode === 'custom' ? (customArea ? 1 : 0) + (duration ? 1 : 0) : 0) : !showWhen ? 5 : !showFind ? 6 : 7;
   // שורה חדשה נפתחה – גוללים אליה בעדינות
+  const revealCount = useRef(0);
   useEffect(() => {
     if (!stage) return;
     const t = setTimeout(() => {
       const els = document.querySelectorAll('.reveal');
-      els[els.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 80);
+      // גוללים לשורה הראשונה מבין אלה שנפתחו עכשיו (שלא תדלג על שורה)
+      const el = els[Math.min(revealCount.current, els.length - 1)];
+      revealCount.current = els.length;
+      if (!el) return;
+      // השורה החדשה עולה עד מתחת לסרגל ההתקדמות – בלי שתצטרכו לגלול
+      const bar = document.querySelector('.steps');
+      const barBottom = bar ? bar.getBoundingClientRect().bottom : 0;
+      const top = el.getBoundingClientRect().top + window.scrollY - barBottom - 14;
+      if (top > window.scrollY + 4) window.scrollTo({ top, behavior: 'smooth' });
+    }, 120);
     return () => clearTimeout(t);
   }, [stage]);
 
@@ -436,6 +445,9 @@ function NewAdventure() {
               </div>
             </div>
           ) : null}
+
+          {/* מקום ריק בתחתית, כדי שאפשר יהיה להעלות את השורה הבאה למעלה */}
+          {mode && !showFind ? <div aria-hidden="true" style={{ height: '88vh', flex: '0 0 auto' }} /> : null}
 
           {showFind ? (
             <>

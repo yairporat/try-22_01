@@ -494,12 +494,11 @@ function AdventurePreview() {
   // כל התמונות: של ההרפתקה, של התחנות והגלריות שלהן
   const images = [...new Set([adventure.image, ...adventure.stops.flatMap((s) => [s.image, ...(s.gallery || [])])].filter(Boolean))];
   // קולאז' לתמונה העליונה: מכל תחנה תמונה אחת (ושתיים כשיש מעט תחנות), עד 6
-  const perStop = adventure.stops.length <= 2 ? 2 : 1;
+  // קולאז' לתמונה העליונה: תמונה אחת מכל תחנה (עד 6)
   const collage = [];
   adventure.stops.forEach((s) => {
-    [...new Set([s.image, ...(s.gallery || [])].filter(Boolean))].slice(0, perStop).forEach((src) => {
-      if (collage.length < 6 && !collage.some((c) => c.src === src)) collage.push({ src, name: s.name });
-    });
+    const src = [s.image, ...(s.gallery || [])].find((x) => x && !collage.some((c) => c.src === x));
+    if (src && collage.length < 6) collage.push({ src, name: s.name });
   });
   if (!collage.length && adventure.image) collage.push({ src: adventure.image, name: adventure.title });
   const description =
@@ -546,7 +545,7 @@ function AdventurePreview() {
       <div style={{ ...st.collage, ...collageGrid(collage.length) }} role="img" aria-label={`תמונות מהתחנות של ${adventure.title}`}>
         {collage.length ? (
           collage.map((c, i) => (
-            <button key={c.src} type="button" style={{ ...st.cTile, backgroundImage: `url(${c.src})`, ...(collage.length >= 3 && i === 0 ? { gridRow: 'span 2' } : null) }} onClick={() => setGallery(Math.max(0, images.indexOf(c.src)))} aria-label={`תמונה: ${c.name}`} />
+            <button key={c.src} type="button" style={{ ...st.cTile, backgroundImage: `url(${c.src})`, ...(collageBig(collage.length, i) ? { gridRow: 'span 2' } : null) }} onClick={() => setGallery(Math.max(0, images.indexOf(c.src)))} aria-label={`תמונה: ${c.name}`} />
           ))
         ) : (
           <img src="/phoenix-pin.png" alt="" style={{ height: 120, opacity: 0.9, alignSelf: 'center', justifySelf: 'center' }} />
@@ -834,12 +833,17 @@ function AdventurePreview() {
 }
 
 // סידור הקולאז' לפי מספר התמונות
+// סידור הקולאז' לפי מספר התמונות – תמיד ממלא את כל המלבן, בלי חורים
 function collageGrid(n) {
-  if (n <= 1) return { gridTemplateColumns: '1fr' };
-  if (n === 2) return { gridTemplateColumns: '1fr 1fr' };
-  if (n <= 4) return { gridTemplateColumns: '1.4fr 1fr', gridTemplateRows: `repeat(${n - 1}, 1fr)` };
-  return { gridTemplateColumns: '1.4fr 1fr 1fr', gridTemplateRows: 'repeat(2, 1fr)' };
+  if (n <= 1) return { gridTemplateColumns: '1fr', gridTemplateRows: '1fr' };
+  if (n === 2) return { gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr' };
+  if (n === 3) return { gridTemplateColumns: '1.4fr 1fr', gridTemplateRows: '1fr 1fr' }; // גדולה + 2
+  if (n === 4) return { gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr' };
+  if (n === 5) return { gridTemplateColumns: '1.4fr 1fr 1fr', gridTemplateRows: '1fr 1fr' }; // גדולה + 4
+  return { gridTemplateColumns: '1fr 1fr 1fr', gridTemplateRows: '1fr 1fr' };
 }
+// התמונה הראשונה תופסת שתי שורות כשמספר התמונות אי-זוגי (3 או 5)
+const collageBig = (n, i) => i === 0 && (n === 3 || n === 5);
 
 const INK = '#1F2A33';
 const MUTED = '#5B6677';
@@ -847,8 +851,8 @@ const LINE = '#E3EAF3';
 const st = {
   strip: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', margin: '0 -20px', padding: '0 20px 4px', scrollbarWidth: 'none' },
   stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#EFE9DF center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },
-  collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 3, background: '#EFE9DF' },
-  cTile: { border: 0, padding: 0, margin: 0, background: '#EFE9DF center/cover no-repeat', cursor: 'pointer', minHeight: 0 },
+  collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 0, background: '#EFE9DF' },
+  cTile: { border: 0, padding: 0, margin: 0, background: '#EFE9DF center/cover no-repeat', cursor: 'pointer', minHeight: 0, minWidth: 0, width: '100%', height: '100%', display: 'block' },
   dateNote: { alignSelf: 'flex-start', background: '#FFF4EA', color: '#B4561B', borderRadius: 10, padding: '3px 10px', fontSize: 13, fontWeight: 700 },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   fact: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 4px', display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 1, textAlign: 'center', minWidth: 0 },
