@@ -211,19 +211,7 @@ function NewAdventure() {
         <section className="hero">
 
           {/* באיזה שלב אנחנו וכמה נשאר עד שיוצאים */}
-          <div className="steps" role="progressbar" aria-valuemin={0} aria-valuemax={STEP_NAMES.length} aria-valuenow={doneCount} aria-label="התקדמות עד היציאה להרפתקה">
-            <div className="stepsText">
-              {left === 0 ? (
-                <b>הכל מוכן – יוצאים להרפתקה!</b>
-              ) : (
-                <>
-                  <b>
-                    שלב {doneCount + 1} מתוך {STEP_NAMES.length}: {STEP_NAMES[doneCount]}
-                  </b>
-                  <span>{left === 1 ? 'עוד שלב אחד ויוצאים' : `עוד ${left} שלבים ויוצאים`}</span>
-                </>
-              )}
-            </div>
+          <div className="steps" role="progressbar" aria-valuemin={0} aria-valuemax={STEP_NAMES.length} aria-valuenow={doneCount} aria-label={left === 0 ? 'הכל מוכן – יוצאים להרפתקה' : `שלב ${doneCount + 1} מתוך ${STEP_NAMES.length}`}>
             <div className="stepsBar">
               {STEP_NAMES.map((n, i) => (
                 <span key={n} className={`stepSeg${stepsDone[i] ? ' done' : i === doneCount ? ' now' : ''}`} title={n} />
@@ -474,9 +462,6 @@ function NewAdventure() {
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
         .steps { display: grid; gap: 7px; }
-        .stepsText { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
-        .stepsText b { font-weight: 800; color: var(--ink, #1F2A33); }
-        .stepsText span { color: #6B6157; font-size: 13px; white-space: nowrap; }
         .stepsBar { display: flex; gap: 5px; }
         .stepSeg { flex: 1; height: 8px; border-radius: 99px; background: #E9E2D7; transition: background .35s; }
         .stepSeg.now { background: #F3D9BF; }
