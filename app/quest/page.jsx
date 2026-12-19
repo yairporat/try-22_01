@@ -65,9 +65,9 @@ function QuestBird({ index, pos }) {
     <span ref={ref} aria-hidden="true" className="thv-qbird" style={{ left: p.x - W / 2, top: p.y - NODE / 2 - Hh + 6, width: W, height: Hh }}>
       <span className={flying ? 'thv-qfly' : 'thv-qhover'} style={flying && faceLeft ? { transform: 'scaleX(-1)' } : null} />
       <style>{`
-        .thv-qbird { position: absolute; z-index: 4; pointer-events: none; transition: left 2.2s ease-in-out, top 2.2s ease-in-out; filter: drop-shadow(0 6px 6px rgba(0,0,0,.18)); }
-        .thv-qhover { display: block; width: 112px; height: 77px; background: url(/bird/hover.webp) 0 0 / 2240px 77px no-repeat; animation: thvQh .833s steps(20) infinite, thvQy 2.2s ease-in-out infinite; }
-        .thv-qfly { display: block; width: 104px; height: 79px; background: url(/bird/fly.webp) 0 0 / 1456px 79px no-repeat; animation: thvQf .62s steps(14) infinite; }
+        .thv-qbird { position: absolute; z-index: 4; pointer-events: none; transition: left 2.2s ease-in-out, top 2.2s ease-in-out; }
+        .thv-qhover { display: block; width: 112px; height: 77px; background: url(/bird/quest-hover.webp) 0 0 / 2240px 77px no-repeat; animation: thvQh .833s steps(20) infinite, thvQy 2.2s ease-in-out infinite; }
+        .thv-qfly { display: block; width: 104px; height: 79px; background: url(/bird/quest-fly.webp) 0 0 / 1456px 79px no-repeat; animation: thvQf .62s steps(14) infinite; }
         @keyframes thvQh { to { background-position: -2240px 0; } }
         @keyframes thvQf { to { background-position: -1456px 0; } }
         @keyframes thvQy { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -5px; } }

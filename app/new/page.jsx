@@ -230,7 +230,8 @@ function NewAdventure() {
           </div>
           {/* הפניקס מנפנף בכנפיים פתוחות (מתוך הסרטון): גיליון של 20 תמונות שמוחלפות ב-CSS – בלי הבזקים ובלי כנפיים חתוכות */}
           <div className="flyer" aria-hidden="true">
-            <span className="phxSprite" />
+            {/* וידאו באיכות מלאה; הרקע הלבן שלו "נעלם" על הרקע הבהיר בעזרת mix-blend-mode */}
+            <video className="phxVideo" src="/bird/hover.mp4" poster="/bird/hover-poster.jpg" autoPlay muted loop playsInline preload="auto" disablePictureInPicture />
           </div>
           <T k="new.title" as="h1" className="q" />
         </header>
@@ -501,10 +502,9 @@ function NewAdventure() {
         .okLink { justify-self: center; border: 0; background: none; color: var(--or-ink, #B4561B); font: inherit; font-size: 14px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
         .chip.any { margin-top: 8px; width: 100%; }
         .flyer { display: flex; justify-content: center; height: 196px; padding-top: 4px; }
-        .phxSprite { display: block; width: 278px; height: 190px; background: url(/bird/hover.webp) 0 0 / 5560px 190px no-repeat; animation: thvHover .833s steps(20) infinite, thvHoverY 2.4s ease-in-out infinite; }
-        @keyframes thvHover { to { background-position: -5560px 0; } }
+        .phxVideo { display: block; width: 278px; height: 190px; object-fit: contain; mix-blend-mode: multiply; pointer-events: none; animation: thvHoverY 2.4s ease-in-out infinite; }
         @keyframes thvHoverY { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -5px; } }
-        @media (prefers-reduced-motion: reduce) { .phxSprite { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .phxVideo { animation: none; } }
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }
