@@ -42,7 +42,28 @@ export function loadLib() {
 
 const CLUSTER_PX = 54;
 
-const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
+// הפאזל מצויר מעל המפה: חלק שעוד לא הגיעו אליו – המפה שמתחתיו מטושטשת ודהויה (טשטוש אמיתי של הקנבס,
+// דרך backdrop-filter עם clip-path בצורת החלקים), וקווי הפאזל מעל, חדים
+const mercX = (lng) => (lng + 180) / 360;
+const mercY = (lat) => {
+  const s = Math.sin((lat * Math.PI) / 180);
+  return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+};
+function worldRings(pieces) {
+  return (pieces?.features || []).map((f) => ({
+    id: f.properties.id,
+    done: f.properties.done,
+    rings: f.geometry.coordinates.map((pg) => {
+      const ring = pg[0].map(([lng, lat]) => [mercX(lng), mercY(lat)]);
+      const xs = ring.map((c) => c[0]);
+      const ys = ring.map((c) => c[1]);
+      return { ring, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    }),
+  }));
+}
+
+// puzzle: { pieces } מ-lib/puzzle.js · fresh: חלקים שנחשפו עכשיו (מודגשים בכתום)
+const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [] }, ref) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const libRef = useRef(null);
@@ -52,6 +73,8 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
   const [failed, setFailed] = useState(false);
   const placesRef = useRef(places);
   placesRef.current = places;
+  const fogRef = useRef(null); // { blur, edges, fresh, pieces, freshIds }
+  const [ready, setReady] = useState(false);
 
   function fitAllPlaces() {
     const map = mapRef.current;
@@ -123,6 +146,59 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
           map.addSource('region', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           map.addLayer({ id: 'region-fill', type: 'fill', source: 'region', paint: { 'fill-color': '#E8782A', 'fill-opacity': 0.2 } });
           map.addLayer({ id: 'region-line', type: 'line', source: 'region', paint: { 'line-color': '#F26B1D', 'line-width': 3, 'line-dasharray': [2, 1] } });
+          // הפאזל: שכבת טשטוש (רק בצורת החלקים הנעולים) וקווי הפאזל – מעל הקנבס ומתחת לציפורים
+          const holder = map.getCanvasContainer();
+          const blur = document.createElement('div');
+          blur.className = 'thv-fog';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'thv-fog-lines');
+          const edges = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          edges.setAttribute('class', 'thv-edges');
+          const freshP = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          freshP.setAttribute('class', 'thv-fresh');
+          svg.append(edges, freshP);
+          const canvas = map.getCanvas();
+          holder.insertBefore(svg, canvas.nextSibling);
+          holder.insertBefore(blur, svg);
+          fogRef.current = { blur, edges, fresh: freshP, pieces: [], freshIds: [] };
+          let raf = 0;
+          const paint = () => {
+            raf = 0;
+            const f = fogRef.current;
+            if (!f) return;
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            const c = map.getCenter();
+            const S = 512 * 2 ** map.getZoom();
+            const ox = mercX(c.lng) * S - w / 2;
+            const oy = mercY(c.lat) * S - h / 2;
+            const vb = [ox / S, oy / S, (ox + w) / S, (oy + h) / S];
+            let locked = '';
+            let all = '';
+            let fr = '';
+            f.pieces.forEach((pc) => {
+              pc.rings.forEach(({ ring, box }) => {
+                if (box[2] < vb[0] || box[0] > vb[2] || box[3] < vb[1] || box[1] > vb[3]) return;
+                let d = '';
+                for (let k = 0; k < ring.length; k++) d += `${k ? 'L' : 'M'}${(ring[k][0] * S - ox).toFixed(1)} ${(ring[k][1] * S - oy).toFixed(1)}`;
+                d += 'Z';
+                all += d;
+                if (!pc.done) locked += d;
+                if (f.freshIds.includes(pc.id)) fr += d;
+              });
+            });
+            const clip = locked ? `path('${locked}')` : 'inset(100%)';
+            f.blur.style.clipPath = clip;
+            f.blur.style.webkitClipPath = clip;
+            f.edges.setAttribute('d', all);
+            f.fresh.setAttribute('d', fr);
+          };
+          fogRef.current.paint = () => {
+            if (!raf) raf = requestAnimationFrame(paint);
+          };
+          map.on('move', fogRef.current.paint);
+          map.on('resize', fogRef.current.paint);
+          setReady(true);
           draw(true);
         });
         // מקבצים מחדש רק כשהזום משתנה (בהזזה בלבד – הציפורים והבועות נשארות)
@@ -211,6 +287,24 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
     draw(true);
   }, [places]);
 
+  // הפאזל: מעדכנים את החלקים, ומראים את החלק החדש
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !puzzle) return;
+    if (fogRef.current) {
+      fogRef.current.pieces = worldRings(puzzle.pieces);
+      fogRef.current.freshIds = fresh.map(String);
+      fogRef.current.paint();
+    }
+    const first = puzzle.pieces.features.find((f) => fresh.map(String).includes(f.properties.id));
+    if (first) {
+      const ring = first.geometry.coordinates.flat(2);
+      const lngs = ring.map((c) => c[0]);
+      const lats = ring.map((c) => c[1]);
+      setTimeout(() => map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 60, maxZoom: 11, duration: 1200 }), 700);
+    }
+  }, [ready, puzzle, fresh.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     setTimeout(() => mapRef.current?.resize(), 50);
   }, [full]);
@@ -242,6 +336,12 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect }, ref) {
       </div>
       <style>{`
         .thv-game-map { background: #CDEA9A; }
+        .thv-fog { position: absolute; inset: 0; pointer-events: none; clip-path: inset(100%);
+          -webkit-backdrop-filter: blur(5px) saturate(.5) brightness(1.05); backdrop-filter: blur(5px) saturate(.5) brightness(1.05);
+          background: rgba(251, 248, 243, .22); }
+        .thv-fog-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+        .thv-edges { fill: none; stroke: rgba(255,255,255,.92); stroke-width: 2; stroke-linejoin: round; }
+        .thv-fresh { fill: none; stroke: #E8782A; stroke-width: 4; stroke-linejoin: round; }
         .thv-pin { cursor: pointer; }
         .thv-map-frame {
           position: absolute; inset: 0; pointer-events: none; z-index: 400;
