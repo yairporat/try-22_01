@@ -1,5 +1,6 @@
 'use client';
 
+import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
 import NoFreshModal from '../../components/NoFreshModal';
 import Face from '../../components/Face';
@@ -451,7 +452,7 @@ function AdventurePreview() {
     return (
       <main dir="rtl" style={st.page}>
         <button type="button" style={st.back} onClick={() => router.push('/')}>→ חזרה</button>
-        <p style={st.status}>{error || 'מאתרים את המיקום שלך ומחפשים הרפתקה...'}</p>
+        {error ? <p style={st.status}>{error}</p> : <FlyingLoader text="מאתרים את המיקום שלך ומחפשים הרפתקה..." />}
       </main>
     );
   }

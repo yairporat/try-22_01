@@ -6,6 +6,7 @@
 // וגם בו אפשר לאמת או לדלג. אחרי כל התחנות – לחיצה ארוכה על "סיום ההרפתקה" ומסך סיכום.
 // מנהל מחובר יכול לאמת תחנה בלי להיות במקום (לבדיקות).
 
+import FlyingLoader from '../../../components/FlyingLoader';
 import Icon, { achIcon } from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -146,7 +147,7 @@ export default function GoPage() {
     }
   }
 
-  if (trip === undefined) return <main dir="rtl" style={st.page} />;
+  if (trip === undefined) return <FlyingLoader full text="" />;
   if (!trip || !trip.adventure?.stops?.length) {
     return (
       <main dir="rtl" style={st.page} className="thv-page">

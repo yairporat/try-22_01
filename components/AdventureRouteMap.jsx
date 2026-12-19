@@ -113,10 +113,14 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
     }
     stops.forEach((s, i) => {
       if (!hasCoords(s)) return;
+      // המפה מזיזה את האלמנט החיצוני (transform); העיצוב וההגדלה – באלמנט הפנימי, כדי שהעיגול לא "יתעכב" בגרירה
       const el = document.createElement('button');
       el.type = 'button';
-      el.className = `thv-rpin${selected === i ? ' on' : ''}`;
-      el.textContent = String(i + 1);
+      el.className = 'thv-rpin-wrap';
+      const dot = document.createElement('span');
+      dot.className = `thv-rpin${selected === i ? ' on' : ''}`;
+      dot.textContent = String(i + 1);
+      el.appendChild(dot);
       el.setAttribute('aria-label', `תחנה ${i + 1}: ${s.name}`);
       el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -153,9 +157,10 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
       </div>
       {!useRoute && route ? <span style={s.note}>הקו בין התחנות משוער</span> : null}
       <style>{`
+        .thv-rpin-wrap { width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
         .thv-rpin { width: 32px; height: 32px; border-radius: 50%; background: #E8782A; color: #fff; font: 800 15px Rubik, system-ui, sans-serif;
           display: flex; align-items: center; justify-content: center; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
-          box-sizing: border-box; cursor: pointer; padding: 0; transition: transform .15s; }
+          box-sizing: border-box; transition: transform .15s, background .15s; }
         .thv-rpin.on { background: #1F2A33; transform: scale(1.2); }
       `}</style>
     </div>
