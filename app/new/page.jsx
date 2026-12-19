@@ -66,6 +66,12 @@ function NewAdventure() {
   const [originText, setOriginText] = useState('המיקום שלי');
   useEffect(() => setOriginText(originLabel()), []); // תמונה אמיתית של מקום מומלץ, לראש המסך
   const router = useRouter();
+  const [reduceMotion, setReduceMotion] = useState(false); // מי שביקש בטלפון פחות תנועה – הציפור לא זזה
+  useEffect(() => {
+    try {
+      setReduceMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch {}
+  }, []);
   const params = useSearchParams();
   const { t } = useSite();
   const [mode, setMode] = useState(null);
@@ -168,12 +174,12 @@ function NewAdventure() {
               {meInitial || <Icon name="users" size={18} />}
             </button>
           </div>
-          {/* הפניקס המונפש (תלת־ממד): מנפנף, מסתכל ומדבר. למי שביקש פחות תנועה – תמונה קבועה */}
+          {/* הפניקס המונפש (תלת־ממד) בתוך עיגול – הכנפיים נכנסות מאחורי המסגרת. וידאו (חלק, בלי הבזקים).
+              למי שביקש פחות תנועה – התמונה הקבועה בלבד */}
           <div className="flyer" aria-hidden="true">
-            <picture>
-              <source srcSet="/bird/phoenix-still.webp" media="(prefers-reduced-motion: reduce)" />
-              <img className="phx" src="/bird/phoenix.webp" alt="" width="300" height="300" />
-            </picture>
+            <div className="medal">
+              <video className="phx" src="/bird/phoenix.mp4" poster="/bird/phoenix-poster.jpg" autoPlay={!reduceMotion} muted loop playsInline preload="auto" disablePictureInPicture />
+            </div>
           </div>
           <T k="new.title" as="h1" className="q" />
         </header>
@@ -369,8 +375,9 @@ function NewAdventure() {
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
-        .flyer { display: flex; justify-content: center; height: 190px; }
-        .phx { height: 190px; width: auto; display: block; }
+        .flyer { display: flex; justify-content: center; padding: 4px 0 6px; }
+        .medal { width: 176px; height: 176px; border-radius: 50%; overflow: hidden; background: #fff; border: 1.5px solid #E6DED2; box-shadow: 0 0 0 6px #FFF4EA; }
+        .phx { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.04); pointer-events: none; }
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }

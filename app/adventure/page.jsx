@@ -568,9 +568,9 @@ function AdventurePreview() {
           ['boot', 'סגנון', adventure.style || adventure.difficulty || '—'],
         ].map(([icon, label, value]) => (
           <div key={label} style={st.fact}>
-            <span style={st.factIcon}><Icon name={icon} size={22} /></span>
+            <span style={st.factIcon}><Icon name={icon} size={18} /></span>
             <small style={st.factLabel}>{label}</small>
-            <b>{value}</b>
+            <b style={st.factVal}>{value}</b>
           </div>
         ))}
       </div>
@@ -756,15 +756,11 @@ function AdventurePreview() {
       {images.length > 1 && (
         <section aria-label="תמונות" style={{ display: 'grid', gap: 8 }}>
           <h2 style={st.h2}>תמונות</h2>
-          <div style={st.thumbs}>
-            {images.slice(0, 8).map((src, i) => {
-              const extra = i === 7 && images.length > 8 ? images.length - 8 : 0;
-              return (
-                <button key={src} type="button" style={{ ...st.th, backgroundImage: `url(${src})` }} onClick={() => setGallery(i)} aria-label={extra ? `עוד ${extra} תמונות` : `תמונה ${i + 1}`}>
-                  {extra ? <span style={st.plus}>+{extra}</span> : null}
-                </button>
-              );
-            })}
+          {/* פס תמונות שגוללים לצדדים */}
+          <div style={st.strip} data-noswipe>
+            {images.map((src, i) => (
+              <button key={src} type="button" style={{ ...st.stripImg, backgroundImage: `url(${src})` }} onClick={() => setGallery(i)} aria-label={`תמונה ${i + 1} מתוך ${images.length}`} />
+            ))}
           </div>
         </section>
       )}
@@ -777,7 +773,7 @@ function AdventurePreview() {
 
       {/* 7. לוח זמנים */}
       <div style={{ display: 'grid', gap: 6 }}>
-        <Timeline adventure={adventure} />
+        <Timeline adventure={adventure} collapsible />
         {locStatus === 'denied' && <p style={st.hint}>אין גישה למיקום, ולכן הזמן לא כולל את הנסיעה אליכם וחזרה.</p>}
       </div>
 
@@ -856,13 +852,16 @@ const INK = '#1F2A33';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  strip: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', margin: '0 -20px', padding: '0 20px 4px', scrollbarWidth: 'none' },
+  stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#EFE9DF center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },
   collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 3, background: '#EFE9DF' },
   cTile: { border: 0, padding: 0, margin: 0, background: '#EFE9DF center/cover no-repeat', cursor: 'pointer', minHeight: 0 },
   dateNote: { alignSelf: 'flex-start', background: '#FFF4EA', color: '#B4561B', borderRadius: 10, padding: '3px 10px', fontSize: 13, fontWeight: 700 },
-  facts: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 },
-  fact: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '12px 10px', display: 'grid', justifyItems: 'center', gap: 2, textAlign: 'center' },
-  factIcon: { color: '#B4561B', display: 'flex', marginBottom: 2 },
-  factLabel: { color: '#6B6157', fontSize: 13 },
+  facts: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
+  fact: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 4px', display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 1, textAlign: 'center', minWidth: 0 },
+  factVal: { fontSize: 13, lineHeight: 1.25, overflowWrap: 'anywhere' },
+  factIcon: { color: '#B4561B', display: 'flex', marginBottom: 1 },
+  factLabel: { color: '#6B6157', fontSize: 11 },
   box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '14px 16px', display: 'grid', gap: 8 },
   h2: { margin: 0, fontSize: 18, fontWeight: 800 },
   inviteFab: { position: 'fixed', left: 0, top: '58%', transform: 'translateY(-50%)', zIndex: 900, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, border: '1.5px solid #E8782A', borderLeft: 0, background: '#fff', color: '#B4561B', borderRadius: '0 14px 14px 0', padding: '10px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(31,42,51,.12)' },
@@ -892,7 +891,7 @@ const st = {
   title: { margin: 0, fontSize: 25, fontWeight: 900, textWrap: 'balance' },
   lead: { margin: 0, color: MUTED, fontSize: 15, lineHeight: 1.5 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  points: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '10px 14px', fontSize: 15, fontWeight: 700, color: INK },
+  points: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF8EC', border: '1.5px solid #F1D9B5', borderRadius: 999, padding: '6px 16px 6px 8px', fontSize: 15, fontWeight: 700, color: INK },
   pointsCoin: { width: 30, height: 30, objectFit: 'contain' },
   pointsNum: { fontSize: 20, fontWeight: 800, color: '#B4561B' },
   stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#A0650F', borderRadius: 999, padding: '0 7px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },

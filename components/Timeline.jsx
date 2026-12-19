@@ -9,10 +9,12 @@ import { driveTime, formatKm, formatMinutes, hasCoords } from '../lib/travel';
 
 const PARK_MINUTES = 5;
 
-export default function Timeline({ adventure }) {
+// collapsible: בהתחלה רק שורה אחת – מתי בערך חוזרים – וחץ שפותח את כל הלוח
+export default function Timeline({ adventure, collapsible = false }) {
   const { stops, plan } = adventure;
   const origin = plan?.origin;
   const [legs, setLegs] = useState(() => initialLegs(adventure));
+  const [open, setOpen] = useState(!collapsible);
 
   // זמני נסיעה לפי הכבישים והפקקים בשעה שבה עוברים בכל קטע (אם אין חיבור – נשארת ההערכה)
   useEffect(() => {
@@ -80,7 +82,23 @@ export default function Timeline({ adventure }) {
 
   return (
     <section style={st.box} aria-label="לוח זמנים">
-      <h2 style={st.title}>לוח זמנים</h2>
+      {collapsible ? (
+        <button type="button" style={st.head} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <span style={{ flex: 1, display: 'grid', gap: 2, textAlign: 'start' }}>
+            <b style={{ fontSize: 17 }}>לוח זמנים</b>
+            <span style={{ color: '#6B6157', fontSize: 14 }}>
+              {plan?.end ? 'מגיעים לנקודת הסיום' : origin ? 'חוזרים' : 'מסיימים'} בערך ב-<b style={{ color: '#1F2A33' }}>{back}</b> · {formatMinutes(total)}
+            </span>
+          </span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4561B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'none', flex: '0 0 auto' }} aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      ) : (
+        <h2 style={st.title}>לוח זמנים</h2>
+      )}
+      {open ? (
+        <>
       {!origin && (
         <p style={st.note}>
           כדי לחשב גם את הנסיעה הלוך וחזור, אפשרו גישה למיקום או בחרו במסך הבית מאיפה יוצאים.
@@ -100,8 +118,10 @@ export default function Timeline({ adventure }) {
       {trafficMin > 0 || legs.some((l) => l.traffic) ? (
         <p style={st.small}>זמני הנסיעה כוללים עומסי תנועה צפויים לשעות שבהן תהיו בדרך{trafficMin > 0 ? ` (בערך ${formatMinutes(trafficMin)} נוספות)` : ''}.</p>
       ) : null}
-      <p style={st.small}>🅿️ הסה״כ כולל גם כ-{PARK_MINUTES} דק' חניה והתארגנות בכל תחנה.</p>
+      <p style={st.small}>הסה״כ כולל גם כ-{PARK_MINUTES} דק' חניה והתארגנות בכל תחנה.</p>
       {legs.some((l) => l.estimated) ? <p style={st.small}>זמני נסיעה שמסומנים ב"כ-" הם הערכה.</p> : null}
+        </>
+      ) : null}
     </section>
   );
 }
@@ -155,6 +175,7 @@ function initialLegs(adv) {
 
 const MUTED = '#64748b';
 const st = {
+  head: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', border: 0, background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   box: { background: '#fff', borderRadius: 20, boxShadow: 'none', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: 0, border: '1.5px solid #E6DED2' },
   title: { margin: 0, fontSize: 18 },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 },
