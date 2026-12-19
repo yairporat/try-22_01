@@ -4,6 +4,7 @@
 // הציפור עומדת על התחנה הנוכחית; כשמאמתים שהגעתם (לפי המיקום, ואפשר גם להוסיף תמונה) – היא עפה לתחנה הבאה.
 // בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
 
+import { thumb } from '../../lib/img';
 import Icon, { typeIcon, achIcon } from '../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TabBar from '../../components/TabBar';
@@ -183,7 +184,7 @@ export default function QuestPage() {
           {/* התחנה שאני בה עכשיו – עם כפתור לכל הפרטים על המקום (בלי לחפש אותה על השביל) */}
           {n && !allDone && places[current] ? (
             <button type="button" style={st.curCard} onClick={() => setOpen(current)}>
-              <span style={{ ...st.curImg, ...(places[current].image ? { backgroundImage: `url(${places[current].image})` } : null) }} aria-hidden="true">
+              <span style={{ ...st.curImg, ...(places[current].image ? { backgroundImage: `url(${thumb(places[current].image, 384)})` } : null) }} aria-hidden="true">
                 {places[current].image ? null : <Icon name="pin" size={24} />}
               </span>
               <span style={{ display: 'grid', flex: 1, minWidth: 0, textAlign: 'right' }}>
@@ -406,7 +407,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
           </>
         ) : (
           <>
-            {place.image ? <div style={{ ...st.sheetImg, backgroundImage: `url(${place.image})` }} /> : null}
+            {place.image ? <div style={{ ...st.sheetImg, backgroundImage: `url(${thumb(place.image, 828)})` }} /> : null}
             {/* בכרטיס התחנה – השם המלא. על המפה – רק "תחנה N" עד שמסיימים */}
             <h2 style={st.sheetTitle}>{`${index + 1}. ${place.name}`}</h2>
             <p style={{ ...st.sub, margin: 0 }}>
@@ -421,7 +422,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                   הגעת לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}
                   {doneInfo?.rating ? ` · דירגת ${doneInfo.rating}/5` : ''}
                 </p>
-                {doneInfo?.photo ? <img src={doneInfo.photo} alt={`תמונה מ${place.name}`} style={{ width: '100%', borderRadius: 16 }} /> : null}
+                {doneInfo?.photo ? <img src={thumb(doneInfo.photo, 1080)} alt={`תמונה מ${place.name}`} style={{ width: '100%', borderRadius: 16 }} /> : null}
               </>
             ) : (
               <>
@@ -447,7 +448,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                   </>
                 ) : (
                   <>
-                    {photo ? <img src={photo} alt="התמונה שלך" style={{ width: '100%', borderRadius: 16 }} /> : null}
+                    {photo ? <img src={thumb(photo, 1080)} alt="התמונה שלך" style={{ width: '100%', borderRadius: 16 }} /> : null}
                     <label style={st.photoBtn}>
                       {photo ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)'}
                       <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={busy} onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />

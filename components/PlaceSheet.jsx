@@ -2,6 +2,7 @@
 
 // חלון עם כל הפרטים של מקום (תמונות, תיאור, הגעה, ניווט), למשל כשחוזרים למקום שביקרתי בו.
 
+import { thumb } from '../lib/img';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatDate, lastVisit } from '../lib/visited';
@@ -46,7 +47,7 @@ export default function PlaceSheet({ id, visit, rating, onClose }) {
         {images.length ? (
           <div style={s.gallery}>
             {images.map((src, i) => (
-              <img key={src + i} src={src} alt={i === 0 ? p.name : ''} style={s.img} />
+              <img key={src + i} src={thumb(src, 1080)} alt={i === 0 ? p.name : ''} style={s.img} />
             ))}
           </div>
         ) : null}

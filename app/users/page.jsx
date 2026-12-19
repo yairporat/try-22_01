@@ -2,6 +2,7 @@
 
 // חיפוש משתמשים: מקלידים שם או שם משתמש, ולוחצים כדי לראות את המפה שלהם.
 
+import { thumb } from '../../lib/img';
 import FlyingLoader from '../../components/FlyingLoader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -55,7 +56,7 @@ export default function UsersPage() {
             {users.map((u) => (
               <li key={u.username}>
                 <Link href={`/u/${u.username}`} style={st.item}>
-                  <span style={{ ...st.avatar, ...(u.avatar ? { backgroundImage: `url(${u.avatar})` } : null) }} aria-hidden="true">
+                  <span style={{ ...st.avatar, ...(u.avatar ? { backgroundImage: `url(${thumb(u.avatar, 384)})` } : null) }} aria-hidden="true">
                     {u.avatar ? null : (u.name || '?').slice(0, 1)}
                   </span>
                   <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>

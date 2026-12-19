@@ -3,6 +3,7 @@
 // דפי הסבר אחרי הרשמה: 5 דפים שמחליקים ביניהם, ורק אחריהם נכנסים לאפליקציה. בלי הסרגל התחתון.
 // הטקסטים ניתנים לעריכה בעמוד המנהל (קבוצה "דפי הסבר").
 
+import { thumb } from '../../lib/img';
 import Icon from '../../components/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -56,7 +57,7 @@ export default function IntroPage() {
       <div ref={track} style={st.track} onScroll={onScroll} data-noswipe="">
         {SLIDES.map((s) => (
           <section key={s.n} style={st.slide} aria-roledescription="דף" aria-label={`${s.n} מתוך ${SLIDES.length}`}>
-            <div style={{ ...st.art, ...(s.bg ? { backgroundImage: `linear-gradient(180deg, rgba(20,33,61,0) 40%, rgba(20,33,61,.35)), url(${s.bg})` } : null) }}>
+            <div style={{ ...st.art, ...(s.bg ? { backgroundImage: `linear-gradient(180deg, rgba(20,33,61,0) 40%, rgba(20,33,61,.35)), url(${thumb(s.bg, 828)})` } : null) }}>
               <span style={st.icon} aria-hidden="true">
                 <Icon name={s.icon} size={34} />
               </span>

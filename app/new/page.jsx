@@ -160,13 +160,18 @@ function NewAdventure() {
       const els = document.querySelectorAll('.reveal');
       // גוללים לשורה הראשונה מבין אלה שנפתחו עכשיו (שלא תדלג על שורה)
       const el = els[Math.min(revealCount.current, els.length - 1)];
+      const lastEl = els[els.length - 1];
       revealCount.current = els.length;
       if (!el) return;
-      // השורה החדשה עולה עד מתחת לסרגל ההתקדמות – בלי שתצטרכו לגלול
+      // גוללים רק כמה שצריך כדי שהשורה החדשה תיראה מעל הכפתורים שבתחתית (לא יותר)
       const bar = document.querySelector('.steps');
       const barBottom = bar ? bar.getBoundingClientRect().bottom : 0;
-      const top = el.getBoundingClientRect().top + window.scrollY - barBottom - 14;
-      if (top > window.scrollY + 4) window.scrollTo({ top, behavior: 'smooth' });
+      const r = { top: el.getBoundingClientRect().top, bottom: lastEl.getBoundingClientRect().bottom }; // מתחילת השורה החדשה הראשונה ועד סוף האחרונה
+      const bottomBars = document.querySelector('.findBar') ? 190 : 110; // סרגל הלשוניות (וכפתור "מצאו לי מסלול")
+      const visibleBottom = window.innerHeight - bottomBars;
+      let by = r.bottom - visibleBottom + 12;
+      if (r.top - by < barBottom + 8) by = r.top - barBottom - 8; // לא להעלים את תחילת השורה מתחת לסרגל
+      if (by > 4) window.scrollBy({ top: by, behavior: 'smooth' });
     }, 120);
     return () => clearTimeout(t);
   }, [stage]);
@@ -445,9 +450,6 @@ function NewAdventure() {
               </div>
             </div>
           ) : null}
-
-          {/* מקום ריק בתחתית, כדי שאפשר יהיה להעלות את השורה הבאה למעלה */}
-          {mode && !showFind ? <div aria-hidden="true" style={{ height: '88vh', flex: '0 0 auto' }} /> : null}
 
           {showFind ? (
             <>

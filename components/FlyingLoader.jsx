@@ -4,9 +4,9 @@
 // התנועה של הכנפיים – גיליון של 14 תמונות מתוך הסרטון (תמונה אחת, בלי הבזקים), מוחלפות ב-CSS.
 // text: מה שכתוב מתחת (למשל "מחפשים הרפתקה..."). full: על כל המסך
 
-export default function FlyingLoader({ text = 'טוען...', full = false }) {
+export default function FlyingLoader({ text = 'טוען...' }) {
   return (
-    <div className={`thv-loader${full ? ' full' : ''}`} role="status" aria-live="polite">
+    <div className="thv-loader full" role="status" aria-live="polite">
       <div className="thv-sky" aria-hidden="true">
         <div className="thv-lane">
           <div className="thv-turn">
@@ -19,7 +19,8 @@ export default function FlyingLoader({ text = 'טוען...', full = false }) {
       {text ? <p className="thv-ltext">{text}</p> : null}
       <style>{`
         .thv-loader { display: grid; gap: 10px; justify-items: center; padding: 24px 0; width: 100%; }
-        .thv-loader.full { position: fixed; inset: 0; z-index: 2600; background: #FBF8F3; align-content: center; padding: 0; }
+        /* תמיד על כל המסך – הציפור עפה באמצע הגובה */
+        .thv-loader.full { position: fixed; inset: 0; z-index: 2600; background: #FBF8F3; align-content: center; padding: 0 0 40px; }
         .thv-sky { position: relative; width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); height: 110px; overflow: hidden; }
         /* הדרך: מימין (100% פחות רוחב הציפור) לשמאל (0) וחזרה */
         .thv-lane { position: absolute; top: 0; left: 0; width: 132px; height: 100px; animation: thvLane 7s ease-in-out infinite; }

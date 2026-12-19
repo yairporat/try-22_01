@@ -1,5 +1,6 @@
 'use client';
 
+import { thumb } from '../../lib/img';
 import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
 import NoFreshModal from '../../components/NoFreshModal';
@@ -545,7 +546,7 @@ function AdventurePreview() {
       <div style={{ ...st.collage, ...collageGrid(collage.length) }} role="img" aria-label={`תמונות מהתחנות של ${adventure.title}`}>
         {collage.length ? (
           collage.map((c, i) => (
-            <button key={c.src} type="button" style={{ ...st.cTile, backgroundImage: `url(${c.src})`, ...(collageBig(collage.length, i) ? { gridRow: 'span 2' } : null) }} onClick={() => setGallery(Math.max(0, images.indexOf(c.src)))} aria-label={`תמונה: ${c.name}`} />
+            <button key={c.src} type="button" style={{ ...st.cTile, backgroundImage: `url(${thumb(c.src, 828)})`, ...(collageBig(collage.length, i) ? { gridRow: 'span 2' } : null) }} onClick={() => setGallery(Math.max(0, images.indexOf(c.src)))} aria-label={`תמונה: ${c.name}`} />
           ))
         ) : (
           <img src="/phoenix-pin.png" alt="" style={{ height: 120, opacity: 0.9, alignSelf: 'center', justifySelf: 'center' }} />
@@ -614,7 +615,7 @@ function AdventurePreview() {
             <span
               style={{
                 ...st.thumb,
-                ...(s.image ? { backgroundImage: `url(${s.image})` } : null),
+                ...(s.image ? { backgroundImage: `url(${thumb(s.image, 828)})` } : null),
               }}
               aria-hidden="true"
             >
@@ -701,7 +702,7 @@ function AdventurePreview() {
             .filter((w) => !adventure.stops.some((s) => s.id === w.id))
             .map((w) => (
               <div key={w.id} style={{ ...st.wayItem, ...(w.breakStop || w.recommended ? { border: '2px solid #F26B1D' } : null) }}>
-                <span style={{ ...st.thumb, ...(w.image ? { backgroundImage: `url(${w.image})` } : null) }} aria-hidden="true">
+                <span style={{ ...st.thumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">
                   {w.image ? null : <TypeIcon type={w.type} size={20} />}
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
@@ -727,7 +728,7 @@ function AdventurePreview() {
           <h2 style={st.wayTitle}>תחנות שהסרתי</h2>
           {removed.map((r) => (
             <div key={r.id} style={st.wayItem}>
-              <span style={{ ...st.thumb, ...(r.image ? { backgroundImage: `url(${r.image})` } : null), opacity: 0.7 }} aria-hidden="true">
+              <span style={{ ...st.thumb, ...(r.image ? { backgroundImage: `url(${thumb(r.image, 384)})` } : null), opacity: 0.7 }} aria-hidden="true">
                 {r.image ? null : <TypeIcon type={r.type} size={20} />}
               </span>
               <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
@@ -751,7 +752,7 @@ function AdventurePreview() {
           {/* פס תמונות שגוללים לצדדים */}
           <div style={st.strip} data-noswipe>
             {images.map((src, i) => (
-              <button key={src} type="button" style={{ ...st.stripImg, backgroundImage: `url(${src})` }} onClick={() => setGallery(i)} aria-label={`תמונה ${i + 1} מתוך ${images.length}`} />
+              <button key={src} type="button" style={{ ...st.stripImg, backgroundImage: `url(${thumb(src, 828)})` }} onClick={() => setGallery(i)} aria-label={`תמונה ${i + 1} מתוך ${images.length}`} />
             ))}
           </div>
         </section>
