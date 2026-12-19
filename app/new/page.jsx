@@ -78,6 +78,10 @@ function NewAdventure() {
   const [date, setDate] = useState(() => israelToday()); // תאריך היציאה – ברירת מחדל היום
   const [newOnly, setNewOnly] = useState(true); // רק מקומות שעוד לא ביקרתי בהם
   const [end, setEnd] = useState(null); // נקודת סיום אחרת (טיול בכיוון אחד). null = חוזרים לנקודת היציאה
+  // שלב אחרי שלב: בהתחלה רק "הפתע אותי" / "התאמה אישית", וכל בחירה פותחת את השורה הבאה
+  const [anyDuration, setAnyDuration] = useState(false); // "הפתע אותי": "לא משנה" במשך
+  const [originDone, setOriginDone] = useState(false); // אישרו מאיפה יוצאים
+  const [whenDone, setWhenDone] = useState(false); // אישרו מתי יוצאים
 
   useEffect(() => {
     restoreProfile().then((p) => {
@@ -108,6 +112,12 @@ function NewAdventure() {
     }
     if (m === 'surprise') setMode('surprise');
     else if (m === 'custom' || r) setMode('custom');
+    if (m || r) {
+      // הגיעו עם בחירות מוכנות ("בחירה אחרת") – פותחים את כל השורות
+      setAnyDuration(true);
+      setOriginDone(true);
+      setWhenDone(true);
+    }
     if (/^\d{2}:\d{2}$/.test(params.get('depart') || '')) setDepart(params.get('depart'));
     if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') && params.get('date') >= israelToday()) setDate(params.get('date'));
     if (params.get('newOnly') === '0') setNewOnly(false);
@@ -115,6 +125,22 @@ function NewAdventure() {
     const eg = Number(params.get('elng'));
     if (params.get('elat') && Number.isFinite(el) && Number.isFinite(eg)) setEnd({ lat: el, lng: eg, label: params.get('elabel') || 'נקודת הסיום' });
   }, [params, router]);
+
+  // מה כבר מוצג (כל שורה נפתחת רק אחרי שענו על הקודמת)
+  const customArea = Boolean(region || end);
+  const showOrigin = mode === 'surprise' ? Boolean(duration || anyDuration) : mode === 'custom' && customArea && Boolean(duration) && Boolean(style);
+  const showWhen = showOrigin && originDone;
+  const showFind = showWhen && whenDone;
+  const stage = !mode ? 0 : !showOrigin ? 1 + (mode === 'custom' ? (customArea ? 1 : 0) + (duration ? 1 : 0) : 0) : !showWhen ? 5 : !showFind ? 6 : 7;
+  // שורה חדשה נפתחה – גוללים אליה בעדינות
+  useEffect(() => {
+    if (!stage) return;
+    const t = setTimeout(() => {
+      const els = document.querySelectorAll('.reveal');
+      els[els.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 80);
+    return () => clearTimeout(t);
+  }, [stage]);
 
   // נקודת סיום אחרת: לא בוחרים אזור – התחנות לאורך הדרך
   const ready = mode === 'surprise' || (mode === 'custom' && (region || end) && duration && style);
@@ -187,9 +213,9 @@ function NewAdventure() {
           </div>
 
           {mode === 'surprise' && (
-            <div className="panel">
+            <div className="panel reveal">
               <div className="group">
-                <span className="label">משך (לא חובה)</span>
+                <span className="label">כמה זמן יש לכם?</span>
                 <div className="three">
                   {DURATIONS.map((label) => (
                     <button
@@ -197,18 +223,32 @@ function NewAdventure() {
                       type="button"
                       className={`chip${duration === label ? ' on' : ''}`}
                       aria-pressed={duration === label}
-                      onClick={() => setDuration(duration === label ? '' : label)}
+                      onClick={() => {
+                        setDuration(duration === label ? '' : label);
+                        setAnyDuration(false);
+                      }}
                     >
                       {label}
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  className={`chip any${anyDuration && !duration ? ' on' : ''}`}
+                  aria-pressed={anyDuration && !duration}
+                  onClick={() => {
+                    setDuration('');
+                    setAnyDuration(true);
+                  }}
+                >
+                  לא משנה
+                </button>
               </div>
             </div>
           )}
 
           {mode === 'custom' && (
-            <div className="panel">
+            <div className="panel reveal">
               <div className="group">
                 <span className="label">אזור</span>
                 {end ? (
@@ -251,15 +291,20 @@ function NewAdventure() {
                   </>
                 )}
               </div>
-              <div className="group">
-                <span className="label">משך</span>
-                <div className="three">{chips(DURATIONS, duration, setDuration)}</div>
-              </div>
-              <div className="group">
-                <span className="label">סגנון ההרפתקה</span>
-                <div className="three">{chips(STYLES, style, setStyle)}</div>
-              </div>
-              <div className="group">
+              {customArea ? (
+                <div className="group reveal">
+                  <span className="label">משך</span>
+                  <div className="three">{chips(DURATIONS, duration, setDuration)}</div>
+                </div>
+              ) : null}
+              {customArea && duration ? (
+                <div className="group reveal">
+                  <span className="label">סגנון ההרפתקה</span>
+                  <div className="three">{chips(STYLES, style, setStyle)}</div>
+                </div>
+              ) : null}
+              {showOrigin ? (
+              <div className="group reveal">
                 <span className="label">מה בא לכם? (אפשר לסמן כמה. בלי סימון – הכל)</span>
                 <div className="three">
                   {PICK_TYPES.map((t) => {
@@ -280,11 +325,13 @@ function NewAdventure() {
                   })}
                 </div>
               </div>
+              ) : null}
             </div>
           )}
 
           {/* מאיפה יוצאים ואיפה מסיימים – כפתור אחד. לחיצה פותחת את שתי הבחירות */}
-          <div className="whenCard">
+          {showOrigin ? (
+          <div className="whenCard reveal">
             <span className="label">מאיפה יוצאים?</span>
             <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
               <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
@@ -293,7 +340,13 @@ function NewAdventure() {
                 {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
               </span>
             </button>
+            {!originDone ? (
+              <button type="button" className="okLink" onClick={() => setOriginDone(true)}>
+                כן, יוצאים מכאן
+              </button>
+            ) : null}
           </div>
+          ) : null}
           {routeOpen ? (
             <div className="sheetBack" onClick={() => setRouteOpen(false)}>
               <div className="sheet" role="dialog" aria-modal="true" aria-label="נקודת יציאה וסיום" onClick={(e) => e.stopPropagation()}>
@@ -303,7 +356,14 @@ function NewAdventure() {
                   <OriginPicker onChange={(c) => setOriginText(originLabel(c))} />
                   <EndPicker value={end} onChange={setEnd} />
                 </div>
-                <button type="button" className="find ready" onClick={() => setRouteOpen(false)}>
+                <button
+                  type="button"
+                  className="find ready"
+                  onClick={() => {
+                    setRouteOpen(false);
+                    setOriginDone(true);
+                  }}
+                >
                   אישור
                 </button>
               </div>
@@ -311,13 +371,20 @@ function NewAdventure() {
           ) : null}
 
           {/* מתי יוצאים: כפתור אחד ("עכשיו"). לחיצה פותחת שתי גלגלות – תאריך ושעה */}
-          <div className="whenCard">
+          {showWhen ? (
+          <div className="whenCard reveal">
             <span className="label">מתי יוצאים?</span>
             <button type="button" className="whenBtn" onClick={() => setWhenOpen(true)} aria-haspopup="dialog">
               <Icon name="clock" size={18} style={{ color: 'var(--or-ink)' }} />
               <span>{whenLabel(date, depart)}</span>
             </button>
+            {!whenDone ? (
+              <button type="button" className="okLink" onClick={() => setWhenDone(true)}>
+                כן, יוצאים {whenLabel(date, depart) === 'עכשיו' ? 'עכשיו' : 'בזמן הזה'}
+              </button>
+            ) : null}
           </div>
+          ) : null}
           {whenOpen ? (
             <div className="sheetBack" onClick={() => setWhenOpen(false)}>
               <div className="sheet" role="dialog" aria-modal="true" aria-label="מתי יוצאים" onClick={(e) => e.stopPropagation()}>
@@ -327,24 +394,35 @@ function NewAdventure() {
                   <WheelPicker label="תאריך" items={DATE_ITEMS()} value={date} onChange={(v) => setDate(v)} />
                   <WheelPicker label="שעה" items={timeItems(date)} value={depart} onChange={(v) => setDepart(v)} />
                 </div>
-                <button type="button" className="find ready" onClick={() => setWhenOpen(false)}>
+                <button
+                  type="button"
+                  className="find ready"
+                  onClick={() => {
+                    setWhenOpen(false);
+                    setWhenDone(true);
+                  }}
+                >
                   אישור
                 </button>
               </div>
             </div>
           ) : null}
 
-          <label className="newOnly">
-            <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
-            <T k="new.newOnly" />
-          </label>
+          {showFind ? (
+            <>
+              <label className="newOnly reveal">
+                <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
+                <T k="new.newOnly" />
+              </label>
 
-          {/* הכפתור נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות), גם כשגוללים */}
-          <div className="findBar">
-          <button type="button" className={`find${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
-            {t('new.find')}
-          </button>
-          </div>
+              {/* הכפתור נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות), גם כשגוללים */}
+              <div className="findBar">
+                <button type="button" className={`find${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
+                  {t('new.find')}
+                </button>
+              </div>
+            </>
+          ) : null}
         </section>
       </main>
 
@@ -366,6 +444,11 @@ function NewAdventure() {
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
+        .reveal { animation: thvReveal .35s ease-out both; }
+        @keyframes thvReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+        .okLink { justify-self: center; border: 0; background: none; color: var(--or-ink, #B4561B); font: inherit; font-size: 14px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
+        .chip.any { margin-top: 8px; width: 100%; }
         .flyer { display: flex; justify-content: center; height: 196px; padding-top: 4px; }
         .phxSprite { display: block; width: 278px; height: 190px; background: url(/bird/hover.webp) 0 0 / 5560px 190px no-repeat; animation: thvHover .833s steps(20) infinite, thvHoverY 2.4s ease-in-out infinite; }
         @keyframes thvHover { to { background-position: -5560px 0; } }
