@@ -5,7 +5,8 @@
 // כפתור "לקבל את ההרפתקה" פותח את ההרפתקה המלאה (כרגע בחינם – בהמשך אפשר במטבעות).
 
 import { useEffect, useRef, useState } from 'react';
-import 'leaflet/dist/leaflet.css';
+import { loadLib } from './VisitedMap';
+import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { formatMinutes, hasCoords } from '../lib/travel';
 import Icon from './Icon';
 
@@ -23,6 +24,7 @@ function areasOf(stops) {
 }
 
 export function TeaserMap({ stops, origin, height = 280 }) {
+  // המפה המאוירת (כמו בעמוד המפה): עיגול מקווקו וסימן שאלה על האזור של כל תחנה, ונקודת היציאה
   const box = useRef(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -33,36 +35,54 @@ export function TeaserMap({ stops, origin, height = 280 }) {
     }
     let map = null;
     let alive = true;
-    import('leaflet')
-      .then((mod) => {
+    const circle = (a) => {
+      const ring = [];
+      for (let k = 0; k <= 48; k++) {
+        const t = (k / 48) * 2 * Math.PI;
+        ring.push([a.center.lng + (Math.cos(t) * a.radiusKm) / (111 * Math.cos((a.center.lat * Math.PI) / 180)), a.center.lat + (Math.sin(t) * a.radiusKm) / 111]);
+      }
+      return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
+    };
+    loadLib()
+      .then((lib) => {
         if (!alive || !box.current) return;
-        const L = mod.default || mod;
-        map = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
         const pts = [];
-        // עיגול וסימן שאלה על האזור של כל תחנה – בלי מסלול
         areas.forEach((a) => {
-          const r = a.radiusKm * 1000;
-          L.circle([a.center.lat, a.center.lng], { radius: r, color: '#E8782A', weight: 2, fillColor: '#E8782A', fillOpacity: 0.2, dashArray: '8 6' }).addTo(map);
-          L.marker([a.center.lat, a.center.lng], {
-            icon: L.divIcon({ className: '', html: '<div style="width:40px;height:40px;border-radius:50%;background:#E8782A;color:#fff;font:800 22px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff">?</div>', iconSize: [40, 40], iconAnchor: [20, 20] }),
-            interactive: false,
-          }).addTo(map);
           const dLat = a.radiusKm / 111;
           const dLng = a.radiusKm / (111 * Math.cos((a.center.lat * Math.PI) / 180));
-          pts.push([a.center.lat - dLat, a.center.lng - dLng], [a.center.lat + dLat, a.center.lng + dLng]);
+          pts.push([a.center.lng - dLng, a.center.lat - dLat], [a.center.lng + dLng, a.center.lat + dLat]);
+        });
+        if (hasCoords(origin)) pts.push([origin.lng, origin.lat]);
+        const lngs = pts.map((p) => p[0]);
+        const lats = pts.map((p) => p[1]);
+        map = new lib.Map({
+          container: box.current,
+          style: cartoonStyle(),
+          bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+          fitBoundsOptions: { padding: 30, maxZoom: 13 },
+          dragRotate: false,
+          attributionControl: { compact: true },
+        });
+        map.touchZoomRotate.disableRotation();
+        map.on('styleimagemissing', () => addCartoonImages(map));
+        map.on('load', () => {
+          addCartoonImages(map);
+          map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: areas.map(circle) } });
+          map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': '#E8782A', 'fill-opacity': 0.2 } });
+          map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': '#E8782A', 'line-width': 2, 'line-dasharray': [3, 2] } });
+        });
+        areas.forEach((a) => {
+          const el = document.createElement('div');
+          el.style.cssText = 'width:40px;height:40px;border-radius:50%;background:#E8782A;color:#fff;font:800 22px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)';
+          el.textContent = '?';
+          new lib.Marker({ element: el }).setLngLat([a.center.lng, a.center.lat]).addTo(map);
         });
         if (hasCoords(origin)) {
-          L.circleMarker([origin.lat, origin.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#1F2A33', fillOpacity: 1 }).bindTooltip('יציאה').addTo(map);
-          pts.push([origin.lat, origin.lng]);
+          const el = document.createElement('div');
+          el.title = 'יציאה';
+          el.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#1F2A33;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)';
+          new lib.Marker({ element: el }).setLngLat([origin.lng, origin.lat]).addTo(map);
         }
-        map.fitBounds(pts, { padding: [24, 24] });
-        // אם המפה נוצרה לפני שהמסך סיים להיבנות – מסדרים את הגודל
-        setTimeout(() => {
-          if (!alive || !map) return;
-          map.invalidateSize();
-          map.fitBounds(pts, { padding: [24, 24] });
-        }, 300);
       })
       .catch(() => alive && setFailed(true));
     return () => {
@@ -76,7 +96,7 @@ export function TeaserMap({ stops, origin, height = 280 }) {
         <Icon name="question" size={56} />
       </div>
     );
-  return <div ref={box} style={{ width: '100%', height, borderRadius: 22, overflow: 'hidden', background: '#EFE9DF', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" />;
+  return <div ref={box} style={{ width: '100%', height, borderRadius: 22, overflow: 'hidden', background: '#CDEA9A', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" data-noswipe />;
 }
 
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });

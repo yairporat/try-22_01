@@ -27,7 +27,9 @@ function routeFits(route, stops) {
   });
 }
 
-export default function AdventureRouteMap({ stops, route = null, origin = null, selected = null, onSelect, height = 260 }) {
+// userPos: המיקום שלי (נקודה כחולה, במסך הניווט). focus: התחנה שאליה הולכים עכשיו –
+// שאר התחנות דהויות, קו מקווקו ממני אליה, ו"מרכוז" מראה אותי ואותה
+export default function AdventureRouteMap({ stops, route = null, origin = null, selected = null, onSelect, height = 260, userPos = null, focus = null }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const markers = useRef([]);
@@ -36,10 +38,25 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
   const pts = stops.filter(hasCoords);
   const useRoute = routeFits(route, pts);
 
+  const userMarker = useRef(null);
+  const baseLine = useRef(null); // הקו של ההרפתקה (בכבישים / משוער)
+  // הקווים על המפה: ההרפתקה, ובמסך הניווט גם קו מקווקו ממני לתחנה הבאה
+  function drawLines() {
+    const map = mapRef.current;
+    if (!map) return;
+    const features = baseLine.current ? [baseLine.current] : [];
+    if (hasCoords(userPos) && focus !== null && hasCoords(stops[focus])) {
+      features.push({ type: 'Feature', properties: { kind: 'straight' }, geometry: { type: 'LineString', coordinates: [[userPos.lng, userPos.lat], [stops[focus].lng, stops[focus].lat]] } });
+    }
+    map.getSource('adv-route')?.setData({ type: 'FeatureCollection', features });
+  }
+  const userFitted = useRef(false);
   const bounds = () => {
-    const all = pts.map((s) => [s.lng, s.lat]);
-    if (hasCoords(origin)) all.push([origin.lng, origin.lat]);
-    if (useRoute) route.forEach(([la, ln], i) => i % 20 === 0 && all.push([ln, la]));
+    const fs = focus !== null && hasCoords(stops[focus]) ? stops[focus] : null;
+    const all = fs ? [[fs.lng, fs.lat]] : pts.map((s) => [s.lng, s.lat]);
+    if (!fs && hasCoords(origin)) all.push([origin.lng, origin.lat]);
+    if (!fs && useRoute) route.forEach(([la, ln], i) => i % 20 === 0 && all.push([ln, la]));
+    if (hasCoords(userPos)) all.push([userPos.lng, userPos.lat]);
     if (!all.length) return null;
     const lngs = all.map((c) => c[0]);
     const lats = all.map((c) => c[1]);
@@ -76,6 +93,7 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
           map.addSource('adv-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           map.addLayer({ id: 'adv-route-case', type: 'line', source: 'adv-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9 } });
           map.addLayer({ id: 'adv-route-line', type: 'line', source: 'adv-route', filter: ['==', ['get', 'kind'], 'road'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E8782A', 'line-width': 5 } });
+          map.addLayer({ id: 'adv-route-dim', type: 'line', source: 'adv-route', filter: ['==', ['get', 'kind'], 'dim'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E8782A', 'line-width': 4, 'line-opacity': 0.4 } });
           map.addLayer({ id: 'adv-route-dash', type: 'line', source: 'adv-route', filter: ['==', ['get', 'kind'], 'straight'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E8782A', 'line-width': 4, 'line-dasharray': [1.2, 1.4] } });
           setReady(true);
         });
@@ -101,7 +119,8 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
           properties: { kind: 'straight' },
           geometry: { type: 'LineString', coordinates: [...(hasCoords(origin) ? [[origin.lng, origin.lat]] : []), ...pts.map((s) => [s.lng, s.lat])] },
         };
-    map.getSource('adv-route')?.setData({ type: 'FeatureCollection', features: [line] });
+    baseLine.current = focus !== null ? { ...line, properties: { kind: 'dim' } } : line;
+    drawLines();
     markers.current.forEach((m) => m.remove());
     markers.current = [];
     if (hasCoords(origin)) {
@@ -118,7 +137,7 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
       el.type = 'button';
       el.className = 'thv-rpin-wrap';
       const dot = document.createElement('span');
-      dot.className = `thv-rpin${selected === i ? ' on' : ''}`;
+      dot.className = `thv-rpin${selected === i ? ' on' : ''}${focus !== null && focus !== i ? ' dim' : ''}`;
       dot.textContent = String(i + 1);
       el.appendChild(dot);
       el.setAttribute('aria-label', `תחנה ${i + 1}: ${s.name}`);
@@ -128,7 +147,34 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
       });
       markers.current.push(new lib.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(map));
     });
-  }, [ready, key, selected]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, key, selected, focus, userPos ? 1 : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // המיקום שלי – נקודה כחולה שזזה איתי (בלי לבנות מחדש את כל הסימונים)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (!hasCoords(userPos)) {
+      userMarker.current?.remove();
+      userMarker.current = null;
+      return;
+    }
+    if (!userMarker.current) {
+      const el = document.createElement('div');
+      el.className = 'thv-me';
+      userMarker.current = new map.lib.Marker({ element: el }).setLngLat([userPos.lng, userPos.lat]).addTo(map);
+    } else userMarker.current.setLngLat([userPos.lng, userPos.lat]);
+    drawLines();
+    // בפעם הראשונה שיודעים איפה אני – מרכזים
+    if (!userFitted.current) {
+      userFitted.current = true;
+      center();
+    }
+  }, [ready, userPos?.lat, userPos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // עוברים לתחנה הבאה – מרכזים עליה ועליי
+  useEffect(() => {
+    if (ready && focus !== null) center();
+  }, [ready, focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // תחנות שהשתנו – מרכזים מחדש
   useEffect(() => {
@@ -149,7 +195,7 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
       <div ref={box} style={{ position: 'absolute', inset: 0 }} aria-label="מפת ההרפתקה: התחנות והדרך" role="region" />
       <div style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : null) }}>
         <button type="button" style={s.btn} onClick={center} aria-label="מרכוז המפה על ההרפתקה">
-          <Icon name="route" size={17} /> מרכוז
+          <Icon name="route" size={17} /> {focus !== null ? 'אני והתחנה' : 'מרכוז'}
         </button>
         <button type="button" style={{ ...s.btn, padding: '0 10px' }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
           {full ? '✕' : <Icon name="map" size={17} />}
@@ -162,6 +208,8 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
           display: flex; align-items: center; justify-content: center; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
           box-sizing: border-box; transition: transform .15s, background .15s; }
         .thv-rpin.on { background: #1F2A33; transform: scale(1.2); }
+        .thv-rpin.dim { opacity: .45; }
+        .thv-me { width: 18px; height: 18px; border-radius: 50%; background: #2E86DE; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(46,134,222,.25), 0 2px 6px rgba(0,0,0,.3); }
       `}</style>
     </div>
   );
