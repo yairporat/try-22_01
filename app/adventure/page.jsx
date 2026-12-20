@@ -1,5 +1,6 @@
 'use client';
 
+import PlaceSheet from '../../components/PlaceSheet';
 import { thumb } from '../../lib/img';
 import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
@@ -48,6 +49,7 @@ function AdventurePreview() {
   const [fav, setFav] = useState(false);
   const [moreText, setMoreText] = useState(false);
   const [gallery, setGallery] = useState(null); // מספר התמונה שפתוחה בגלריה
+  const [openPlace, setOpenPlace] = useState(null); // תחנה שפתוחים עליה הפרטים
   const inviteRef = useRef(null);
   const [inviteVisible, setInviteVisible] = useState(false); // האזור של הזמנת המשתמשים על המסך – אז מסתירים את הכפתור הצף
   useEffect(() => {
@@ -642,6 +644,17 @@ function AdventurePreview() {
                 <span style={st.stopPts}>+{stopPoints(s)}</span>
               </small>
               {visited[s.id] ? <small style={st.beenHere}>ביקרת כאן כבר</small> : null}
+              {/* לקרוא על התחנה: תמונות, תיאור, איך מגיעים */}
+              <button
+                type="button"
+                style={st.aboutBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenPlace(s.id);
+                }}
+              >
+                על המקום ›
+              </button>
             </span>
             {!locked && !s.onTheWay && !adventure.swapped && (
               <button
@@ -806,6 +819,7 @@ function AdventurePreview() {
         </button>
       ) : null}
 
+      {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} /> : null}
       {gallery !== null && <GalleryModal images={images} start={gallery} onClose={() => setGallery(null)} />}
 
       {toast && (
@@ -858,6 +872,7 @@ const INK = '#1F2A33';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  aboutBtn: { justifySelf: 'start', alignSelf: 'start', border: 0, background: 'none', padding: '2px 0', color: '#B4561B', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' },
   strip: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', margin: '0 -20px', padding: '0 20px 4px', scrollbarWidth: 'none' },
   stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#EFE9DF center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },
   collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 0, background: '#EFE9DF' },
