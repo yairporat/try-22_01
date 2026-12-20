@@ -65,7 +65,8 @@ function worldRings(pieces) {
 // puzzle: { pieces } מ-lib/puzzle.js · fresh: חלקים שנחשפו עכשיו (מודגשים בכתום)
 // areas: האזורים של הארץ שמסומנים על המפה – [{ name, pct, seen }] (צבע לכל אזור, שם ואחוז). height: גובה המפה
 const AREA_COLORS = ['#F4A261', '#7FB3D5', '#A8D08D', '#E9C46A', '#C39BD3', '#F28B82', '#76D7C4', '#F7B267'];
-const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [], areas = null, height = 380, onArea }, ref) {
+// bare: מפה על כל המסך (בלי פינות מעוגלות), ctrlBottom: גובה הכפתורים מהתחתית. activeArea: האזור שנלחץ – רק בו מופיע האחוז
+const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [], areas = null, height = 380, onArea, bare = false, ctrlBottom = 26, activeArea = null }, ref) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const libRef = useRef(null);
@@ -103,7 +104,9 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
       el.className = 'thv-area-label';
       el.innerHTML = `<b></b><small></small>`;
       el.querySelector('b').textContent = a.name;
-      el.querySelector('small').textContent = a.seen ? `${a.pct}%` : 'עוד לא';
+      // האחוז מופיע רק באזור שנלחץ
+      if (activeArea === a.name) el.querySelector('small').textContent = a.seen ? `ביקרת ב-${a.pct}%` : 'עוד לא ביקרת';
+      else el.querySelector('small').remove();
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         onAreaRef.current?.(a.name);
@@ -111,7 +114,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
       areaLabels.current.push(new lib.Marker({ element: el }).setLngLat([cx, cy]).addTo(map));
     });
     map.getSource('areas')?.setData({ type: 'FeatureCollection', features: feats });
-  }, [areasReady, JSON.stringify(areas)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [areasReady, JSON.stringify(areas), activeArea]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function fitAllPlaces() {
     const map = mapRef.current;
@@ -364,7 +367,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
           : { position: 'relative' }
       }
     >
-      <div ref={boxRef} className={`thv-game-map ${full ? '' : 'thv-map-box'}`} style={{ height: full ? '100%' : height, borderRadius: full ? 0 : 28, overflow: 'hidden', zIndex: 0 }} />
+      <div ref={boxRef} className={`thv-game-map ${full ? '' : 'thv-map-box'}`} style={{ height: full ? '100%' : height, borderRadius: full || bare ? 0 : 28, overflow: 'hidden', zIndex: 0 }} />
       {failed ? (
         <p style={{ position: 'absolute', inset: 0, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 20, color: '#55687A' }}>
           המפה לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.
@@ -376,7 +379,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
         <span className="thv-cloud" style={{ top: 14, left: 64 }} />
         <span className="thv-cloud" style={{ top: 22, right: 70, transform: 'scale(.7)' }} />
       </div>
-      <div style={{ position: 'absolute', bottom: 26, right: 10, zIndex: 500, display: 'flex', gap: 8 }}>
+      <div style={{ position: 'absolute', bottom: full ? 26 : ctrlBottom, right: 10, zIndex: 500, display: 'flex', gap: 8 }}>
         <button type="button" style={mapBtn} onClick={fitAllPlaces}>כל המפה</button>
         <button type="button" style={{ ...mapBtn, width: 40, padding: 0, fontSize: 18 }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? '✕' : '⛶'}</button>
       </div>

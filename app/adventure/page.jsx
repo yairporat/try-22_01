@@ -12,7 +12,7 @@ import AdventureRouteMap from '../../components/AdventureRouteMap';
 import TypeIcon from '../../components/TypeIcon';
 import GalleryModal from '../../components/GalleryModal';
 import { isFavorite, toggleFavorite } from '../../lib/favorites';
-import { saveAdventure } from '../../lib/savedAdventures';
+import { loadSaved, removeSaved, saveAdventure } from '../../lib/savedAdventures';
 import Timeline from '../../components/Timeline';
 import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
@@ -217,6 +217,8 @@ function AdventurePreview() {
 
   // חזרה אחורה (או למסך הבית, אם נכנסו ישר לעמוד)
   const [confirmExit, setConfirmExit] = useState(false);
+  const MAX_SAVED = 3; // אפשר לשמור עד 3 הרפתקאות
+  const [fullSaved, setFullSaved] = useState(null); // יש כבר 3 שמורות – בוחרים איזו להחליף
   const [beforeSwap, setBeforeSwap] = useState(null); // ההרפתקה לפני ההחלפה – כדי להחזיר
   const [visited, setVisited] = useState({}); // מקומות שכבר ביקרתי – מסומנים בקטן
   useEffect(() => setVisited(loadVisited()), []);
@@ -487,6 +489,12 @@ function AdventurePreview() {
         <AdventureTeaser
           adventure={adventure}
           onUnlock={() => {
+            const key = `stops:${adventure.stops.map((x) => x.id).join(',')}`;
+            const saved = loadSaved();
+            if (saved.length >= MAX_SAVED && !saved.some((a) => a.key === key)) {
+              setFullSaved(saved);
+              return;
+            }
             setAdventure({ ...adventure, purchased: true });
             window.scrollTo(0, 0);
           }}
@@ -494,6 +502,40 @@ function AdventurePreview() {
           onOther={chooseOther}
         />
         {fitModal}
+        {fullSaved ? (
+          <div style={st.limitBack} role="dialog" aria-modal="true" aria-label="יש כבר 3 הרפתקאות שמורות">
+            <div style={st.limitCard}>
+              <b style={{ fontSize: 19, textAlign: 'center' }}>יש לך כבר {MAX_SAVED} הרפתקאות שמורות</b>
+              <p style={{ margin: 0, color: '#6B6157', textAlign: 'center', lineHeight: 1.5 }}>כדי לקבל את ההרפתקה הזו, בחרו איזו הרפתקה שמורה להחליף:</p>
+              {fullSaved.map((a) => (
+                <div key={a.key} style={st.limitRow}>
+                  <span style={{ flex: 1, minWidth: 0, display: 'grid' }}>
+                    <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.title || 'הרפתקה'}</b>
+                    <small style={{ color: '#6B6157' }}>
+                      {a.region || ''}
+                      {a.stops ? ` · ${a.stops} תחנות` : ''}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    style={st.limitSwap}
+                    onClick={() => {
+                      removeSaved(a.key);
+                      setFullSaved(null);
+                      setAdventure({ ...adventure, purchased: true });
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    להחליף
+                  </button>
+                </div>
+              ))}
+              <button type="button" style={st.limitBackBtn} onClick={() => setFullSaved(null)}>
+                חזרה
+              </button>
+            </div>
+          </div>
+        ) : null}
       </>
     );
   }
@@ -872,6 +914,11 @@ const INK = '#1F2A33';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
+  limitBack: { position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 },
+  limitCard: { width: '100%', maxWidth: 420, background: '#FBF8F3', borderRadius: 22, padding: '20px 16px 14px', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
+  limitRow: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '10px 12px' },
+  limitSwap: { border: 0, borderRadius: 12, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 14, padding: '9px 14px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+  limitBackBtn: { border: '1.5px solid #E6DED2', borderRadius: 14, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 16, padding: '12px 0', cursor: 'pointer', fontFamily: 'inherit' },
   aboutBtn: { justifySelf: 'start', alignSelf: 'start', border: 0, background: 'none', padding: '2px 0', color: '#B4561B', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' },
   strip: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', margin: '0 -20px', padding: '0 20px 4px', scrollbarWidth: 'none' },
   stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#EFE9DF center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },

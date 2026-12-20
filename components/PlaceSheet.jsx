@@ -11,7 +11,7 @@ import Reviews from './Reviews';
 import TypeIcon from './TypeIcon';
 import PlaceInfo from './PlaceInfo';
 
-export default function PlaceSheet({ id, visit, rating, onClose }) {
+export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) {
   const router = useRouter();
   const [place, setPlace] = useState(null);
   const [error, setError] = useState('');
@@ -75,11 +75,12 @@ export default function PlaceSheet({ id, visit, rating, onClose }) {
         {error && <p style={s.muted}>{error}</p>}
         {!place && !error && <p style={s.muted}>טוען פרטים...</p>}
         {place && <PlaceInfo place={place} />}
-        {place && (
-          <button type="button" style={s.again} onClick={() => router.push(`/adventure?id=${encodeURIComponent(place.id)}`)}>
+        {/* "הרפתקה סביב המקום" – רק במקומות שמבקשים אותה (למשל במומלצים); לא במפה ולא בעריכת הרפתקה */}
+        {place && onGo ? (
+          <button type="button" style={s.again} onClick={() => onGo(place.id)}>
             הרפתקה חדשה סביב המקום הזה
           </button>
-        )}
+        ) : null}
         {place && <Reviews placeIds={[place.id]} limit={3} />}
       </div>
     </div>
