@@ -24,16 +24,11 @@ const BIRD_KEY = 'thv-quest-bird'; // באיזו תחנה הציפור היית�
 
 // הפניקס על השביל: מרחף בכנפיים פתוחות מעל התחנה. אם מאז הפעם הקודמת התקדמו – מתחיל בתחנה הקודמת
 // ועף (בתנועת מעוף מהצד, פונה לכיוון הטיסה) לתחנה החדשה
-function QuestBird({ index, pos }) {
+function QuestBird({ index, pos, k = 1 }) {
   const [at, setAt] = useState(index);
   const [flying, setFlying] = useState(false);
   const [faceLeft, setFaceLeft] = useState(false);
   const ref = useRef(null);
-  // גוללים לתחנה שבה הציפור נמצאת, כדי שיראו אותה
-  useEffect(() => {
-    const t = setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
-    return () => clearTimeout(t);
-  }, []);
   useEffect(() => {
     let prev = null;
     try {
@@ -62,7 +57,7 @@ function QuestBird({ index, pos }) {
   const W = flying ? 104 : 112;
   const Hh = flying ? 79 : 77;
   return (
-    <span ref={ref} aria-hidden="true" className="thv-qbird" style={{ left: p.x - W / 2, top: p.y - NODE / 2 - Hh + 6, width: W, height: Hh }}>
+    <span ref={ref} aria-hidden="true" className="thv-qbird" style={{ left: p.x - W / 2, top: p.y - (NODE * k) / 2 - Hh + 4, width: W, height: Hh, transform: `scale(${k})`, transformOrigin: '50% 100%' }}>
       <span className={flying ? 'thv-qfly' : 'thv-qhover'} style={flying && faceLeft ? { transform: 'scaleX(-1)' } : null} />
       <style>{`
         .thv-qbird { position: absolute; z-index: 4; pointer-events: none; transition: left 2.2s ease-in-out, top 2.2s ease-in-out; }
@@ -172,6 +167,35 @@ export default function QuestPage() {
   }, [t]);
 
   useEffect(() => setQuest(loadQuest()), []);
+  // הגובה הפנוי ללוח: מהמקום שבו הוא מתחיל ועד סרגל הלשוניות
+  const [availH, setAvailH] = useState(560);
+  useEffect(() => {
+    const measure = () => {
+      if (!box.current) return;
+      const top = box.current.getBoundingClientRect().top + window.scrollY;
+      setAvailH(Math.max(380, window.innerHeight - top - 104));
+    };
+    measure();
+    const t = setTimeout(measure, 300);
+    window.addEventListener('resize', measure);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', measure);
+    };
+  }, [places]);
+  // הסבר על המסך: בפעם הראשונה – לבד; אחר כך בכפתור "?"
+  const [help, setHelp] = useState(false);
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem('thv-quest-help')) setHelp(true);
+    } catch {}
+  }, []);
+  const closeHelp = () => {
+    setHelp(false);
+    try {
+      localStorage.setItem('thv-quest-help', '1');
+    } catch {}
+  };
   // רוחב הלוח (אחרי שהמקומות נטענו והלוח מוצג)
   useEffect(() => {
     const w = () => box.current && setWidth(box.current.clientWidth);
@@ -201,8 +225,13 @@ export default function QuestPage() {
   const current = places.findIndex((p) => !quest.done[p.id]); // -1 = הכל הושלם
   const allDone = n > 0 && current === -1;
   // מיקום כל תחנה על המסך: התחנה הראשונה למטה, והשביל עולה למעלה. התיבה בראש
-  const H = (n + 1) * GAP + 110; // מקום למטה לנחל
-  const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - 175 - i * GAP }); // i === n → התיבה. מקום למטה לשם של התחנה הראשונה
+  // הלוח נכנס בגובה המסך (בלי לגלול): המרווח בין התחנות והגודל שלהן מותאמים לגובה הפנוי
+  const BOTTOM = 150; // נחל + שם התחנה הראשונה
+  const TOP = 84; // התיבה
+  const gap = Math.max(56, Math.min(GAP, n ? (availH - BOTTOM - TOP) / n : GAP));
+  const k = Math.max(0.6, Math.min(1, gap / 112)); // גודל העיגולים
+  const H = n * gap + BOTTOM + TOP;
+  const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - BOTTOM - i * gap }); // i === n → התיבה
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
     if (!i) return `M ${p.x} ${p.y}`;
@@ -213,10 +242,33 @@ export default function QuestPage() {
 
   return (
     <div dir="rtl" style={st.app}>
+      {help ? (
+        <div style={st.helpBack} role="dialog" aria-modal="true" aria-label="הסבר על המסע">
+          <div style={st.helpCard}>
+            <img src="/phoenix-pin.png" alt="" style={{ width: 84, height: 94, objectFit: 'contain', justifySelf: 'center' }} />
+            <h2 style={{ margin: 0, fontSize: 22, textAlign: 'center' }}>{t('quest.title')}</h2>
+            <p style={st.helpP}>{t('quest.sub')}</p>
+            <ul style={st.helpList}>
+              <li>השביל מתחיל למטה ועולה למעלה. כל עיגול הוא תחנה – מקום אמיתי בארץ.</li>
+              <li>התחנה הבאה מסומנת בסימן שאלה, והפניקס מרחף מעליה. השאר נעולות.</li>
+              <li>לוחצים על התחנה כדי לראות איפה היא ואיך מגיעים.</li>
+              <li>כשמגיעים למקום לוחצים ״הגעתי – אימות מיקום״. התחנה נפתחת, השם שלה נחשף, והפניקס עף לתחנה הבאה.</li>
+              <li>בסוף השביל מחכה תיבת אוצר עם מטבעות.</li>
+            </ul>
+            <button type="button" style={st.helpOk} onClick={closeHelp}>
+              קיבלתי
+            </button>
+          </div>
+        </div>
+      ) : null}
       <main style={st.page} className="thv-page">
         <header style={{ display: 'grid', gap: 4, padding: '0 4px' }}>
-          <h1 style={st.title}>{t('quest.title')}</h1>
-          <p style={st.sub}>{t('quest.sub')}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <h1 style={{ ...st.title, flex: 1 }}>{t('quest.title')}</h1>
+            <button type="button" style={st.helpBtn} onClick={() => setHelp(true)} aria-label="הסבר על המסע">
+              ?
+            </button>
+          </div>
           {admin && n ? (
             <button
               type="button"
@@ -267,10 +319,10 @@ export default function QuestPage() {
                   type="button"
                   onClick={() => setOpen(i)}
                   className={isCur ? 'thv-node-cur' : ''}
-                  style={{ ...st.node, left: x - NODE / 2, top: y - NODE / 2, ...(done ? { background: DONE_COLORS[i % 4][0], boxShadow: '0 0 0 8px rgba(230,247,176,.7)' } : isCur ? st.nodeCur : st.nodeLocked) }}
+                  style={{ ...st.node, width: NODE * k, height: NODE * k, borderWidth: Math.max(3, 5 * k), left: x - (NODE * k) / 2, top: y - (NODE * k) / 2, ...(done ? { background: DONE_COLORS[i % 4][0], boxShadow: '0 0 0 8px rgba(230,247,176,.7)' } : isCur ? st.nodeCur : st.nodeLocked) }}
                   aria-label={`${i + 1}. ${done ? p.name : isCur ? 'התחנה הבאה' : 'נעול'}${done ? ' – הושלם' : ''}`}
                 >
-                  <Icon name={done ? typeIcon(p.type) : isCur ? 'question' : 'lock'} size={34} stroke={2.2} />
+                  <Icon name={done ? typeIcon(p.type) : isCur ? 'question' : 'lock'} size={Math.round(34 * k)} stroke={2.2} />
                   {done ? (
                     <span style={st.star} aria-hidden="true">
                       <Icon name="check" size={16} stroke={3} />
@@ -289,7 +341,7 @@ export default function QuestPage() {
                   type="button"
                   onClick={() => allDone && setFinished(true)}
                   className={allDone ? 'thv-chest-ready' : ''}
-                  style={{ ...st.chestBtn, left: x - 60, top: y - 62 }}
+                  style={{ ...st.chestBtn, left: x - 60, top: y - 62, transform: `scale(${Math.max(0.75, k)})` }}
                   aria-label={allDone ? 'תיבת האוצר – לחצו לפתיחה' : 'תיבת האוצר – נעולה'}
                 >
                   <img src="/art/chest.png" alt="" style={{ ...st.chestImg, ...(allDone ? null : st.chestLocked) }} />
@@ -302,7 +354,7 @@ export default function QuestPage() {
               );
             })()}
             {/* הפניקס מרחף מעל התחנה הנוכחית. כשמסיימים תחנה – הוא עף לתחנה הבאה */}
-            <QuestBird index={allDone ? n : Math.max(0, current)} pos={pos} />
+            <QuestBird index={allDone ? n : Math.max(0, current)} pos={pos} k={k} />
           </div>
         )}
       </main>
@@ -561,8 +613,14 @@ const st = {
   chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 16, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
   celebrate: { position: 'fixed', inset: 0, zIndex: 2100, background: 'rgba(14,22,44,.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, overflow: 'hidden' },
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
-  page: { maxWidth: 480, margin: '0 auto', padding: '22px 14px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
-  title: { margin: 0, fontSize: 28, fontWeight: 800 },
+  page: { maxWidth: 480, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 14px 104px', boxSizing: 'border-box', display: 'grid', gap: 10, alignContent: 'start' },
+  helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+  helpBack: { position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 },
+  helpCard: { width: '100%', maxWidth: 420, maxHeight: '86dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: 22, padding: '20px 18px 16px', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
+  helpP: { margin: 0, textAlign: 'center', color: '#6B6157', lineHeight: 1.5 },
+  helpList: { margin: 0, paddingInlineStart: 20, display: 'grid', gap: 6, lineHeight: 1.5, fontSize: 15 },
+  helpOk: { marginTop: 6, border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  title: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
   progress: { height: 14, borderRadius: 999, background: '#fff', overflow: 'hidden', marginTop: 6, boxShadow: 'inset 0 0 0 2px #E6DED2' },
   progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#E8782A)', borderRadius: 999, transition: 'width .6s' },
@@ -577,7 +635,7 @@ const st = {
   // נעולה: ירוקה, עם מנעול. הנוכחית: כתום, גדולה ובוהקת. שהושלמה: צבעונית עם ✓ (DONE_COLORS)
   nodeLocked: { background: '#9BDB6E', color: '#fff', boxShadow: '0 0 0 9px rgba(230,247,176,.6)' },
   nodeCur: { background: '#E8782A', transform: 'scale(1.18)', zIndex: 2, boxShadow: '0 0 0 9px rgba(255,255,255,.55)' },
-  nodeLabel: { position: 'absolute', top: '100%', marginTop: 12, left: '50%', transform: 'translateX(-50%)', width: 130, fontSize: 15, fontWeight: 900, lineHeight: 1.15, textAlign: 'center', color: '#fff', textShadow: '0 2px 0 rgba(40,100,20,.75), 0 0 10px rgba(40,100,20,.5)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+  nodeLabel: { position: 'absolute', top: '100%', marginTop: 6, left: '50%', transform: 'translateX(-50%)', width: 130, fontSize: 15, fontWeight: 900, lineHeight: 1.15, textAlign: 'center', color: '#fff', textShadow: '0 2px 0 rgba(40,100,20,.75), 0 0 10px rgba(40,100,20,.5)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
   star: { position: 'absolute', top: -10, left: -8, width: 32, height: 32, borderRadius: '50%', background: '#FFC93C', border: '3px solid #fff', color: '#7A4A00', fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'none' },
   bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },
   overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },

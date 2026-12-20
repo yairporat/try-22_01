@@ -63,7 +63,9 @@ function worldRings(pieces) {
 }
 
 // puzzle: { pieces } מ-lib/puzzle.js · fresh: חלקים שנחשפו עכשיו (מודגשים בכתום)
-const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [] }, ref) {
+// areas: האזורים של הארץ שמסומנים על המפה – [{ name, pct, seen }] (צבע לכל אזור, שם ואחוז). height: גובה המפה
+const AREA_COLORS = ['#F4A261', '#7FB3D5', '#A8D08D', '#E9C46A', '#C39BD3', '#F28B82', '#76D7C4', '#F7B267'];
+const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [], areas = null, height = 380, onArea }, ref) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const libRef = useRef(null);
@@ -75,6 +77,41 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   placesRef.current = places;
   const fogRef = useRef(null); // { blur, edges, fresh, pieces, freshIds }
   const [ready, setReady] = useState(false);
+  const [areasReady, setAreasReady] = useState(false);
+  const onAreaRef = useRef(onArea);
+  onAreaRef.current = onArea;
+  const areaLabels = useRef([]);
+  // מציירים את האזורים ואת התוויות שלהם (שם + אחוז ביקורים)
+  useEffect(() => {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!areasReady || !map || !areas) return;
+    const feats = [];
+    areaLabels.current.forEach((m) => m.remove());
+    areaLabels.current = [];
+    areas.forEach((a, i) => {
+      const ring = REGION_OUTLINES[a.name];
+      if (!ring) return;
+      const coords = [...ring.map(([la, ln]) => [ln, la]), [ring[0][1], ring[0][0]]];
+      feats.push({ type: 'Feature', properties: { name: a.name, color: AREA_COLORS[i % AREA_COLORS.length], seen: Boolean(a.seen) }, geometry: { type: 'Polygon', coordinates: [coords] } });
+      if (!lib) return;
+      // התווית במרכז האזור (ממוצע הנקודות של קו המתאר)
+      const cx = ring.reduce((n, c) => n + c[1], 0) / ring.length;
+      const cy = ring.reduce((n, c) => n + c[0], 0) / ring.length;
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'thv-area-label';
+      el.innerHTML = `<b></b><small></small>`;
+      el.querySelector('b').textContent = a.name;
+      el.querySelector('small').textContent = a.seen ? `${a.pct}%` : 'עוד לא';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onAreaRef.current?.(a.name);
+      });
+      areaLabels.current.push(new lib.Marker({ element: el }).setLngLat([cx, cy]).addTo(map));
+    });
+    map.getSource('areas')?.setData({ type: 'FeatureCollection', features: feats });
+  }, [areasReady, JSON.stringify(areas)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function fitAllPlaces() {
     const map = mapRef.current;
@@ -143,6 +180,15 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
           loaded = true;
           setFailed(false);
           addCartoonImages(map);
+          // האזורים של הארץ – כל אזור בצבע משלו, עם קו לבן ביניהם
+          map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'seen'], 0.26, 0.14] } });
+          map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', layout: { 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 10, 3], 'line-opacity': 0.95 } });
+          map.on('click', 'areas-fill', (e) => {
+            const f = e.features?.[0];
+            if (f && onAreaRef.current) onAreaRef.current(f.properties.name);
+          });
+          setAreasReady(true);
           map.addSource('region', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           map.addLayer({ id: 'region-fill', type: 'fill', source: 'region', paint: { 'fill-color': '#E8782A', 'fill-opacity': 0.2 } });
           map.addLayer({ id: 'region-line', type: 'line', source: 'region', paint: { 'line-color': '#F26B1D', 'line-width': 3, 'line-dasharray': [2, 1] } });
@@ -318,7 +364,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
           : { position: 'relative' }
       }
     >
-      <div ref={boxRef} className={`thv-game-map ${full ? '' : 'thv-map-box'}`} style={{ height: full ? '100%' : 380, borderRadius: full ? 0 : 28, overflow: 'hidden', zIndex: 0 }} />
+      <div ref={boxRef} className={`thv-game-map ${full ? '' : 'thv-map-box'}`} style={{ height: full ? '100%' : height, borderRadius: full ? 0 : 28, overflow: 'hidden', zIndex: 0 }} />
       {failed ? (
         <p style={{ position: 'absolute', inset: 0, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 20, color: '#55687A' }}>
           המפה לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.
@@ -357,6 +403,8 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
         .thv-game-map .maplibregl-popup-content b { font-weight: 800; font-size: 15px; display: block; }
         .thv-game-map .maplibregl-popup-content div { color: #6B6157; font-size: 13px; }
         .thv-game-map .maplibregl-ctrl-attrib { font-size: 10px; }
+        .thv-area-label { display: grid; justify-items: center; gap: 0; border: 0; background: rgba(255,255,255,.86); border-radius: 10px; padding: 3px 8px; font: 700 12px/1.2 Rubik, system-ui, sans-serif; color: #1F2A33; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); white-space: nowrap; }
+        .thv-area-label small { font-size: 11px; color: #2F8F3E; font-weight: 700; }
         .thv-bird { position: relative; width: 46px; height: 46px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); animation: thvBob 2.6s ease-in-out infinite; }
         .thv-bird::after { content: ''; position: absolute; left: 50%; bottom: -3px; width: 26px; height: 8px; transform: translateX(-50%); border-radius: 50%; background: rgba(0,0,0,.22); z-index: -1; }
         @keyframes thvBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
