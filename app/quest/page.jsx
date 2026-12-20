@@ -167,13 +167,14 @@ export default function QuestPage() {
   }, [t]);
 
   useEffect(() => setQuest(loadQuest()), []);
-  // הגובה הפנוי ללוח: מהמקום שבו הוא מתחיל ועד סרגל הלשוניות
-  const [availH, setAvailH] = useState(560);
+  // הלוח על כל המסך (עד סרגל הלשוניות); הכותרת מעליו. availH – גובה הלוח, headH – כמה מקום תופסת הכותרת
+  const [availH, setAvailH] = useState(700);
+  const [headH, setHeadH] = useState(170);
+  const headRef = useRef(null);
   useEffect(() => {
     const measure = () => {
-      if (!box.current) return;
-      const top = box.current.getBoundingClientRect().top + window.scrollY;
-      setAvailH(Math.max(380, window.innerHeight - top - 104));
+      setAvailH(Math.max(420, window.innerHeight - 78));
+      if (headRef.current) setHeadH(headRef.current.getBoundingClientRect().height);
     };
     measure();
     const t = setTimeout(measure, 300);
@@ -227,10 +228,10 @@ export default function QuestPage() {
   // מיקום כל תחנה על המסך: התחנה הראשונה למטה, והשביל עולה למעלה. התיבה בראש
   // הלוח נכנס בגובה המסך (בלי לגלול): המרווח בין התחנות והגודל שלהן מותאמים לגובה הפנוי
   const BOTTOM = 150; // נחל + שם התחנה הראשונה
-  const TOP = 84; // התיבה
+  const TOP = headH + 72; // מתחת לכותרת – התיבה
   const gap = Math.max(56, Math.min(GAP, n ? (availH - BOTTOM - TOP) / n : GAP));
   const k = Math.max(0.6, Math.min(1, gap / 112)); // גודל העיגולים
-  const H = n * gap + BOTTOM + TOP;
+  const H = Math.max(availH, n * gap + BOTTOM + TOP);
   const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - BOTTOM - i * gap }); // i === n → התיבה
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
@@ -262,7 +263,7 @@ export default function QuestPage() {
         </div>
       ) : null}
       <main style={st.page} className="thv-page">
-        <header style={{ display: 'grid', gap: 4, padding: '0 4px' }}>
+        <header ref={headRef} style={st.headOver}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <h1 style={{ ...st.title, flex: 1 }}>{t('quest.title')}</h1>
             <button type="button" style={st.helpBtn} onClick={() => setHelp(true)} aria-label="הסבר על המסע">
@@ -306,7 +307,7 @@ export default function QuestPage() {
         {!n ? (
           <p style={st.sub}>המסע עוד לא מוכן. בקרוב!</p>
         ) : (
-          <div ref={box} style={{ ...st.board, height: H }}>
+          <div ref={box} style={{ ...st.board, height: H }} className="thv-qboard">
             <style>{CHEST_CSS}</style>
             <ForestScene width={width} height={H} d={d} pos={pos} n={n} />
             {places.map((p, i) => {
@@ -613,7 +614,7 @@ const st = {
   chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 16, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
   celebrate: { position: 'fixed', inset: 0, zIndex: 2100, background: 'rgba(14,22,44,.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, overflow: 'hidden' },
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
-  page: { maxWidth: 480, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 14px 104px', boxSizing: 'border-box', display: 'grid', gap: 10, alignContent: 'start' },
+  page: { position: 'relative', maxWidth: 480, margin: '0 auto', padding: '0 14px', boxSizing: 'border-box', display: 'grid', gap: 10, alignContent: 'start', minHeight: '100dvh', overflow: 'hidden' },
   helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
   helpBack: { position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 },
   helpCard: { width: '100%', maxWidth: 420, maxHeight: '86dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: 22, padding: '20px 18px 16px', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
@@ -629,7 +630,8 @@ const st = {
   curImg: { width: 56, height: 56, flex: '0 0 auto', borderRadius: 14, background: '#FFF0DF center / cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 },
   curBtn: { flex: '0 0 auto', background: '#E8782A', color: '#fff', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: 'none' },
   here: { position: 'absolute', zIndex: 4, width: 68, textAlign: 'center', background: '#1F2A33', color: '#fff', fontSize: 12, fontWeight: 700, borderRadius: 10, padding: '5px 0', boxShadow: '0 3px 10px rgba(0,0,0,.2)', pointerEvents: 'none' },
-  board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 14px 30px rgba(40,100,20,.18)' },
+  board: { position: 'absolute', top: 0, left: 0, right: 0, background: '#7CCB48', overflow: 'hidden', zIndex: 0 },
+  headOver: { position: 'relative', zIndex: 5, display: 'grid', gap: 6, margin: '0 -14px', padding: 'calc(12px + env(safe-area-inset-top, 0px)) 14px 14px', background: 'linear-gradient(to bottom, rgba(251,248,243,.96) 78%, rgba(251,248,243,0))' },
   // תחנה: עיגול גדול עם הילה בהירה (כמו בשביל של משחק); השם מתחת לעיגול
   node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '50%', border: '5px solid rgba(255,255,255,.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', padding: 0 },
   // נעולה: ירוקה, עם מנעול. הנוכחית: כתום, גדולה ובוהקת. שהושלמה: צבעונית עם ✓ (DONE_COLORS)
