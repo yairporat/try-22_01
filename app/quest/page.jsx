@@ -4,6 +4,7 @@
 // הציפור עומדת על התחנה הנוכחית; כשמאמתים שהגעתם (לפי המיקום, ואפשר גם להוסיף תמונה) – היא עפה לתחנה הבאה.
 // בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
 
+import ProfileButton from '../../components/ProfileButton';
 import { thumb } from '../../lib/img';
 import Icon, { typeIcon, achIcon } from '../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -168,12 +169,14 @@ export default function QuestPage() {
 
   useEffect(() => setQuest(loadQuest()), []);
   // הגובה הפנוי ללוח: מהמקום שבו הוא מתחיל ועד סרגל הלשוניות
-  const [availH, setAvailH] = useState(560);
+  // הלוח על כל המסך; הכותרת מעליו. התחנות נכנסות בין הכותרת לסרגל הלשוניות
+  const [availH, setAvailH] = useState(700);
+  const [headH, setHeadH] = useState(170);
+  const headRef = useRef(null);
   useEffect(() => {
     const measure = () => {
-      if (!box.current) return;
-      const top = box.current.getBoundingClientRect().top + window.scrollY;
-      setAvailH(Math.max(380, window.innerHeight - top - 104));
+      setAvailH(Math.max(480, window.innerHeight));
+      if (headRef.current) setHeadH(headRef.current.getBoundingClientRect().height + 8);
     };
     measure();
     const t = setTimeout(measure, 300);
@@ -226,11 +229,11 @@ export default function QuestPage() {
   const allDone = n > 0 && current === -1;
   // מיקום כל תחנה על המסך: התחנה הראשונה למטה, והשביל עולה למעלה. התיבה בראש
   // הלוח נכנס בגובה המסך (בלי לגלול): המרווח בין התחנות והגודל שלהן מותאמים לגובה הפנוי
-  const BOTTOM = 150; // נחל + שם התחנה הראשונה
-  const TOP = 84; // התיבה
+  const BOTTOM = 150 + 92; // נחל + שם התחנה הראשונה + סרגל הלשוניות
+  const TOP = 84 + headH; // התיבה, מתחת לכותרת
   const gap = Math.max(56, Math.min(GAP, n ? (availH - BOTTOM - TOP) / n : GAP));
   const k = Math.max(0.6, Math.min(1, gap / 112)); // גודל העיגולים
-  const H = n * gap + BOTTOM + TOP;
+  const H = Math.max(availH, n * gap + BOTTOM + TOP);
   const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - BOTTOM - i * gap }); // i === n → התיבה
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
@@ -261,9 +264,10 @@ export default function QuestPage() {
           </div>
         </div>
       ) : null}
-      <main style={st.page} className="thv-page">
-        <header style={{ display: 'grid', gap: 4, padding: '0 4px' }}>
+      <main style={st.fullPage}>
+        <header ref={headRef} style={st.headOverlay}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <ProfileButton size={36} />
             <h1 style={{ ...st.title, flex: 1 }}>{t('quest.title')}</h1>
             <button type="button" style={st.helpBtn} onClick={() => setHelp(true)} aria-label="הסבר על המסע">
               ?
@@ -306,7 +310,7 @@ export default function QuestPage() {
         {!n ? (
           <p style={st.sub}>המסע עוד לא מוכן. בקרוב!</p>
         ) : (
-          <div ref={box} style={{ ...st.board, height: H }}>
+          <div ref={box} style={{ ...st.board, ...st.boardFull, height: H }}>
             <style>{CHEST_CSS}</style>
             <ForestScene width={width} height={H} d={d} pos={pos} n={n} />
             {places.map((p, i) => {
@@ -607,6 +611,9 @@ const CHEST_CSS = `
 
 const INK = '#1F2A33';
 const st = {
+  fullPage: { position: 'relative', maxWidth: 520, margin: '0 auto' },
+  headOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 6, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 10px', background: 'linear-gradient(180deg, rgba(251,248,243,.97) 70%, rgba(251,248,243,0))' },
+  boardFull: { borderRadius: 0, border: 0, boxShadow: 'none' },
   chestBtn: { position: 'absolute', width: 120, height: 124, border: 0, background: 'none', padding: 0, cursor: 'pointer' },
   chestImg: { width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLocked: { filter: 'grayscale(.55) brightness(.85) drop-shadow(0 8px 10px rgba(0,0,0,.3))' },

@@ -3,6 +3,7 @@
 // מסך "מומלצים" (⭐ בסרגל התחתון) – בסגנון הפניקס, נקי ונגיש: הרפתקאות מומלצות ומקומות מומלצים.
 // הרפתקה חדשה – בכפתור העגול שבאמצע הסרגל.
 
+import ProfileButton from '../../components/ProfileButton';
 import { thumb } from '../../lib/img';
 import Icon from '../../components/Icon';
 import { useEffect, useState } from 'react';
@@ -64,7 +65,8 @@ export default function Home() {
     <div dir="rtl" className="app">
       <main className="screen">
         <header className="top">
-          <div>
+          <ProfileButton size={40} />
+          <div style={{ flex: 1, minWidth: 0 }}>
             <p className="hello">
               <T k="home.hello" /> {firstName || 'מטייל'}
             </p>
@@ -89,10 +91,7 @@ export default function Home() {
           </button>
         )}
 
-        <h1 className="pageTitle">
-          <Icon name="star" size={16} style={{ verticalAlign: '-2px' }} /> מומלצים
-        </h1>
-        <T k="home.title" as="h2" className="sectionTitle" />
+        <h1 className="sectionTitle">המומלצים של העמק</h1>
         {curated === null ? (
           <div className="cards" aria-hidden="true">
             <div className="card skeleton" />
@@ -130,30 +129,6 @@ export default function Home() {
         ) : (
           <T k="home.empty" as="p" className="empty" />
         )}
-        {/* מקומות מומלצים – לחיצה פותחת את הפרטים */}
-        {topPlaces.length ? (
-          <>
-            <h2 className="sectionTitle">מקומות מומלצים</h2>
-            {/* גוללים ימינה-שמאלה */}
-            <div className="placeRow" data-noswipe aria-label="מקומות מומלצים">
-              {topPlaces.map((p) => (
-                <button key={p.id} type="button" className="placeCard" onClick={() => setOpenPlace(p.id)}>
-                  <span className="placePic" style={p.image ? { backgroundImage: `url(${thumb(p.image, 384)})` } : null}>{p.image ? null : <Icon name="pin" size={20} />}</span>
-                  <span className="placeName">{p.name}</span>
-                  <span className="placeMeta">
-                    {p.type} · {p.region}
-                  </span>
-                  {ratings.places?.[p.id]?.count ? (
-                    <span className="placeMeta">
-                      <Birds value={ratings.places[p.id].avg} size={13} /> ({ratings.places[p.id].count})
-                    </span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
-        <div style={{ height: 110 }} aria-hidden="true" />
       </main>
 
       {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?mode=custom&id=${encodeURIComponent(id)}&untimed=1`)} /> : null}
@@ -164,7 +139,7 @@ export default function Home() {
         html, body { margin: 0; background: var(--bg); color: var(--ink); }
         button { font: inherit; color: inherit; }
         .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: #FBF8F3; font-size: 16px; }
-        .screen { max-width: 520px; margin: 0 auto; padding: 22px 20px 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
+        .screen { max-width: 520px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px calc(100px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; height: 100dvh; overflow: hidden; }
 
         .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .hello { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); }
@@ -189,7 +164,7 @@ export default function Home() {
         .q3 { background: #FFF2CC; color: #7A5200; }
 
         .pageTitle { margin: 0; font-size: 28px; font-weight: 800; }
-        .sectionTitle { margin: 6px 0 -4px; font-size: 20px; font-weight: 800; }
+        .sectionTitle { margin: 2px 0 -4px; font-size: 22px; font-weight: 800; }
         .placeRow { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
         .placeRow::-webkit-scrollbar { display: none; }
         .placeRow .placeCard { flex: 0 0 46%; max-width: 220px; scroll-snap-align: start; }
@@ -198,10 +173,10 @@ export default function Home() {
         .placeName { font-size: 16px; font-weight: 700; padding: 0 4px; }
         .placeMeta { font-size: 13px; color: var(--muted); padding: 0 4px 4px; }
         .placeCard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-        .cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
+        .cards { flex: 1 1 auto; min-height: 0; display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 4px 20px 6px; margin: 0 -20px; scrollbar-width: none; }
         .cards::-webkit-scrollbar { display: none; }
-        .card { flex: 0 0 70%; max-width: 290px; scroll-snap-align: start; background: #fff; border: 1.5px solid #E6DED2; border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: none; }
-        .pic { display: block; position: relative; aspect-ratio: 1 / 0.7; border-radius: 18px; background: #DDF0F7 center / cover no-repeat; }
+        .card { flex: 0 0 82%; max-width: 380px; height: 100%; box-sizing: border-box; scroll-snap-align: center; background: #fff; border: 1.5px solid #E6DED2; border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: none; }
+        .pic { display: block; position: relative; flex: 1 1 auto; min-height: 0; border-radius: 18px; background: #DDF0F7 center / cover no-repeat; }
         .badge { position: absolute; top: 10px; right: 10px; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: var(--blueDark); }
         .cbody { display: grid; gap: 4px; padding: 0 6px 6px; }
         .cname { font-size: 17px; font-weight: 700; }
