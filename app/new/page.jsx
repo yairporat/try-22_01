@@ -453,7 +453,7 @@ function NewAdventure() {
           {/* מקום בתחתית בזמן המילוי – כדי שהשורה הבאה תוכל לעלות לאמצע המסך */}
           {mode && !showFind ? <div aria-hidden="true" style={{ height: '40vh', flex: '0 0 auto' }} /> : null}
 
-          {/* הכפתור הוא גם פס ההתקדמות: מתמלא בירוק בכל שלב, ונפתח ללחיצה כשהכל מוכן.
+          {/* הכפתור הוא גם פס ההתקדמות: מתמלא בכתום בכל שלב, ונפתח ללחיצה כשהכל מוכן.
               נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות) */}
           {mode ? (
             <div className="findBar">
@@ -562,11 +562,11 @@ function NewAdventure() {
         .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); box-shadow: none; border-radius: 18px; padding: 12px 14px; }
         .newOnly input { width: 22px; height: 22px; accent-color: var(--or); }
         .find { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 14px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #6B6157; background: #EAE3D8; cursor: not-allowed; font-family: inherit; }
-        .findFill { position: absolute; inset-block: 0; inset-inline-start: 0; background: #3FAE5A; transition: width .5s ease; }
+        .findFill { position: absolute; inset-block: 0; inset-inline-start: 0; background: #F4A261; transition: width .5s ease; }
         .findText { position: relative; z-index: 1; }
         .find:not(.ready) .findText { color: #1F2A33; mix-blend-mode: normal; }
         .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
-        .find.ready { cursor: pointer; background: #3FAE5A; color: #fff; box-shadow: none; }
+        .find.ready { cursor: pointer; background: #E8782A; color: #fff; box-shadow: none; }
         .find.ready .findText { color: #fff; }
         .find.ready:active { transform: scale(.99); }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }
