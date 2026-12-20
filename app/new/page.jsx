@@ -163,14 +163,12 @@ function NewAdventure() {
       const lastEl = els[els.length - 1];
       revealCount.current = els.length;
       if (!el) return;
-      // גוללים רק כמה שצריך כדי שהשורה החדשה תיראה מעל הכפתורים שבתחתית (לא יותר)
-      const bar = document.querySelector('.steps');
-      const barBottom = bar ? bar.getBoundingClientRect().bottom : 0;
-      const r = { top: el.getBoundingClientRect().top, bottom: lastEl.getBoundingClientRect().bottom }; // מתחילת השורה החדשה הראשונה ועד סוף האחרונה
-      const bottomBars = document.querySelector('.findBar') ? 190 : 110; // סרגל הלשוניות (וכפתור "מצאו לי מסלול")
-      const visibleBottom = window.innerHeight - bottomBars;
-      let by = r.bottom - visibleBottom + 12;
-      if (r.top - by < barBottom + 8) by = r.top - barBottom - 8; // לא להעלים את תחילת השורה מתחת לסרגל
+      // השורה החדשה עולה לבערך שליש מגובה המסך – נוח ללחוץ, לא צמוד לתחתית
+      const r = { top: el.getBoundingClientRect().top, bottom: lastEl.getBoundingClientRect().bottom }; // מהשורה החדשה הראשונה ועד האחרונה
+      const visibleBottom = window.innerHeight - 190; // סרגל הלשוניות וכפתור "מצאו לי מסלול"
+      let by = r.top - window.innerHeight * 0.3;
+      if (r.bottom - by > visibleBottom) by = r.bottom - visibleBottom + 12; // שורה גבוהה – שכל השורה תיראה
+      if (r.top - by < 16) by = r.top - 16;
       if (by > 4) window.scrollBy({ top: by, behavior: 'smooth' });
     }, 120);
     return () => clearTimeout(t);
@@ -238,15 +236,6 @@ function NewAdventure() {
         <section className="hero">
 
           {/* באיזה שלב אנחנו וכמה נשאר עד שיוצאים */}
-          {mode ? (
-          <div className="steps" role="progressbar" aria-valuemin={0} aria-valuemax={STEP_NAMES.length} aria-valuenow={doneCount} aria-label={left === 0 ? 'הכל מוכן – יוצאים להרפתקה' : `שלב ${doneCount + 1} מתוך ${STEP_NAMES.length}`}>
-            <div className="stepsBar">
-              {STEP_NAMES.map((n, i) => (
-                <span key={n} className={`stepSeg${stepsDone[i] ? ' done' : i === doneCount ? ' now' : ''}`} title={n} />
-              ))}
-            </div>
-          </div>
-          ) : null}
 
           {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
           <div className="seg" role="radiogroup" aria-label="איך בוחרים">
@@ -455,19 +444,30 @@ function NewAdventure() {
           ) : null}
 
           {showFind ? (
-            <>
-              <label className="newOnly reveal">
-                <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
-                <T k="new.newOnly" />
-              </label>
+            <label className="newOnly reveal">
+              <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
+              <T k="new.newOnly" />
+            </label>
+          ) : null}
 
-              {/* הכפתור נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות), גם כשגוללים */}
-              <div className="findBar">
-                <button type="button" className={`find${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
-                  {t('new.find')}
-                </button>
-              </div>
-            </>
+          {/* מקום בתחתית בזמן המילוי – כדי שהשורה הבאה תוכל לעלות לאמצע המסך */}
+          {mode && !showFind ? <div aria-hidden="true" style={{ height: '40vh', flex: '0 0 auto' }} /> : null}
+
+          {/* הכפתור הוא גם פס ההתקדמות: מתמלא בירוק בכל שלב, ונפתח ללחיצה כשהכל מוכן.
+              נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות) */}
+          {mode ? (
+            <div className="findBar">
+              <button
+                type="button"
+                className={`find${showFind && ready ? ' ready' : ''}`}
+                disabled={!(showFind && ready)}
+                onClick={find}
+                aria-label={showFind && ready ? t('new.find') : `${t('new.find')} – עוד ${left} ${left === 1 ? 'שלב' : 'שלבים'}`}
+              >
+                <span className="findFill" style={{ width: `${(doneCount / STEP_NAMES.length) * 100}%` }} aria-hidden="true" />
+                <span className="findText">{t('new.find')}</span>
+              </button>
+            </div>
           ) : null}
         </section>
       </main>
@@ -561,9 +561,13 @@ function NewAdventure() {
         .small { font-size: 12px; color: var(--muted); }
         .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); box-shadow: none; border-radius: 18px; padding: 12px 14px; }
         .newOnly input { width: 22px; height: 22px; accent-color: var(--or); }
-        .find { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 14px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #fff;  background: #F1C9A8; cursor: not-allowed; }
+        .find { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 14px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #6B6157; background: #EAE3D8; cursor: not-allowed; font-family: inherit; }
+        .findFill { position: absolute; inset-block: 0; inset-inline-start: 0; background: #3FAE5A; transition: width .5s ease; }
+        .findText { position: relative; z-index: 1; }
+        .find:not(.ready) .findText { color: #1F2A33; mix-blend-mode: normal; }
         .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
-        .find.ready { cursor: pointer; background: var(--or); box-shadow: none; }
+        .find.ready { cursor: pointer; background: #3FAE5A; color: #fff; box-shadow: none; }
+        .find.ready .findText { color: #fff; }
         .find.ready:active { transform: scale(.99); }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }
         .tile:focus-visible, .chip:focus-visible, .find:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
