@@ -14,6 +14,7 @@ import { loadDoneAdventures } from '../../lib/history';
 import { loadWallet } from '../../lib/profile';
 import PlaceSheet from '../../components/PlaceSheet';
 import Icon from '../../components/Icon';
+import ProfileButton from '../../components/ProfileButton';
 import { achievementStatus } from '../../lib/achievements';
 
 export default function MapPage() {
@@ -35,23 +36,6 @@ export default function MapPage() {
       setAch({ earned: a.filter((x) => x.earnedAt).length, total: a.length });
     } catch {}
   }, []);
-  // המפה ממלאת את המסך עד סרגל הלשוניות – בלי לגלול
-  const mapBox = useRef(null);
-  const [mapH, setMapH] = useState(420);
-  useEffect(() => {
-    const measure = () => {
-      if (!mapBox.current) return;
-      const top = mapBox.current.getBoundingClientRect().top + window.scrollY;
-      setMapH(Math.max(300, window.innerHeight - top - 96 - 84));
-    };
-    measure();
-    const t = setTimeout(measure, 300);
-    window.addEventListener('resize', measure);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener('resize', measure);
-    };
-  });
 
   useEffect(() => {
     setVisited(visitedList(loadVisited()));
@@ -85,53 +69,56 @@ export default function MapPage() {
 
   return (
     <div dir="rtl" style={st.app}>
-      <main style={st.page} className="thv-page thv-wide">
-        <header style={st.head}>
-          <h1 style={st.title}>המפה שלי</h1>
-          <a href="/users" style={st.others}>מפות של אחרים</a>
-        </header>
+      <main style={st.full}>
+        {/* המפה על כל המסך; הכותרת והמספרים מעליה */}
+        <VisitedMap
+          ref={mapRef}
+          places={visited}
+          height="100dvh"
+          bare
+          controlsBottom={160}
+          areas={regionStats.map((r) => ({ name: r.name, pct: r.pct, seen: r.seen }))}
+          shownArea={shownRegion}
+          onArea={(name) => {
+            const next = shownRegion === name ? null : name;
+            setShownRegion(next);
+            mapRef.current?.showRegion(next, next ? allPlaces.filter((p) => p.region === next) : []);
+          }}
+          onSelect={(id) => {
+            setSelected(id);
+            setOpen(id);
+          }}
+        />
 
-        <div style={st.stats}>
-          <div style={st.stat}>
-            <b style={st.statBig}>
-              {visited.length}
-              {total ? <span style={st.statOf}>/{total}</span> : null}
-            </b>
-            <span style={st.statLabel}>מקומות</span>
+        <div style={st.topOverlay}>
+          <div style={st.head}>
+            <ProfileButton />
+            <h1 style={st.title}>המפה שלי</h1>
+            <a href="/users" style={st.others}>מפות של אחרים</a>
           </div>
-          <div style={st.stat}>
-            <b style={st.statBig}>
-              {ach.earned}
-              {ach.total ? <span style={st.statOf}>/{ach.total}</span> : null}
-            </b>
-            <span style={st.statLabel}>הישגים</span>
-          </div>
-          <div style={st.stat}>
-            <b style={st.statBig}>{done.length}</b>
-            <span style={st.statLabel}>הרפתקאות</span>
+          <div style={st.stats}>
+            <div style={st.stat}>
+              <b style={st.statBig}>
+                {visited.length}
+                {total ? <span style={st.statOf}>/{total}</span> : null}
+              </b>
+              <span style={st.statLabel}>מקומות</span>
+            </div>
+            <div style={st.stat}>
+              <b style={st.statBig}>
+                {ach.earned}
+                {ach.total ? <span style={st.statOf}>/{ach.total}</span> : null}
+              </b>
+              <span style={st.statLabel}>הישגים</span>
+            </div>
+            <div style={st.stat}>
+              <b style={st.statBig}>{done.length}</b>
+              <span style={st.statLabel}>הרפתקאות</span>
+            </div>
           </div>
         </div>
 
-        {/* המפה מחולקת לאזורים שהאפליקציה מכירה. לחיצה על אזור – מסמנת אותו */}
-        <div ref={mapBox}>
-          <VisitedMap
-            ref={mapRef}
-            places={visited}
-            height={mapH}
-            areas={regionStats.map((r) => ({ name: r.name, pct: r.pct, seen: r.seen }))}
-            onArea={(name) => {
-              const next = shownRegion === name ? null : name;
-              setShownRegion(next);
-              mapRef.current?.showRegion(next, next ? allPlaces.filter((p) => p.region === next) : []);
-            }}
-            onSelect={(id) => {
-              setSelected(id);
-              setOpen(id);
-            }}
-          />
-        </div>
-
-        <button type="button" style={st.listsBtn} onClick={() => setLists(true)}>
+        <button type="button" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
           <Icon name="pin" size={18} /> המקומות שלי ({visited.length}) · ההרפתקאות ({done.length})
         </button>
       </main>
@@ -231,7 +218,10 @@ const MUTED = '#6b7b88';
 const LINE = '#e3e9ef';
 
 const st = {
-  head: { display: 'flex', alignItems: 'center', gap: 10 },
+  head: { display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'auto' },
+  full: { position: 'relative', height: '100dvh', overflow: 'hidden' },
+  topOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 600, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 0', display: 'grid', gap: 8, pointerEvents: 'none', maxWidth: 520, margin: '0 auto' },
+  listsFloat: { position: 'absolute', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', width: 'auto', zIndex: 600, maxWidth: 496, margin: '0 auto', boxShadow: '0 4px 14px rgba(31,42,51,.16)' },
   listsBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 14, padding: '12px 14px', fontSize: 15, fontWeight: 700, color: '#1F2A33', cursor: 'pointer', fontFamily: 'inherit' },
   sheetBack: { position: 'fixed', inset: 0, zIndex: 2800, background: 'rgba(31,42,51,.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '82dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: '22px 22px 0 0', padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
@@ -241,13 +231,13 @@ const st = {
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hi: { margin: 0, color: MUTED, fontSize: '0.95rem' },
-  others: { display: 'inline-block', marginTop: 8, padding: '8px 14px', borderRadius: 999, background: '#e6f1f8', color: BLUE, fontWeight: 700, fontSize: 14, textDecoration: 'none' },
-  title: { margin: 0, fontSize: '1.7rem', fontWeight: 800, lineHeight: 1.15 },
-  stats: { display: 'flex', gap: 10 },
-  stat: { flex: 1, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 6px', display: 'grid', justifyItems: 'center', gap: 2 },
-  statBig: { fontSize: '1.4rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' },
+  others: { display: 'inline-block', padding: '7px 12px', borderRadius: 999, background: 'rgba(255,255,255,.92)', color: '#B4561B', fontWeight: 700, fontSize: 13, textDecoration: 'none', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  title: { margin: 0, flex: 1, fontSize: 22, fontWeight: 800, lineHeight: 1.15, textShadow: '0 1px 0 rgba(255,255,255,.8)' },
+  stats: { display: 'flex', gap: 6, pointerEvents: 'auto' },
+  stat: { flex: 1, background: 'rgba(255,255,255,.92)', borderRadius: 12, padding: '5px 4px', display: 'grid', justifyItems: 'center', gap: 0, boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  statBig: { fontSize: 17, fontWeight: 800, fontVariantNumeric: 'tabular-nums' },
   statOf: { fontSize: '0.95rem', color: MUTED, fontWeight: 700 },
-  statLabel: { fontSize: '0.8rem', color: MUTED },
+  statLabel: { fontSize: 11, color: MUTED },
   bar: { height: 10, borderRadius: 5, background: LINE, overflow: 'hidden' },
   barFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #ee6a1f, #f6b93b)', marginInlineStart: 0 },
   regions: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 },

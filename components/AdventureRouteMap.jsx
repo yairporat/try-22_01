@@ -9,6 +9,7 @@ import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { hasCoords } from '../lib/travel';
 import Icon from './Icon';
+import LocateButton from './LocateButton';
 
 const kmBetween = (a, b) => {
   const dLat = ((b[0] - a[0]) * Math.PI) / 180;
@@ -194,9 +195,7 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
     <div style={full ? s.fullWrap : { ...s.wrap, height }} data-noswipe>
       <div ref={box} style={{ position: 'absolute', inset: 0 }} aria-label="מפת ההרפתקה: התחנות והדרך" role="region" />
       <div style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : null) }}>
-        <button type="button" style={s.btn} onClick={center} aria-label="מרכוז המפה על ההרפתקה">
-          <Icon name="route" size={17} /> {focus !== null ? 'אני והתחנה' : 'מרכוז'}
-        </button>
+        <LocateButton onClick={center} label={focus !== null ? 'מרכוז: אני והתחנה' : 'מרכוז המפה על ההרפתקה'} style={{ width: 42, height: 42 }} />
         <button type="button" style={{ ...s.btn, padding: '0 10px' }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
           {full ? '✕' : <Icon name="map" size={17} />}
         </button>

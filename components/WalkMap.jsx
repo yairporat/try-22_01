@@ -3,6 +3,7 @@
 // מסלול ההליכה של תחנה, על מפה מלאה: השביל מהחניה (🅿️) אל המקום עצמו (🏁),
 // והמיקום שלי בזמן אמת (נקודה כחולה). "אליי" – מרכז את המפה עליי. השביל: מהמנהל (GPX) או מחושב לבד
 import { useEffect, useRef, useState } from 'react';
+import LocateButton from './LocateButton';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { formatMinutes } from '../lib/travel';
@@ -111,10 +112,8 @@ export default function WalkMap({ stop, onClose }) {
       ) : null}
       {walk?.points?.length ? (
         <div style={s.bottom}>
-          {geoErr ? <small style={{ color: '#B42318' }}>אין גישה למיקום – אפשר לאשר אותה בהגדרות הדפדפן</small> : <small>הנקודה הכחולה – אתם. 🅿️ החניה · היעד</small>}
-          <button type="button" onClick={toMe} disabled={!me} style={{ ...s.me, opacity: me ? 1 : 0.5 }}>
-            אליי
-          </button>
+          {geoErr ? <small style={{ color: '#B42318', flex: 1 }}>אין גישה למיקום – אפשר לאשר אותה בהגדרות הדפדפן</small> : <small style={{ flex: 1 }}>הנקודה הכחולה – אתם. P – החניה · דגל – היעד</small>}
+          <LocateButton onClick={toMe} label="מרכוז עליי" style={{ opacity: me ? 1 : 0.5 }} />
         </div>
       ) : null}
     </div>

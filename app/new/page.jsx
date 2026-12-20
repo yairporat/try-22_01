@@ -4,6 +4,7 @@
 // בוחרים "הפתע אותי" או "התאמה אישית" (אזור, משך, סגנון ההרפתקה), מאיפה יוצאים ומתי – ומקבלים הרפתקה.
 // אפשר להגיע לכאן עם בחירות מוכנות: /new?region=גולן&duration=חצי יום&style=ברגוע&mode=custom
 
+import ProfileButton from '../../components/ProfileButton';
 import { chirp } from '../../lib/chirp';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -61,6 +62,11 @@ export default function NewAdventurePage() {
 
 function NewAdventure() {
   const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
+  const [meName, setMeName] = useState(''); // שם המשתמש – ל"ברוך שובך"
+  useEffect(() => {
+    const p = loadProfile();
+    setMeName(p?.username || p?.name || '');
+  }, []);
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
   const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה
   const [routeOpen, setRouteOpen] = useState(false); // בחירת נקודת יציאה וסיום
@@ -213,9 +219,11 @@ function NewAdventure() {
         {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
         <header className="birdHead">
           <div className="topRow">
-            <span className="brand">
-              <img src="/phoenix-pin.png" alt="" />
-              <span>THE HIDDEN VALLEY</span>
+            {/* ימין למעלה: הפרופיל ו"ברוך שובך" עם שם המשתמש */}
+            <ProfileButton size={38} />
+            <span className="welcome">
+              <small>ברוך שובך</small>
+              <b>{meName || 'מטייל/ת'}</b>
             </span>
             {hud ? (
               <span className="hudText" title="המטבעות שלי">
@@ -223,10 +231,6 @@ function NewAdventure() {
                 {hud.coins.toLocaleString('he-IL')}
               </span>
             ) : null}
-            {/* עיגול להגדרות ולפרופיל */}
-            <button type="button" className="meDot" onClick={() => router.push('/profile')} aria-label="הגדרות ופרופיל">
-              {meInitial || <Icon name="users" size={18} />}
-            </button>
           </div>
           {/* הפניקס מנפנף בכנפיים פתוחות (מתוך הסרטון): גיליון של 20 תמונות שמוחלפות ב-CSS – בלי הבזקים ובלי כנפיים חתוכות */}
           <div className="flyer">
@@ -499,6 +503,9 @@ function NewAdventure() {
         .topRow { display: flex; align-items: center; gap: 10px; color: var(--ink); }
         .brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; white-space: nowrap; color: #7A6E60; }
         .brand img { width: 22px; height: 22px; object-fit: contain; }
+        .welcome { flex: 1; min-width: 0; display: grid; line-height: 1.15; }
+        .welcome small { font-size: 12px; color: #7A6E60; }
+        .welcome b { font-size: 16px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .hudText { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; }
         .hudText img { width: 22px; height: 22px; }
         .meDot { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
