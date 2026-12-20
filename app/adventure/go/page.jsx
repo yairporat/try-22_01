@@ -11,7 +11,6 @@ import FlyingLoader from '../../../components/FlyingLoader';
 import Icon, { achIcon } from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import AdventureMap from '../../../components/AdventureMap';
 import AdventureRouteMap from '../../../components/AdventureRouteMap';
 import PhoenixRating from '../../../components/PhoenixRating';
 import TypeIcon from '../../../components/TypeIcon';
@@ -333,7 +332,7 @@ export default function GoPage() {
   return (
     <main dir="rtl" style={st.listPage} className="thv-page thv-wide">
       <div style={st.hero}>
-        <AdventureMap stops={stops} route={trip.adventure.route} userPos={userPos} selected={current >= 0 ? current : null} focus={current >= 0 ? current : null} height={280} onSelect={(i) => setDetail(i)} />
+        <AdventureRouteMap stops={stops} route={trip.adventure.route} origin={trip.adventure.plan?.origin || null} userPos={userPos} selected={current >= 0 ? current : null} focus={current >= 0 ? current : null} height={280} onSelect={(i) => setDetail(i)} />
       </div>
 
       <section style={st.listSheet}>
