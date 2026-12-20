@@ -130,6 +130,11 @@ function AdventurePreview() {
         q.set('olng', origin.lng.toFixed(5));
         q.set('olabel', origin.label);
       }
+      // אזור שלם (כל המרכז וכו'): שולחים באיזה תת-אזור הייתה ההרפתקה הקודמת – כדי לקבל גיוון
+      try {
+        const prev = localStorage.getItem('thv-last-region');
+        if (prev) q.set('prevRegion', prev);
+      } catch {}
       return fetch(`/api/find-adventure?${q.toString()}`)
         .then((res) => res.json())
         .then((data) => {
@@ -137,6 +142,9 @@ function AdventurePreview() {
           if (data.error) return setError(data.error);
           if (data.noFresh) return setNoFresh({ region: data.region });
           if (data.surprise) recordSurprise(data.surprise);
+          try {
+            if (data.region) localStorage.setItem('thv-last-region', data.region);
+          } catch {}
           setAdventure(data);
         });
     }).catch(() => alive && setError('לא הצלחנו לטעון את ההרפתקה. בדקו את החיבור ונסו שוב.'));

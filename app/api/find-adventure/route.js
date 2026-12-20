@@ -345,15 +345,30 @@ export async function GET(request) {
     };
     const rel = (a) =>
       !a?.stops?.length ? -Infinity : (a.fit?.fits ? 100 : 0) + a.stops.reduce((n, s) => n + quality(s), 0) / a.stops.length * 6 + Math.min(a.stops.length, 3) * 3 - (a.plan?.outsideMinutes || 0) / 15 - (a.styleFallback ? 8 : 0);
-    let best = adv;
+    // מגוון: לא תמיד אותו תת-אזור. מכל תתי-האזורים שההרפתקה בהם טובה (קרובה לטובה ביותר) – מגרילים אחד,
+    // וההגרלה נוטה לטובות יותר. אזור שכבר היה בהרפתקה הקודמת (?prevRegion=) – מקבל סיכוי קטן יותר
+    const cands = [adv];
     for (const r of AREAS[asked]) {
       if (r === base.region || !places.some((p) => p.region === r)) continue;
-      const a = findAdventure(places, { ...base, region: r });
-      if (rel(a) > rel(best)) best = a;
+      cands.push(findAdventure(places, { ...base, region: r }));
     }
-    if (best !== adv) {
-      adv = best;
-      region = adv.region || region;
+    const scoredCands = cands.map((a) => ({ a, v: rel(a) })).filter((c) => Number.isFinite(c.v));
+    if (scoredCands.length) {
+      const top = Math.max(...scoredCands.map((c) => c.v));
+      const prevRegion = q.get('prevRegion');
+      const pool = scoredCands
+        .filter((c) => c.v >= top - 25 && !c.a.noFresh)
+        .map((c) => ({ ...c, w: Math.exp((c.v - top) / 10) * (prevRegion && c.a.region === prevRegion ? 0.25 : 1) }));
+      if (pool.length) {
+        let x = Math.random() * pool.reduce((n, c) => n + c.w, 0);
+        let pick = pool[0].a;
+        for (const c of pool) if ((x -= c.w) <= 0) {
+          pick = c.a;
+          break;
+        }
+        adv = pick;
+        region = adv.region || region;
+      }
     }
   }
   if (adv.noFresh) return Response.json({ noFresh: true, region: adv.region || regionParam });

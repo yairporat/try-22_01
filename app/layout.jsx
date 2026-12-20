@@ -3,13 +3,31 @@ import EdgeSwipeGuard from '../components/EdgeSwipeGuard';
 import SyncAgent from '../components/SyncAgent';
 import InviteAlerts from '../components/InviteAlerts';
 import AppInstall from '../components/AppInstall';
+import SplashHide from '../components/SplashHide';
+
+// תמונות פתיחה לאייפון (כשנכנסים מהאייקון במסך הבית): הציפור ומתחתיה THV קטן
+const SPLASH = [
+  [1320, 2868, 440, 956, 3],
+  [1290, 2796, 430, 932, 3],
+  [1206, 2622, 402, 874, 3],
+  [1179, 2556, 393, 852, 3],
+  [1284, 2778, 428, 926, 3],
+  [1170, 2532, 390, 844, 3],
+  [1125, 2436, 375, 812, 3],
+  [1242, 2688, 414, 896, 3],
+  [828, 1792, 414, 896, 2],
+  [750, 1334, 375, 667, 2],
+].map(([w, h, cw, ch, r]) => ({
+  url: `/splash/splash-${w}x${h}.png`,
+  media: `(device-width: ${cw}px) and (device-height: ${ch}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
+}));
 
 export const metadata = {
   title: 'THE HIDDEN VALLEY',
   description: 'הרפתקאות בטבע',
   applicationName: 'Hidden Valley',
   // כשמוסיפים למסך הבית באייפון – נפתח במסך מלא, עם השם והאייקון של הפניקס
-  appleWebApp: { capable: true, title: 'Hidden Valley', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Hidden Valley', statusBarStyle: 'default', startupImage: SPLASH },
   icons: {
     icon: [{ url: '/icons/favicon-48.png', sizes: '48x48', type: 'image/png' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
     apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
@@ -27,6 +45,10 @@ export const viewport = {
 // התאמה למחשב (מסך רחב) – מוסיף על העיצוב של הטלפון, בלי לשנות אותו.
 // בטלפון: .thv-side / .thv-main "שקופים" (display: contents) והסדר נשמר עם order.
 const responsiveCss = `
+#thv-splash { position: fixed; inset: 0; z-index: 9999; background: #FBF8F3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding-bottom: 16vh; transition: opacity .45s ease; }
+#thv-splash img { width: 50vw; max-width: 260px; height: auto; }
+#thv-splash span { font: 700 15px/1 Rubik, system-ui, sans-serif; letter-spacing: .34em; color: #7A6E60; margin-inline-start: .34em; }
+#thv-splash.gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
 .thv-side, .thv-main { display: contents; }
 .thv-side > .o1 { order: 1; } .thv-main > .o2 { order: 2; } .thv-side > .o3 { order: 3; } .thv-main > * { order: 6; } .thv-main > .o2 { order: 2; } .thv-main > .o4 { order: 4; } .thv-side > .o5 { order: 5; }
 @media (min-width: 900px) {
@@ -52,6 +74,12 @@ export default function RootLayout({ children }) {
         <style dangerouslySetInnerHTML={{ __html: responsiveCss }} />
       </head>
       <body style={{ margin: 0 }}>
+        {/* מסך פתיחה: מופיע מיד, ונעלם כשהאפליקציה מוכנה */}
+        <div id="thv-splash" aria-hidden="true">
+          <img src="/bird/splash.webp" alt="" />
+          <span dir="ltr">THV</span>
+        </div>
+        <SplashHide />
         <EdgeSwipeGuard />
         <SyncAgent />
         <InviteAlerts />
