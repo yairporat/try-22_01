@@ -4,6 +4,7 @@
 // בוחרים "הפתע אותי" או "התאמה אישית" (אזור, משך, סגנון ההרפתקה), מאיפה יוצאים ומתי – ומקבלים הרפתקה.
 // אפשר להגיע לכאן עם בחירות מוכנות: /new?region=גולן&duration=חצי יום&style=ברגוע&mode=custom
 
+import { chirp } from '../../lib/chirp';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
@@ -82,6 +83,7 @@ function NewAdventure() {
   const [anyDuration, setAnyDuration] = useState(false); // "הפתע אותי": "לא משנה" במשך
   const [originDone, setOriginDone] = useState(false); // אישרו מאיפה יוצאים
   const [whenDone, setWhenDone] = useState(false); // אישרו מתי יוצאים
+  const [hop, setHop] = useState(false); // הציפור קופצת אחרי לחיצה
 
   useEffect(() => {
     restoreProfile().then((p) => {
@@ -227,9 +229,21 @@ function NewAdventure() {
             </button>
           </div>
           {/* הפניקס מנפנף בכנפיים פתוחות (מתוך הסרטון): גיליון של 20 תמונות שמוחלפות ב-CSS – בלי הבזקים ובלי כנפיים חתוכות */}
-          <div className="flyer" aria-hidden="true">
-            {/* גיליון של 20 תמונות בגודל המדויק (פי 3 למסך אייפון) – זז לבד תמיד, בלי וידאו שצריך ללחוץ עליו */}
-            <span className="phxSprite" />
+          <div className="flyer">
+            {/* לחיצה על הציפור – ציוץ וקפיצה קטנה */}
+            <button
+              type="button"
+              className={`phxBtn${hop ? ' hop' : ''}`}
+              aria-label="ציוץ של הפניקס"
+              onClick={() => {
+                chirp();
+                setHop(false);
+                requestAnimationFrame(() => setHop(true));
+              }}
+              onAnimationEnd={(e) => e.animationName === 'thvHop' && setHop(false)}
+            >
+              <span className="phxSprite" />
+            </button>
           </div>
           <T k="new.title" as="h1" className="q" />
         </header>
@@ -502,6 +516,9 @@ function NewAdventure() {
         .okLink { justify-self: center; border: 0; background: none; color: var(--or-ink, #B4561B); font: inherit; font-size: 14px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
         .chip.any { margin-top: 8px; width: 100%; }
         .flyer { display: flex; justify-content: center; height: 196px; padding-top: 4px; }
+        .phxBtn { border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .phxBtn.hop { animation: thvHop .45s ease-out; }
+        @keyframes thvHop { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-14px) scale(1.06); } 100% { transform: translateY(0) scale(1); } }
         .phxSprite { display: block; width: 240px; height: 164px; background: url(/bird/home-hover.webp) 0 0 / 4800px 164px no-repeat; animation: thvHomeFlap .833s steps(20) infinite, thvHoverY 2.4s ease-in-out infinite; }
         @keyframes thvHomeFlap { to { background-position: -4800px 0; } }
         @keyframes thvHoverY { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -5px; } }
