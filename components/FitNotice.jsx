@@ -70,7 +70,9 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
         <img src="/phoenix-pin.png" alt="" style={st.bird} />
         <T k="nofit.title" as="h2" style={st.title} />
         <p style={st.text}>
-          {fit.reason === 'corridor'
+          {fit.why
+            ? `${fit.why}${s ? ' הנה הכי קרובה למה שביקשתם:' : ''}`
+            : fit.reason === 'corridor'
             ? `לא מצאנו הרפתקה לאורך הדרך ל${adventure.plan?.end?.label || 'נקודת הסיום'} שנכנסת בזמן ובסגנון שבחרתם.${s ? ' הנה הכי קרובה:' : ' נסו משך ארוך יותר או סגנון אחר.'}`
             : fit.reason === 'far'
             ? `${adventure.region ? `האזור ${adventure.region}` : 'האזור שבחרתם'} רחוק מדי להרפתקה של ${adventure.duration || 'הזמן שבחרתם'}.${s ? ' הנה הרפתקה קרובה יותר:' : ''}`
@@ -83,6 +85,7 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
           <div style={st.sugg}>
             <T k="nofit.suggestionLabel" as="p" style={st.suggLabel} />
             <p style={st.suggTitle}>{s.title}</p>
+            {s.change ? <p style={st.suggChange}>{s.change}</p> : null}
             <p style={st.suggMeta}>
               {what} · {s.stops} {s.stops === 1 ? 'תחנה' : 'תחנות'}
               {s.totalMinutes ? ` · כ-${formatMinutes(s.totalMinutes)} כולל נסיעות` : ''}
@@ -127,6 +130,7 @@ const st = {
   sugg: { background: '#FFF0DF', borderRadius: 18, padding: 12, display: 'grid', gap: 3, textAlign: 'start' },
   suggLabel: { margin: 0, fontSize: 12, fontWeight: 700, color: '#C9621A' },
   suggTitle: { margin: 0, fontSize: 17, fontWeight: 800 },
+  suggChange: { margin: 0, fontSize: 13, fontWeight: 700, color: '#C9621A' },
   suggNames: { margin: 0, fontSize: 13, fontWeight: 600, color: '#1F2A33' },
   suggMeta: { margin: 0, fontSize: 13, color: '#5B6677' },
   actions: { display: 'grid', gap: 8, marginTop: 4 },

@@ -1,4 +1,4 @@
-import { AREAS, normalizeRegion } from '../../../lib/regions';
+import { AREAS, areaOf, normalizeRegion } from '../../../lib/regions';
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning } from '../../../lib/adventure';
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
 import { getLearning } from '../../../lib/learning';
@@ -212,9 +212,10 @@ export async function GET(request) {
         const ps = places.filter((p) => p.region === r && hasCoords(p));
         return ps.length ? { lat: ps.reduce((n, p) => n + p.lat, 0) / ps.length, lng: ps.reduce((n, p) => n + p.lng, 0) / ps.length } : null;
       };
-      const from = origin || center(choice.region);
+      // מיקום אחר רלוונטי: האזורים הכי סמוכים לאזור שבחרו, באותו אזור גדול (צפון / מרכז / דרום) – לא לפי איפה שאתם עכשיו
+      const from = center(choice.region) || origin;
       const km = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * 0.85) * 111;
-      const near = REGIONS.filter((r) => r !== choice.region)
+      const near = (AREAS[areaOf(choice.region)] || REGIONS).filter((r) => r !== choice.region)
         .map((r) => ({ r, c: center(r) }))
         .filter((x) => x.c && from)
         .sort((x, y) => km(from, x.c) - km(from, y.c))
@@ -235,9 +236,10 @@ export async function GET(request) {
           const { a } = o;
           const diffs = [];
           let penalty = 0;
+          // סדר העדיפויות: קודם סגנון אחד למטה, אחר כך זמן אחר, ורק בסוף מיקום אחר באותו אזור
           if (!a.fit?.fits && a.fit?.overMinutes) {
             diffs.push(`ארוכה ב-${a.fit.overMinutes} דק' מהזמן שבחרתם`);
-            penalty += a.fit.overMinutes / 15;
+            penalty += 3 + a.fit.overMinutes / 30;
           }
           const sd = wantStyle >= 0 ? Math.abs(STY.indexOf(a.style) - wantStyle) : 0;
           if (sd > 0) {
@@ -245,9 +247,9 @@ export async function GET(request) {
             penalty += sd * 2;
           }
           if (a.region !== choice.region) {
-            diffs.push(`ב${a.region} (אזור קרוב)`);
+            diffs.push(`ב${a.region} (אזור סמוך)`);
             const c = center(a.region);
-            penalty += 2 + (from && c ? km(from, c) / 30 : 2);
+            penalty += 6 + (from && c ? km(from, c) / 30 : 2);
           }
           if (choice.types?.length && a.stops.some((s) => !choice.types.includes(s.type))) {
             diffs.push('עם סוגי מקומות אחרים');
@@ -256,7 +258,11 @@ export async function GET(request) {
           return { ...o, diffs, penalty };
         })
         .sort((x, y) => x.penalty - y.penalty || y.rank - x.rank);
-      if (found.length) notice = 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם – הנה הכי קרובות, מהכי מתאימה ומטה.';
+      if (found.length) {
+        const probe = findAdventure(places, { ...choice, noSuggestion: true });
+        const why = probe.fit?.why || probe.styleFallback?.why;
+        notice = `${why ? `${why} ` : 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם. '}הנה הכי קרובות, מהכי מתאימה ומטה.`;
+      }
     }
     const options = found.slice(0, 3).map(({ a, scores, diffs }) => ({
       diffs: diffs || [],
