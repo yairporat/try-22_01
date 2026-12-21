@@ -408,9 +408,17 @@ export default function GoPage() {
           group={group}
           renderActions={(s, i) => {
             const done = trip.verified[s.id];
+            // בתחנה הנוכחית: פרטים ודילוג. האימות עצמו – בכפתור "אימות נקודות" למטה
             if (i === current && !done)
               return (
-                <CurrentActions compact stop={s} index={i} userPos={userPos} locStatus={locStatus} lastFix={lastFix} admin={admin} onArrived={(by) => markArrived(i, by)} onSkip={() => setSkipFor(i)} onOpen={() => setDetail(i)} />
+                <div style={st.cardBtns}>
+                  <button type="button" style={st.cardBtnSoft} onClick={() => setSkipFor(i)}>
+                    דלג ←
+                  </button>
+                  <button type="button" style={{ ...st.cardBtnSoft, flex: 2, color: '#C9621A' }} onClick={() => setDetail(i)}>
+                    פרטי התחנה וניווט
+                  </button>
+                </div>
               );
             return (
               <div style={st.cardBtns}>
@@ -449,15 +457,17 @@ export default function GoPage() {
               <small style={st.statLbl}>מתוך {adventurePoints(stops)}</small>
             </span>
           </div>
+          {/* אימות נקודות: בודקים ב-GPS שהגעת לתחנה הנוכחית (ולמנהל – גם בלי להיות במקום) */}
+          {current >= 0 ? <PointsVerify key={stops[current].id} stop={stops[current]} lastFix={lastFix} locStatus={locStatus} admin={admin} onArrived={(by) => markArrived(current, by)} /> : null}
           <div style={st.statsBtns}>
             <button type="button" style={paused ? st.resumeBtn : st.pauseBtn2} onClick={togglePause}>
               {paused ? '▶ המשך' : '❚❚ עצירה'}
             </button>
             {allHandled ? (
-              <HoldButton onConfirm={finishAll} sound={playFinish} label="החזק לסיום ואימות נקודות" style={{ flex: 2, minHeight: 46 }} />
+              <HoldButton onConfirm={finishAll} sound={playFinish} label="החזק לסיום ההרפתקה" style={{ flex: 1, minHeight: 46 }} />
             ) : (
               <button type="button" style={st.finishBtn} onClick={() => setEnding('confirm')}>
-                סיום ואימות נקודות
+                סיום
               </button>
             )}
           </div>
@@ -647,6 +657,37 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
   );
 }
 
+
+// כפתור "אימות נקודות" בתחתית המסך – אימות הגעה לתחנה הנוכחית
+function PointsVerify({ stop, lastFix, locStatus, admin, onArrived }) {
+  const { verify, check, radius } = useVerify(stop, lastFix, onArrived);
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      {verify.state === 'far' ? (
+        <p style={{ ...st.warn, fontSize: 13, padding: '8px 10px' }}>
+          עוד לא הגעת ל{stop.name}: {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)} ממך (צריך עד {radius} מטר).
+        </p>
+      ) : null}
+      {verify.state === 'noLocation' ? (
+        <div style={{ ...st.warnBox, fontSize: 13, padding: '8px 10px' }}>
+          <span>אי אפשר לאמת ב-GPS כרגע.</span>
+          <button type="button" style={st.manual} onClick={() => onArrived('manual')}>
+            אני כאן, אישור ידני
+          </button>
+        </div>
+      ) : null}
+      <button type="button" style={{ ...st.primary, minHeight: 48, padding: '10px 0' }} onClick={check} disabled={verify.state === 'checking'}>
+        {verify.state === 'checking' ? 'בודקים מיקום...' : 'אימות נקודות'}
+      </button>
+      {admin ? (
+        <button type="button" style={{ ...st.adminBtn, padding: '6px 0', fontSize: 13 }} onClick={() => onArrived('admin')}>
+          אימות מנהל (בלי להיות במקום)
+        </button>
+      ) : null}
+      {locStatus === 'denied' && verify.state === 'idle' ? <p style={{ ...st.small, textAlign: 'center' }}>אין גישה למיקום. אפשר לאפשר אותה בהגדרות.</p> : null}
+    </div>
+  );
+}
 
 // הזמן שעבר מתחילת ההרפתקה, בלי ההפסקות
 function elapsedMs(trip) {
@@ -1435,7 +1476,7 @@ const st = {
   statsBtns: { display: 'flex', gap: 8 },
   pauseBtn2: { flex: 1, minHeight: 46, border: '1.5px solid #E6DED2', borderRadius: 16, background: '#fff', color: INK, fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   resumeBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#3FAE5A', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
-  finishBtn: { flex: 2, minHeight: 46, border: 0, borderRadius: 16, background: '#1F2A33', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  finishBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#1F2A33', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   homeStops: { display: 'grid', gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${LINE}` },
   homeStop: { display: 'flex', alignItems: 'center', gap: 10, background: '#F6F9FC', borderRadius: 14, padding: 8 },
   homeThumb: { width: 46, height: 46, borderRadius: 12, background: '#FFF0DF center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
