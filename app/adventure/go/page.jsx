@@ -694,19 +694,27 @@ function elapsedMs(trip) {
   const now = trip.pausedAt || trip.ended?.at || Date.now();
   return Math.max(0, now - (trip.startedAt || now) - (trip.pausedTotal || 0));
 }
+// שעון עצר: שעות:דקות:שניות (או דקות:שניות בשעה הראשונה)
 function fmtClock(ms) {
-  const m = Math.floor(ms / 60000);
-  const h = Math.floor(m / 60);
-  return h ? `${h}:${String(m % 60).padStart(2, '0')}` : `${m} דק'`;
+  const sec = Math.floor(ms / 1000);
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = (x) => String(x).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
 function Elapsed({ trip }) {
   const [, tick] = useState(0);
   useEffect(() => {
-    if (trip.pausedAt) return undefined;
-    const id = setInterval(() => tick((n) => n + 1), 15000);
+    if (trip.pausedAt || trip.ended) return undefined;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(id);
-  }, [trip.pausedAt]);
-  return <bdi>{fmtClock(elapsedMs(trip))}</bdi>;
+  }, [trip.pausedAt, trip.ended]);
+  return (
+    <bdi dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>
+      {fmtClock(elapsedMs(trip))}
+    </bdi>
+  );
 }
 
 // רצועת התחנות: כרטיס לכל תחנה, גוללים לצדדים. התחנה הנוכחית מסומנת בכתום ונגללת למרכז
@@ -1043,7 +1051,9 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
 
       <section style={st.recapStats}>
         <span style={st.statCell}>
-          <b style={st.statVal}>{fmtClock(elapsedMs(trip))}</b>
+          <b style={st.statVal}>
+            <bdi dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtClock(elapsedMs(trip))}</bdi>
+          </b>
           <small style={st.statLbl}>זמן הרפתקה</small>
         </span>
         <span style={st.statCell}>
