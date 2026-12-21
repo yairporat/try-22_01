@@ -91,6 +91,7 @@ export default function Home() {
           </button>
         )}
 
+        <section className="advSection">
         <h1 className="sectionTitle">המומלצים של העמק</h1>
         {curated === null ? (
           <div className="cards" aria-hidden="true">
@@ -129,9 +130,10 @@ export default function Home() {
         ) : (
           <T k="home.empty" as="p" className="empty" />
         )}
+        </section>
         {/* מקומות מומלצים – לחיצה פותחת את הפרטים */}
         {topPlaces.length ? (
-          <>
+          <section className="placeSection">
             <h2 className="sectionTitle">מקומות מומלצים</h2>
             {/* גוללים ימינה-שמאלה */}
             <div className="placeRow" data-noswipe aria-label="מקומות מומלצים">
@@ -150,9 +152,8 @@ export default function Home() {
                 </button>
               ))}
             </div>
-          </>
+          </section>
         ) : null}
-        <div style={{ height: 110 }} aria-hidden="true" />
       </main>
 
       {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?mode=custom&id=${encodeURIComponent(id)}&untimed=1`)} /> : null}
@@ -217,6 +218,30 @@ export default function Home() {
         .resumeGo { color: var(--blueDark); font-weight: 700; font-size: 15px; }
 
         .heroBtn:focus-visible, .q:focus-visible, .resume:focus-visible, .points:focus-visible, .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+        /* טלפון: הכל נכנס בגובה המסך, בלי גלילה. הכרטיסים מתכווצים לפי הגובה הפנוי */
+        @media (max-width: 899px) {
+          .app { height: 100dvh; overflow: hidden; }
+          .screen { height: 100dvh; overflow: hidden; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) 18px calc(96px + env(safe-area-inset-bottom, 0px)); }
+          .hello { font-size: 18px; }
+          .points { min-height: 40px; }
+          .resume { min-height: 0; padding: 8px 12px; flex: 0 0 auto; }
+          .resumeIcon { width: 34px; height: 34px; }
+          .sectionTitle { margin: 0; font-size: 18px; }
+          .advSection { flex: 1.5 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+          .placeSection { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+          .cards, .placeRow { flex: 1 1 0; min-height: 0; padding-top: 2px; padding-bottom: 2px; align-items: stretch; }
+          .card { flex: 0 0 72%; gap: 6px; min-height: 0; }
+          .pic { aspect-ratio: auto; flex: 1 1 0; min-height: 0; }
+          .cbody { gap: 2px; padding: 0 6px 4px; }
+          .cname { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .cmeta { font-size: 13px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+          .skeleton { aspect-ratio: auto; flex: 0 0 72%; }
+          .placeCard { min-height: 0; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 2px; padding: 6px; }
+          .placePic { aspect-ratio: auto; min-height: 0; }
+          .placeName { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .placeMeta { font-size: 12px; padding: 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .empty { padding: 16px; }
+        }
         @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .heroBtn:active { transform: none; } }
         /* מחשב */
         @media (min-width: 900px) {

@@ -231,9 +231,10 @@ export default function QuestPage() {
   // הלוח נכנס בגובה המסך (בלי לגלול): המרווח בין התחנות והגודל שלהן מותאמים לגובה הפנוי
   const BOTTOM = 150 + 92; // נחל + שם התחנה הראשונה + סרגל הלשוניות
   const TOP = 84 + headH; // התיבה, מתחת לכותרת
-  const gap = Math.max(56, Math.min(GAP, n ? (availH - BOTTOM - TOP) / n : GAP));
-  const k = Math.max(0.6, Math.min(1, gap / 112)); // גודל העיגולים
-  const H = Math.max(availH, n * gap + BOTTOM + TOP);
+  // התמונה תמיד בגובה המסך בדיוק – בלי גלילה. כשיש הרבה תחנות הן מתקרבות וקטנות
+  const gap = Math.max(36, Math.min(GAP, n ? (availH - BOTTOM - TOP) / n : GAP));
+  const k = Math.max(0.45, Math.min(1, gap / 112)); // גודל העיגולים
+  const H = availH;
   const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - BOTTOM - i * gap }); // i === n → התיבה
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
@@ -249,7 +250,7 @@ export default function QuestPage() {
         <div style={st.helpBack} role="dialog" aria-modal="true" aria-label="הסבר על המסע">
           <div style={st.helpCard}>
             <img src="/phoenix-pin.png" alt="" style={{ width: 84, height: 94, objectFit: 'contain', justifySelf: 'center' }} />
-            <h2 style={{ margin: 0, fontSize: 22, textAlign: 'center' }}>{t('quest.title')}</h2>
+            <h2 style={{ margin: 0, fontSize: 22, textAlign: 'center' }}>איך זה עובד?</h2>
             <p style={st.helpP}>{t('quest.sub')}</p>
             <ul style={st.helpList}>
               <li>השביל מתחיל למטה ועולה למעלה. כל עיגול הוא תחנה – מקום אמיתי בארץ.</li>
@@ -266,9 +267,8 @@ export default function QuestPage() {
       ) : null}
       <main style={st.fullPage}>
         <header ref={headRef} style={st.headOverlay}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <ProfileButton size={36} />
-            <h1 style={{ ...st.title, flex: 1 }}>{t('quest.title')}</h1>
             <button type="button" style={st.helpBtn} onClick={() => setHelp(true)} aria-label="הסבר על המסע">
               ?
             </button>
@@ -286,10 +286,17 @@ export default function QuestPage() {
               איפוס המסע (מנהל)
             </button>
           ) : null}
-          {quest.completed?.length ? <p style={{ ...st.sub, fontWeight: 700, color: '#0E7A5C' }}>סיימת את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
+          {quest.completed?.length ? <p style={st.doneChip}>סיימת את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
           {n ? (
-            <div style={st.progress} aria-label={`התקדמות: ${Object.keys(quest.done).filter((id) => ids.includes(id)).length} מתוך ${n}`}>
-              <div style={{ ...st.progressFill, width: `${(places.filter((p) => quest.done[p.id]).length / n) * 100}%` }} />
+            <div style={st.progressWrap}>
+              <div style={st.progress} role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={places.filter((p) => quest.done[p.id]).length} aria-label="התקדמות במסע">
+                <div style={{ ...st.progressFill, width: `${(places.filter((p) => quest.done[p.id]).length / n) * 100}%` }} />
+              </div>
+              <b style={st.progressNum}>
+                <bdi dir="ltr">
+                  {places.filter((p) => quest.done[p.id]).length}/{n}
+                </bdi>
+              </b>
             </div>
           ) : null}
           {/* התחנה שאני בה עכשיו – עם כפתור לכל הפרטים על המקום (בלי לחפש אותה על השביל) */}
@@ -308,9 +315,9 @@ export default function QuestPage() {
         </header>
 
         {!n ? (
-          <p style={st.sub}>המסע עוד לא מוכן. בקרוב!</p>
+          <p style={{ ...st.sub, padding: '140px 20px 0', textAlign: 'center', color: '#fff', fontWeight: 700 }}>המסע עוד לא מוכן. בקרוב!</p>
         ) : (
-          <div ref={box} style={{ ...st.board, ...st.boardFull, height: H }}>
+          <div ref={box} style={{ ...st.board, ...st.boardFull, height: H, overflow: 'hidden' }}>
             <style>{CHEST_CSS}</style>
             <ForestScene width={width} height={H} d={d} pos={pos} n={n} />
             {places.map((p, i) => {
@@ -611,15 +618,19 @@ const CHEST_CSS = `
 
 const INK = '#1F2A33';
 const st = {
-  fullPage: { position: 'relative', maxWidth: 520, margin: '0 auto' },
-  headOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 6, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 10px', background: 'linear-gradient(180deg, rgba(251,248,243,.97) 70%, rgba(251,248,243,0))' },
+  fullPage: { position: 'relative', maxWidth: 520, margin: '0 auto', height: '100dvh', overflow: 'hidden' },
+  // שכבה שקופה מעל התמונה: רק פרופיל, עזרה, קו התקדמות והתחנה הנוכחית – בלי כותרת ובלי רקע שמסתיר את התמונה
+  headOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 8, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 10px', background: 'none' },
+  progressWrap: { display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,.92)', borderRadius: 999, padding: '6px 12px', boxShadow: '0 4px 14px rgba(20,60,10,.18)' },
+  progressNum: { fontSize: 14, fontWeight: 900, color: '#C2520F', fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' },
+  doneChip: { margin: 0, justifySelf: 'center', background: 'rgba(255,255,255,.92)', color: '#0E7A5C', fontWeight: 800, fontSize: 14, borderRadius: 999, padding: '4px 12px', boxShadow: '0 4px 14px rgba(20,60,10,.18)' },
   boardFull: { borderRadius: 0, border: 0, boxShadow: 'none' },
   chestBtn: { position: 'absolute', width: 120, height: 124, border: 0, background: 'none', padding: 0, cursor: 'pointer' },
   chestImg: { width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLocked: { filter: 'grayscale(.55) brightness(.85) drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 16, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
   celebrate: { position: 'fixed', inset: 0, zIndex: 2100, background: 'rgba(14,22,44,.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, overflow: 'hidden' },
-  app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
+  app: { height: '100dvh', overflow: 'hidden', background: '#7CCB48', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 14px 104px', boxSizing: 'border-box', display: 'grid', gap: 10, alignContent: 'start' },
   helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
   helpBack: { position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 },
@@ -629,10 +640,10 @@ const st = {
   helpOk: { marginTop: 6, border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit' },
   title: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
-  progress: { height: 14, borderRadius: 999, background: '#fff', overflow: 'hidden', marginTop: 6, boxShadow: 'inset 0 0 0 2px #E6DED2' },
+  progress: { flex: 1, height: 12, borderRadius: 999, background: '#EFE8DC', overflow: 'hidden' },
   progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#E8782A)', borderRadius: 999, transition: 'width .6s' },
   // היער מצויר ב-ForestScene – הלוח רק מסגרת
-  curCard: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, width: '100%', background: '#fff', border: '2px solid #E8782A', boxShadow: 'none', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
+  curCard: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: '#fff', border: '2px solid #E8782A', boxShadow: '0 6px 18px rgba(20,60,10,.22)', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   curImg: { width: 56, height: 56, flex: '0 0 auto', borderRadius: 14, background: '#FFF0DF center / cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 },
   curBtn: { flex: '0 0 auto', background: '#E8782A', color: '#fff', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: 'none' },
   here: { position: 'absolute', zIndex: 4, width: 68, textAlign: 'center', background: '#1F2A33', color: '#fff', fontSize: 12, fontWeight: 700, borderRadius: 10, padding: '5px 0', boxShadow: '0 3px 10px rgba(0,0,0,.2)', pointerEvents: 'none' },
