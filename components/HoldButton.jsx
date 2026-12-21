@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { canVibrate, haptic } from '../lib/haptics';
+import { unlockAudio } from '../lib/sounds';
 
 // לחיצה ארוכה לסיום: מחזיקים 1.5 שניות, הכפתור מתמלא ואז מאשר
-export default function HoldButton({ onConfirm, label = 'החזק כדי לסיים את ההרפתקה', holdingLabel = 'ממשיכים להחזיק...', ms = 1500, style, disabled = false }) {
+// sound: פונקציה שמנגנת צליל כשהכפתור מתמלא (למשל playStart / playFinish)
+export default function HoldButton({ onConfirm, label = 'החזק כדי לסיים את ההרפתקה', holdingLabel = 'ממשיכים להחזיק...', ms = 1500, style, disabled = false, sound = null }) {
   const [p, setP] = useState(0);
   const raf = useRef(null);
   const t0 = useRef(0);
@@ -17,6 +19,9 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
       if (!done.current) {
         done.current = true;
         if (canVibrate()) haptic(60); // אנדרואיד – רטט ברגע שהלחיצה הארוכה הושלמה
+        try {
+          sound?.();
+        } catch {}
         onConfirm();
       }
       return;
@@ -27,6 +32,7 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
     e.preventDefault();
     if (done.current || disabled) return;
     if (!canVibrate()) haptic(); // אייפון – רטט כשמתחילים להחזיק
+    if (sound) unlockAudio(); // באייפון הצליל חייב "להיפתח" בתוך הלחיצה עצמה
     t0.current = performance.now();
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(tick);
