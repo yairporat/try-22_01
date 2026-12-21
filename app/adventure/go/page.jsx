@@ -460,11 +460,14 @@ export default function GoPage() {
           {/* אימות נקודות: בודקים ב-GPS שהגעת לתחנה הנוכחית (ולמנהל – גם בלי להיות במקום) */}
           {current >= 0 ? <PointsVerify key={stops[current].id} stop={stops[current]} lastFix={lastFix} locStatus={locStatus} admin={admin} onArrived={(by) => markArrived(current, by)} /> : null}
           <div style={st.statsBtns}>
-            <button type="button" style={paused ? st.resumeBtn : st.pauseBtn2} onClick={togglePause}>
-              {paused ? '▶ המשך' : '❚❚ עצירה'}
-            </button>
+            {/* כשכל התחנות הושלמו – כפתור העצירה נעלם, וכפתור הסיום גדל לכל הרוחב */}
+            {allHandled ? null : (
+              <button type="button" style={paused ? st.resumeBtn : st.pauseBtn2} onClick={togglePause}>
+                {paused ? '▶ המשך' : '❚❚ עצירה'}
+              </button>
+            )}
             {allHandled ? (
-              <HoldButton onConfirm={finishAll} sound={playFinish} label="החזק לסיום ההרפתקה" style={{ flex: 1, minHeight: 46 }} />
+              <HoldButton onConfirm={finishAll} sound={playFinish} label="החזק לסיום ההרפתקה" style={{ flex: 1, width: '100%', minHeight: 66, fontSize: 19, borderRadius: 20 }} />
             ) : (
               <button type="button" style={st.finishBtn} onClick={() => setEnding('confirm')}>
                 סיום
@@ -1090,7 +1093,7 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       {group && !group.allFinished ? <p style={{ ...st.small, textAlign: 'center' }}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס.</p> : null}
 
       {/* בטיול בכיוון אחד אין חזרה לנקודת היציאה */}
-      {oneWay ? null : <GoBack wazeOnly origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
+      {oneWay ? null : <GoBack wazeOnly noExtra origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
 
       <button type="button" style={st.primary} onClick={onNew}>
         הרפתקה חדשה
@@ -1271,10 +1274,10 @@ function RouteReplay({ stops, verified, origin, back }) {
         )}
       </svg>
       {/* הציפור – מעל ה-SVG, במיקום שמחושב מהקו */}
-      <div ref={birdRef} style={{ position: 'absolute', left: `${(proj[0].x / W) * 100}%`, top: `${((proj[0].y - 14) / H) * 100}%`, width: 66, height: 50, marginLeft: -33, marginTop: -25, pointerEvents: 'none' }} aria-hidden="true">
+      <div ref={birdRef} style={{ position: 'absolute', left: `${(proj[0].x / W) * 100}%`, top: `${((proj[0].y - 14) / H) * 100}%`, width: 66, height: 58, marginLeft: -33, marginTop: -29, pointerEvents: 'none' }} aria-hidden="true">
         <span className="thv-rflap" />
       </div>
-      <style>{`.thv-rflap { display: block; width: 66px; height: 50px; background: url(/bird/fly.webp) 0 0 / 924px 50px no-repeat; animation: thvRFlap .62s steps(14) infinite; } @keyframes thvRFlap { to { background-position: -924px 0; } }`}</style>
+      <style>{`.thv-rflap { display: block; width: 66px; height: 58px; background: url(/bird/fly-loader.webp) 0 0 / 924px 58px no-repeat; animation: thvRFlap .62s steps(14) infinite; } @keyframes thvRFlap { to { background-position: -924px 0; } }`}</style>
     </div>
   );
 }
@@ -1383,13 +1386,14 @@ function NearEnd({ end, skip }) {
   );
 }
 
-function GoBack({ origin, userPos, lastStop, skip = [], wazeOnly = false }) {
+// noExtra: במסך הסיכום אחרי סיום – רק הדרך הביתה, בלי הצעות לעצירות נוספות
+function GoBack({ origin, userPos, lastStop, skip = [], wazeOnly = false, noExtra = false }) {
   const [drive, setDrive] = useState(null);
   const [extra, setExtra] = useState(null); // הצעות לעצירה בדרך הביתה
   const from = userPos || (hasCoords(lastStop) ? lastStop : null);
   // "עוד עצירה בדרך הביתה?" – מקומות קצרים על הדרך, עם בכמה זמן זה מאריך את הדרך
   useEffect(() => {
-    if (!hasCoords(origin) || !from) return;
+    if (noExtra || !hasCoords(origin) || !from) return;
     let alive = true;
     const q = new URLSearchParams({ lat: from.lat.toFixed(5), lng: from.lng.toFixed(5), olat: origin.lat.toFixed(5), olng: origin.lng.toFixed(5), skip: skip.join(',') });
     fetch(`/api/way-home?${q}`)
@@ -1426,7 +1430,7 @@ function GoBack({ origin, userPos, lastStop, skip = [], wazeOnly = false }) {
           <a href={wazeLink(origin)} onClick={openWaze(origin)} style={{ ...st.navBtn, ...st.waze }}>Waze</a>
         </div>
       )}
-      {extra?.length ? (
+      {!noExtra && extra?.length ? (
         <div style={st.homeStops}>
           <p style={{ margin: 0, fontWeight: 700 }}>רוצים לעצור במקום נוסף בדרך הביתה?</p>
           {extra.map((w) => (

@@ -23,7 +23,8 @@ function areasOf(stops) {
   });
 }
 
-export function TeaserMap({ stops, origin, height = 280 }) {
+// zoomIn: כשהמסך מופיע המפה מתחילה רחוקה ועושה זום-אין ממוקד אל התחנות
+export function TeaserMap({ stops, origin, height = 280, zoomIn = false }) {
   // המפה המאוירת (כמו בעמוד המפה): עיגול מקווקו וסימן שאלה על האזור של כל תחנה, ונקודת היציאה
   const box = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -52,14 +53,23 @@ export function TeaserMap({ stops, origin, height = 280 }) {
           const dLng = a.radiusKm / (111 * Math.cos((a.center.lat * Math.PI) / 180));
           pts.push([a.center.lng - dLng, a.center.lat - dLat], [a.center.lng + dLng, a.center.lat + dLat]);
         });
-        if (hasCoords(origin)) pts.push([origin.lng, origin.lat]);
+        const stopBounds = (() => {
+          const lg = pts.map((p) => p[0]);
+          const lt = pts.map((p) => p[1]);
+          return [[Math.min(...lg), Math.min(...lt)], [Math.max(...lg), Math.max(...lt)]];
+        })();
+        if (hasCoords(origin) && !zoomIn) pts.push([origin.lng, origin.lat]);
         const lngs = pts.map((p) => p[0]);
         const lats = pts.map((p) => p[1]);
+        const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const mid = [(stopBounds[0][0] + stopBounds[1][0]) / 2, (stopBounds[0][1] + stopBounds[1][1]) / 2];
         map = new lib.Map({
           container: box.current,
           style: cartoonStyle(),
-          bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-          fitBoundsOptions: { padding: 30, maxZoom: 13 },
+          // זום-אין: מתחילים ממבט רחב על האזור, ואז "נוחתים" על התחנות
+          ...(zoomIn && !reduce
+            ? { center: mid, zoom: 7 }
+            : { bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], fitBoundsOptions: { padding: 30, maxZoom: 13 } }),
           dragRotate: false,
           attributionControl: { compact: true },
         });
@@ -70,6 +80,12 @@ export function TeaserMap({ stops, origin, height = 280 }) {
           map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: areas.map(circle) } });
           map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': '#E8782A', 'fill-opacity': 0.2 } });
           map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': '#E8782A', 'line-width': 2, 'line-dasharray': [3, 2] } });
+          if (zoomIn && !reduce) {
+            setTimeout(() => {
+              if (!alive) return;
+              map.fitBounds(stopBounds, { padding: 34, maxZoom: 13, duration: 2600, curve: 1.6, essential: true });
+            }, 350);
+          }
         });
         areas.forEach((a) => {
           const el = document.createElement('div');
@@ -92,7 +108,7 @@ export function TeaserMap({ stops, origin, height = 280 }) {
   }, [stops.map((s) => s.id).join(','), origin?.lat, origin?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   if (failed)
     return (
-      <div style={{ height: Math.min(200, height), borderRadius: 22, background: '#F3EDE4', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true">
+      <div style={{ height: typeof height === 'number' ? Math.min(200, height) : height, borderRadius: 22, background: '#F3EDE4', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true">
         <Icon name="question" size={56} />
       </div>
     );
@@ -105,57 +121,49 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
   const plan = adventure.plan || {};
   const total = plan.origin ? plan.totalMinutes : adventure.totalMinutes;
   const start = plan.departAt ? new Date(plan.departAt) : new Date();
-  const firstAt = plan.toStart ? new Date(start.getTime() + plan.toStart.minutes * 60000) : null;
   const endAt = total ? new Date(start.getTime() + total * 60000) : null;
   const types = [...new Set(adventure.stops.map((s) => s.type).filter(Boolean))];
   const facts = [
     ['route', 'תחנות', `${adventure.stops.length}`],
-    ['clock', 'משך ההרפתקה', total ? `כ-${formatMinutes(total)}` : '—'],
+    ['clock', 'משך', total ? `כ-${formatMinutes(total)}` : '—'],
     ['pin', 'אזור', adventure.region || '—'],
     ['boot', 'סגנון', adventure.style || adventure.level || '—'],
   ];
+  // הכל נכנס במסך אחד, בלי גלילה: כותרת, מפה (ממלאת את המקום הפנוי), ריבועים קטנים, לוח זמנים קצר וכפתור
   return (
     <main dir="rtl" className="thv-page" style={s.page}>
-      <button type="button" style={s.back} onClick={onBack}>חזרה</button>
-      <header style={{ display: 'grid', gap: 4 }}>
-        <span style={s.kicker}>ההרפתקה שלכם מחכה</span>
+      <div style={s.topRow}>
+        <button type="button" style={s.back} onClick={onBack}>חזרה</button>
+        {adventure.scores?.average ? (
+          <span style={s.rateChip} aria-label={`דירוג ההרפתקה: ${adventure.scores.average} מתוך 5`}>
+            <Icon name="star" size={16} /> {adventure.scores.average}
+          </span>
+        ) : null}
+      </div>
+      <header style={{ display: 'grid', gap: 2 }}>
+        <span style={s.kicker}>התחנות נחשפות אחרי שמקבלים את ההרפתקה</span>
         <h1 style={s.title}>{adventure.curatedId ? adventure.title : `הרפתקה מסתורית ב${adventure.region}`}</h1>
-        <p style={s.sub}>התחנות נחשפות אחרי שמקבלים את ההרפתקה. בינתיים – כל מה שצריך לדעת:</p>
       </header>
 
-      <TeaserMap stops={adventure.stops} origin={plan.origin} />
-
-      {adventure.scores?.average ? (
-        <section style={s.rating} aria-label={`דירוג ההרפתקה: ${adventure.scores.average} מתוך 5`}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={s.ratingIcon}><Icon name="star" size={24} /></span>
-            <div>
-              <small style={s.muted}>דירוג ההרפתקה</small>
-              <div style={{ fontSize: 24, fontWeight: 800 }}>
-                {adventure.scores.average} <small style={s.muted}>/ 5</small>
-              </div>
-            </div>
-          </div>
-        </section>
-      ) : null}
+      <div style={s.mapWrap}>
+        <TeaserMap stops={adventure.stops} origin={plan.origin} height="100%" zoomIn />
+      </div>
 
       <div style={s.grid}>
         {facts.map(([icon, label, value]) => (
           <div key={label} style={s.fact}>
-            <span style={s.factIcon}><Icon name={icon} size={22} /></span>
-            <small style={s.muted}>{label}</small>
-            <b>{value}</b>
+            <span style={s.factIcon}><Icon name={icon} size={18} /></span>
+            <small style={s.factLbl}>{label}</small>
+            <b style={s.factVal}>{value}</b>
           </div>
         ))}
       </div>
 
       <section style={s.box} aria-label="לוח זמנים">
-        <h2 style={s.h2}>לוח זמנים (בערך)</h2>
         <Row label="יציאה" value={time(start)} />
-        {plan.toStart ? <Row label="נסיעה לתחנה הראשונה" value={`${formatMinutes(plan.toStart.minutes)} · ${Math.round(plan.toStart.km)} ק"מ`} /> : null}
-        {firstAt ? <Row label="הגעה לתחנה הראשונה" value={time(firstAt)} /> : null}
-        {endAt ? <Row label={plan.back ? (plan.end ? `הגעה ל${plan.end.label} (משוער)` : 'חזרה הביתה (משוער)') : 'סיום משוער'} value={time(endAt)} strong /> : null}
-        {types.length ? <Row label="מה מחכה לכם" value={types.join(' · ')} /> : null}
+        {plan.toStart ? <Row label="לתחנה הראשונה" value={`${formatMinutes(plan.toStart.minutes)} · ${Math.round(plan.toStart.km)} ק"מ`} /> : null}
+        {endAt ? <Row label={plan.back ? (plan.end ? `הגעה ל${plan.end.label}` : 'חזרה הביתה') : 'סיום משוער'} value={time(endAt)} strong /> : null}
+        {types.length ? <Row label="מה מחכה" value={types.join(' · ')} last /> : null}
       </section>
 
       <div style={s.footer}>
@@ -170,11 +178,11 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
   );
 }
 
-function Row({ label, value, strong = false }) {
+function Row({ label, value, strong = false, last = false }) {
   return (
-    <div style={s.row}>
+    <div style={{ ...s.row, ...(last ? { borderBottom: 0, paddingBottom: 0 } : null) }}>
       <span style={s.muted}>{label}</span>
-      <span style={strong ? { fontWeight: 800 } : null}>{value}</span>
+      <span style={{ textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, ...(strong ? { fontWeight: 800 } : null) }}>{value}</span>
     </div>
   );
 }
@@ -182,21 +190,22 @@ function Row({ label, value, strong = false }) {
 const INK = '#1F2A33';
 const LINE = '1.5px solid #E6DED2';
 const s = {
-  rating: { background: '#fff', border: LINE, borderRadius: 16, padding: '12px 16px', display: 'grid', gap: 8 },
-  ratingIcon: { width: 42, height: 42, borderRadius: 12, background: '#FFF4EA', color: '#D9691C', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  page: { minHeight: '100dvh', maxWidth: 480, margin: '0 auto', padding: 'calc(16px + env(safe-area-inset-top, 0px)) 18px 150px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
-  back: { justifySelf: 'start', border: LINE, background: '#fff', borderRadius: 999, padding: '7px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK },
-  kicker: { color: '#B4561B', fontWeight: 700, fontSize: 13 },
-  title: { margin: 0, fontSize: 26, fontWeight: 800 },
-  sub: { margin: 0, color: '#6B6157', lineHeight: 1.5 },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 },
-  fact: { background: '#fff', border: LINE, borderRadius: 16, padding: '12px 10px', display: 'grid', justifyItems: 'center', gap: 2, textAlign: 'center' },
-  factIcon: { color: '#B4561B', display: 'flex', marginBottom: 2 },
-  muted: { color: '#6B6157', fontSize: 14 },
-  box: { background: '#fff', border: LINE, borderRadius: 16, padding: '14px 16px', display: 'grid', gap: 10 },
-  h2: { margin: 0, fontSize: 17, fontWeight: 800 },
-  row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderBottom: '1px dashed #E6DED2', paddingBottom: 8 },
-  footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 18px calc(14px + env(safe-area-inset-bottom))', background: 'linear-gradient(180deg, rgba(251,248,243,0), #FBF8F3 30%)', display: 'grid', gap: 8, maxWidth: 480, margin: '0 auto', zIndex: 20 },
-  buy: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 18, padding: '16px 0', cursor: 'pointer', fontFamily: 'inherit' },
-  other: { border: 0, background: 'none', color: '#B4561B', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 },
+  page: { height: '100dvh', overflow: 'hidden', maxWidth: 480, margin: '0 auto', padding: 'calc(10px + env(safe-area-inset-top, 0px)) 16px calc(10px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
+  topRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flex: '0 0 auto' },
+  back: { border: LINE, background: '#fff', borderRadius: 999, padding: '6px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  rateChip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF4EA', color: '#B4561B', borderRadius: 999, padding: '5px 10px', fontWeight: 800, fontSize: 14 },
+  kicker: { color: '#B4561B', fontWeight: 700, fontSize: 12.5 },
+  title: { margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.2 },
+  mapWrap: { flex: '1 1 0', minHeight: 150, display: 'flex', flexDirection: 'column' },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, flex: '0 0 auto' },
+  fact: { background: '#fff', border: LINE, borderRadius: 12, padding: '7px 4px', display: 'grid', justifyItems: 'center', gap: 1, textAlign: 'center', minWidth: 0 },
+  factIcon: { color: '#B4561B', display: 'flex' },
+  factLbl: { color: '#6B6157', fontSize: 11.5 },
+  factVal: { fontSize: 14, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  muted: { color: '#6B6157', fontSize: 13.5, flex: '0 0 auto' },
+  box: { background: '#fff', border: LINE, borderRadius: 14, padding: '9px 14px', display: 'grid', gap: 6, flex: '0 0 auto', fontSize: 14 },
+  row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderBottom: '1px dashed #E6DED2', paddingBottom: 6 },
+  footer: { display: 'grid', gap: 2, flex: '0 0 auto' },
+  buy: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 18, padding: '15px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  other: { border: 0, background: 'none', color: '#B4561B', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, padding: '6px 0' },
 };

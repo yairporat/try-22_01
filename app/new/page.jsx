@@ -394,7 +394,8 @@ function NewAdventure() {
               </span>
             </button>
             {!originDone ? (
-              <button type="button" className="okLink" onClick={() => setOriginDone(true)}>
+              <button type="button" className="okBtn" onClick={() => setOriginDone(true)}>
+                <Icon name="check" size={20} stroke={2.6} />
                 כן, יוצאים מכאן
               </button>
             ) : null}
@@ -432,7 +433,8 @@ function NewAdventure() {
               <span>{whenLabel(date, depart)}</span>
             </button>
             {!whenDone ? (
-              <button type="button" className="okLink" onClick={() => setWhenDone(true)}>
+              <button type="button" className="okBtn" onClick={() => setWhenDone(true)}>
+                <Icon name="check" size={20} stroke={2.6} />
                 כן, יוצאים {whenLabel(date, depart) === 'עכשיו' ? 'עכשיו' : 'בזמן הזה'}
               </button>
             ) : null}
@@ -520,6 +522,12 @@ function NewAdventure() {
         .reveal { animation: thvReveal .35s ease-out both; }
         @keyframes thvReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+        /* "כן, יוצאים מכאן": כפתור כתום מלא ובולט, שברור שצריך ללחוץ עליו כדי להתקדם */
+        .okBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--or); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--or-dark), 0 6px 14px rgba(232,120,42,.35); animation: okPulse 1.8s ease-in-out infinite; }
+        .okBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--or-dark); animation: none; }
+        .okBtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+        @keyframes okPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+        @media (prefers-reduced-motion: reduce) { .okBtn { animation: none; } }
         .okLink { justify-self: center; border: 0; background: none; color: var(--or-ink, #B4561B); font: inherit; font-size: 14px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
         .chip.any { margin-top: 8px; width: 100%; }
         .flyer { display: flex; justify-content: center; height: 196px; padding-top: 4px; }
