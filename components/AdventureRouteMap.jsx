@@ -30,7 +30,8 @@ function routeFits(route, stops) {
 
 // userPos: המיקום שלי (נקודה כחולה, במסך הניווט). focus: התחנה שאליה הולכים עכשיו –
 // שאר התחנות דהויות, קו מקווקו ממני אליה, ו"מרכוז" מראה אותי ואותה
-export default function AdventureRouteMap({ stops, route = null, origin = null, selected = null, onSelect, height = 260, userPos = null, focus = null }) {
+// bare: בלי מסגרת ופינות (מפה על כל המסך). controlsStyle: איפה הכפתורים (מרכוז / מסך מלא)
+export default function AdventureRouteMap({ stops, route = null, origin = null, selected = null, onSelect, height = 260, userPos = null, focus = null, bare = false, controlsStyle = null }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const markers = useRef([]);
@@ -45,10 +46,8 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
   function drawLines() {
     const map = mapRef.current;
     if (!map) return;
+    // רק הדרך של ההרפתקה (בלי קו ישר ממני לתחנה)
     const features = baseLine.current ? [baseLine.current] : [];
-    if (hasCoords(userPos) && focus !== null && hasCoords(stops[focus])) {
-      features.push({ type: 'Feature', properties: { kind: 'straight' }, geometry: { type: 'LineString', coordinates: [[userPos.lng, userPos.lat], [stops[focus].lng, stops[focus].lat]] } });
-    }
     map.getSource('adv-route')?.setData({ type: 'FeatureCollection', features });
   }
   const userFitted = useRef(false);
@@ -192,9 +191,9 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
   }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div style={full ? s.fullWrap : { ...s.wrap, height }} data-noswipe>
+    <div style={full ? s.fullWrap : { ...s.wrap, height, ...(bare ? { borderRadius: 0, border: 0 } : null) }} data-noswipe>
       <div ref={box} style={{ position: 'absolute', inset: 0 }} aria-label="מפת ההרפתקה: התחנות והדרך" role="region" />
-      <div style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : null) }}>
+      <div style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : controlsStyle) }}>
         <LocateButton onClick={center} label={focus !== null ? 'מרכוז: אני והתחנה' : 'מרכוז המפה על ההרפתקה'} style={{ width: 42, height: 42 }} />
         <button type="button" style={{ ...s.btn, padding: '0 10px' }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
           {full ? '✕' : <Icon name="map" size={17} />}

@@ -1,5 +1,6 @@
 'use client';
 
+import { playStart } from '../../lib/sounds';
 import PlaceSheet from '../../components/PlaceSheet';
 import { thumb } from '../../lib/img';
 import FlyingLoader from '../../components/FlyingLoader';
@@ -892,7 +893,7 @@ function AdventurePreview() {
               מחכים ש{group?.owner || 'מי שיצר את ההרפתקה'} יתחיל/תתחיל את ההרפתקה
             </div>
           ) : (
-            <HoldButton onConfirm={handleStart} disabled={starting} label={starting ? 'יוצאים...' : t('adventure.hold')} holdingLabel="ממשיכים להחזיק..." style={{ flex: 1 }} />
+            <HoldButton onConfirm={handleStart} sound={playStart} disabled={starting} label={starting ? 'יוצאים...' : t('adventure.hold')} holdingLabel="ממשיכים להחזיק..." style={{ flex: 1 }} />
           )}
         </div>
       </footer>

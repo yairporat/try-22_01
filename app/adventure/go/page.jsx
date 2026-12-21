@@ -1,10 +1,8 @@
 'use client';
 
-// מצב הרפתקה: למעלה מפה עם התחנות והמיקום שלך, ומתחת רשימת התחנות לפי הסדר (ציר זמן).
-// התחנה הנוכחית מסומנת "אתה כאן", תחנות שהושלמו ב-✓ ותחנות שדילגת עליהן באפור.
-// למטה: "אמת הגעה" (GPS בתוך הרדיוס של המקום) או "דלג". לחיצה על תחנה פותחת מסך גדול עם כל הפרטים,
-// וגם בו אפשר לאמת או לדלג. אחרי כל התחנות – לחיצה ארוכה על "סיום ההרפתקה" ומסך סיכום.
-// מנהל מחובר יכול לאמת תחנה בלי להיות במקום (לבדיקות).
+// מצב הרפתקה: מפה על כל המסך, למעלה שם ההרפתקה, ולמטה רצועת תחנות שגוללים לצדדים (התחנה הנוכחית בכתום)
+// ומלבן עם הזמן, התחנות והנקודות + עצירה (הזמן נעצר) וסיום ואימות נקודות. מנהל יכול לאמת בלי להיות במקום.
+// בסוף: דירוג ההרפתקה שורה אחרי שורה, ואז סיכום עם המסלול המצויר והציפור שעפה בו.
 
 import { thumb } from '../../../lib/img';
 import FlyingLoader from '../../../components/FlyingLoader';
@@ -21,7 +19,9 @@ import { BTN, BTN_SOFT } from '../../../lib/ui';
 import PlaceInfo from '../../../components/PlaceInfo';
 import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink, driveApps, openNavApp } from '../../../lib/travel';
 import { equipmentFor } from '../../../lib/equipment';
-import { loadVisited, recordVisit } from '../../../lib/visited';
+import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
+import ProfileButton from '../../../components/ProfileButton';
+import { playFinish } from '../../../lib/sounds';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
@@ -75,6 +75,16 @@ export default function GoPage() {
   const [rateFor, setRateFor] = useState(null); // התחנה שמדרגים עכשיו
   const [ending, setEnding] = useState(null); // null | 'confirm' | 'reason'
   const [skipFor, setSkipFor] = useState(null); // התחנה שמבקשים לדלג עליה
+  const [viewed, setViewed] = useState(null); // התחנה שרואים עכשיו ברצועה (גוללים לצדדים)
+  const bottomRef = useRef(null);
+  // הגובה של החלק התחתון – כדי שכפתורי המפה יהיו מעליו
+  useEffect(() => {
+    const el = bottomRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--thv-bottom', `${el.getBoundingClientRect().height + 96}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   const lastFix = useRef(null);
   const { admin } = useSite();
 
@@ -168,12 +178,24 @@ export default function GoPage() {
   // ---- אחרי שמירת דירוג (או דילוג) לתחנה ----
   async function finishStop(index, ratingData) {
     const s = stops[index];
-    const v = { ...trip.verified[s.id], rating: ratingData?.rating || null, review: ratingData?.review || '', share: ratingData?.share !== false, photos: ratingData?.photos || [] };
+    // אפשר לחזור לתחנה שכבר הושלמה ולהוסיף דירוג / תמונות – בלי למחוק את מה שכבר נשמר
+    const prev = trip.verified[s.id] || {};
+    const v = {
+      ...prev,
+      rating: ratingData?.rating || prev.rating || null,
+      review: ratingData?.review || prev.review || '',
+      share: ratingData ? ratingData.share !== false : prev.share !== false,
+      photos: [...new Set([...(prev.photos || []), ...(ratingData?.photos || [])])],
+    };
     const next = { ...trip, verified: { ...trip.verified, [s.id]: v } };
+    try {
+      addVisitPhotos(s.id, v.photos); // התמונות נשמרות גם במפה שלי (לחיצה על הציפור)
+    } catch {}
     // עוברים אוטומטית לתחנה הבאה שעוד לא הושלמה (בסוף – מסך הסיום בלחיצה ארוכה)
     next.current = nextOpen(next, index);
     setRateFor(null);
     setDetail(null);
+    setViewed(null);
     const runId = await ensureRun(next);
     next.runId = runId;
     if (runId) {
@@ -276,6 +298,10 @@ export default function GoPage() {
           saveTrip(null);
           router.push('/');
         }}
+        onNew={() => {
+          saveTrip(null);
+          router.push('/new');
+        }}
       />
     );
   }
@@ -328,123 +354,115 @@ export default function GoPage() {
     );
   }
 
-  // ---- רשימת התחנות ----
+  // ---- מצב הרפתקה: מפה על כל המסך, למעלה השם, למטה התחנות (גוללים לצדדים) והסיכום ----
+  const paused = !!trip.pausedAt;
+  const earned = adventurePoints(stops.filter((s) => trip.verified[s.id]));
+  function togglePause() {
+    if (paused) update({ ...trip, pausedAt: null, pausedTotal: (trip.pausedTotal || 0) + (Date.now() - trip.pausedAt) });
+    else update({ ...trip, pausedAt: Date.now() });
+  }
   return (
-    <main dir="rtl" style={st.listPage} className="thv-page thv-wide">
-      <div style={st.hero}>
-        <AdventureRouteMap stops={stops} route={trip.adventure.route} origin={trip.adventure.plan?.origin || null} userPos={userPos} selected={current >= 0 ? current : null} focus={current >= 0 ? current : null} height={280} onSelect={(i) => setDetail(i)} />
-      </div>
+    <main dir="rtl" style={st.modePage}>
+      <AdventureRouteMap
+        stops={stops}
+        route={trip.adventure.route}
+        origin={trip.adventure.plan?.origin || null}
+        userPos={userPos}
+        selected={viewed ?? (current >= 0 ? current : null)}
+        focus={current >= 0 ? current : null}
+        height="100dvh"
+        bare
+        controlsStyle={{ top: 'auto', bottom: 'calc(var(--thv-bottom, 400px) + env(safe-area-inset-bottom, 0px))' }}
+        onSelect={(i) => setViewed(i)}
+      />
 
-      <section style={st.listSheet}>
-        <header style={st.top}>
-          <div style={{ minWidth: 0 }}>
-            <p style={st.kicker}>מצב הרפתקה</p>
-            <h1 style={st.h1}>{trip.adventure.title}</h1>
-            <p style={st.progressText}>
-              {verifiedCount} מתוך {stops.length} תחנות הושלמו{Object.keys(skipped).length ? ` · דילגת על ${stops.filter((x) => skipped[x.id]).length}` : ''}
-            </p>
-            <p style={{ ...st.progressText, fontWeight: 800, color: '#C2520F' }}>ההרפתקה שווה <bdi dir="ltr">{adventurePoints(stops)}</bdi> נקודות</p>
+      <header style={st.modeHead}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <ProfileButton size={36} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p style={st.kicker}>מצב הרפתקה{paused ? ' · בהפסקה' : ''}</p>
+            <h1 style={{ ...st.h1, fontSize: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{trip.adventure.title}</h1>
           </div>
-          <div style={{ display: 'grid', gap: 6, flex: '0 0 auto' }}>
-            <button type="button" style={st.pauseBtn} onClick={() => router.push('/')}>
-              עצירה
+        </div>
+        <div style={st.progress} aria-hidden="true">
+          {stops.map((s, i) => (
+            <span key={s.id} style={{ ...st.seg, height: 7, background: trip.verified[s.id] ? '#3FAE5A' : skipped[s.id] ? '#B9C3CF' : i === current ? '#E8782A' : '#E6DED2' }} />
+          ))}
+        </div>
+      </header>
+
+      <div style={st.modeBottom} ref={bottomRef}>
+        {/* הרפתקה קבוצתית: הסטטוס של כל משתתף */}
+        {trip.invite ? <GroupStrip group={group} stops={stops} /> : null}
+        {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
+
+        {/* התחנות – גוללים לצדדים. התחנה הנוכחית מסומנת בכתום */}
+        <StopCarousel
+          stops={stops}
+          trip={trip}
+          current={current}
+          viewed={viewed}
+          onViewed={setViewed}
+          userPos={userPos}
+          plan={plan}
+          group={group}
+          renderActions={(s, i) => {
+            const done = trip.verified[s.id];
+            if (i === current && !done)
+              return (
+                <CurrentActions compact stop={s} index={i} userPos={userPos} locStatus={locStatus} lastFix={lastFix} admin={admin} onArrived={(by) => markArrived(i, by)} onSkip={() => setSkipFor(i)} onOpen={() => setDetail(i)} />
+              );
+            return (
+              <div style={st.cardBtns}>
+                <button type="button" style={st.cardBtnSoft} onClick={() => setDetail(i)}>
+                  פרטים
+                </button>
+                {done ? (
+                  <button type="button" style={st.cardBtn} onClick={() => setRateFor(i)}>
+                    {done.rating ? 'עוד תמונה / דירוג' : 'דירוג ותמונה'}
+                  </button>
+                ) : null}
+              </div>
+            );
+          }}
+        />
+
+        {/* הסיכום: זמן, תחנות, ניקוד – ועצירה / סיום */}
+        <div style={st.statsBox}>
+          <div style={st.statsRow}>
+            <span style={st.statCell}>
+              <b style={st.statVal}>
+                <Elapsed trip={trip} />
+              </b>
+              <small style={st.statLbl}>זמן</small>
+            </span>
+            <span style={st.statCell}>
+              <b style={st.statVal}>
+                {verifiedCount}/{stops.length}
+              </b>
+              <small style={st.statLbl}>תחנות</small>
+            </span>
+            <span style={st.statCell}>
+              <b style={st.statVal}>
+                <img src="/coin.png" alt="" style={{ width: 18, height: 18, verticalAlign: '-3px' }} /> <bdi dir="ltr">{earned}</bdi>
+              </b>
+              <small style={st.statLbl}>מתוך {adventurePoints(stops)}</small>
+            </span>
+          </div>
+          <div style={st.statsBtns}>
+            <button type="button" style={paused ? st.resumeBtn : st.pauseBtn2} onClick={togglePause}>
+              {paused ? '▶ המשך' : '❚❚ עצירה'}
             </button>
-            {!allHandled && (
-              <button type="button" style={st.endBtn} onClick={() => setEnding('confirm')}>
-                סיום מוקדם
+            {allHandled ? (
+              <HoldButton onConfirm={finishAll} sound={playFinish} label="החזק לסיום ואימות נקודות" style={{ flex: 2, minHeight: 46 }} />
+            ) : (
+              <button type="button" style={st.finishBtn} onClick={() => setEnding('confirm')}>
+                סיום ואימות נקודות
               </button>
             )}
           </div>
-        </header>
-        <div style={st.progress} aria-hidden="true">
-          {stops.map((s, i) => (
-            <span key={s.id} style={{ ...st.seg, background: trip.verified[s.id] ? '#58CC02' : skipped[s.id] ? '#B9C3CF' : i === current ? '#E8782A' : '#E6DED2' }} />
-          ))}
         </div>
-
-        <h2 style={st.tourTitle}>רשימת התחנות</h2>
-        <ol style={st.timeline}>
-          {stops.map((s, i) => {
-            const done = trip.verified[s.id];
-            const sk = !done && skipped[s.id];
-            const isCur = i === current;
-            // כמה זמן נסיעה מהמקום שבו אני נמצא עכשיו (אם אין מיקום – מהתחנה הקודמת)
-            // רק בתחנה הנוכחית (שאליה נוסעים עכשיו)
-            const driveMin = !isCur ? null : userPos && hasCoords(s) ? estimateDrive(userPos, s).minutes : (i === 0 ? plan.toStart : plan.between?.[i - 1])?.minutes;
-            const airM = userPos && hasCoords(s) ? airKm(userPos, s) * 1000 : null; // מרחק ממני (בקו אווירי)
-            const dot = done ? '#22A06B' : sk ? '#B9C3CF' : isCur ? '#F26B1D' : '#D5DFEB';
-            return (
-              <li key={s.id} style={st.tItem}>
-                <div style={st.rail} aria-hidden="true">
-                  <span style={{ ...st.dot, borderColor: dot, background: isCur ? dot : '#fff' }}>{done ? '✓' : ''}</span>
-                  {i < stops.length - 1 && <span style={st.railLine} />}
-                </div>
-                <div style={{ flex: 1, minWidth: 0, paddingBottom: 14 }}>
-                  <p style={st.tLabel}>
-                    תחנה {i + 1}
-                    {isCur && <span style={st.here}>אתה כאן</span>}
-                    {done && <span style={st.doneTag}>{done.by === 'admin' ? 'אומת ע"י מנהל' : 'הגעת'}</span>}
-                    {sk && <span style={st.skipTag}>דילגת</span>}
-                    {s.onTheWay && <span style={st.skipTag}>תחנה בדרך</span>}
-                  </p>
-                  <div
-                    style={{ ...st.tCard, cursor: 'default', ...(isCur ? st.tCardCur : null), ...(sk ? { opacity: 0.6 } : null) }}
-                    aria-current={isCur ? 'step' : undefined}
-                  >
-                    <span style={{ ...st.tThumb, ...(s.image ? { backgroundImage: `url(${thumb(s.image, 384)})` } : null) }} aria-hidden="true">
-                      {s.image ? null : <TypeIcon type={s.type} size={24} />}
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 4 }}>
-                      <b style={st.tName}>{s.name}</b>
-                      {s.description ? <span style={st.tDesc}>{s.description}</span> : <span style={st.tDesc}><TypeIcon type={s.type} /> {s.type}</span>}
-                      <span style={st.tMetrics}>
-                        <span><b style={st.metric}>{s.visitMinutes || ''}</b>/דק'</span>
-                        {airM !== null ? <span><Icon name="pin" size={14} style={{ verticalAlign: '-2px' }} /> <b style={st.metric}>{airM < 1000 ? `${Math.round(airM)} מ'` : formatKm(airM / 1000)}</b> ממך</span> : null}
-                        {driveMin ? <span><Icon name="car" size={14} style={{ verticalAlign: '-2px' }} /> <b style={st.metric}>{formatMinutes(driveMin)}</b>{userPos ? ' נסיעה' : ''}</span> : null}
-                        <span style={st.tType}><TypeIcon type={s.type} /> {s.type}</span>
-                      </span>
-                    </span>
-                    <button type="button" style={{ ...(isCur ? BTN : BTN_SOFT), ...st.detailBtn }} onClick={() => setDetail(i)} aria-label={`פרטי התחנה ${s.name}`}>
-                      פרטי התחנה
-                    </button>
-                  </div>
-                  {/* הרפתקה קבוצתית: האייקון של מי שכבר הגיע לתחנה הזו, ושל מי שבדרך אליה עכשיו */}
-                  <StopFaces group={group} stop={s} index={i} />
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      {/* הרפתקה קבוצתית: הסטטוס של כל משתתף – באיזו תחנה הוא, כמה תחנות עבר, ואם סיים */}
-      {trip.invite ? <GroupStrip group={group} stops={stops} /> : null}
-
-      {/* טיול בכיוון אחד: אחרי כל התחנות, לפני שמסיימים – עוד מקום ליד נקודת הסיום */}
-      {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
-
-      <footer style={{ ...st.footer, bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))', paddingBottom: 26 }}>
-        <div style={st.footInner}>
-          {allHandled ? (
-            <>
-              <p style={st.eta}>{stops.some((s) => skipped[s.id]) ? 'סיימת את המסלול (דילגת על חלק מהתחנות)' : 'עברת את כל התחנות!'}</p>
-              <HoldButton onConfirm={finishAll} />
-            </>
-          ) : (
-            <CurrentActions
-              stop={stops[current]}
-              index={current}
-              userPos={userPos}
-              locStatus={locStatus}
-              lastFix={lastFix}
-              admin={admin}
-              onArrived={(by) => markArrived(current, by)}
-              onSkip={() => setSkipFor(current)}
-              onOpen={() => setDetail(current)}
-            />
-          )}
-        </div>
-      </footer>
+      </div>
 
       {rateFor !== null && <RateModal stop={stops[rateFor]} onSave={(r) => finishStop(rateFor, r)} onSkip={() => finishStop(rateFor, null)} />}
       {skipModal}
@@ -563,7 +581,7 @@ function useVerify(stop, lastFix, onArrived) {
 }
 
 // הכפתורים בתחתית: אמת הגעה / דלג (+ אימות מנהל), עם ההודעות של האימות
-function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrived, onSkip }) {
+function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrived, onSkip, compact = false }) {
   return (
     <>
       {verify.state === 'far' && (
@@ -583,15 +601,15 @@ function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrive
         </div>
       )}
       <div style={st.actionRow}>
-        <button type="button" style={st.primary} onClick={check} disabled={verify.state === 'checking'}>
+        <button type="button" style={compact ? { ...st.primary, minHeight: 44, padding: '9px 0', fontSize: 16 } : st.primary} onClick={check} disabled={verify.state === 'checking'}>
           {verify.state === 'checking' ? 'בודקים מיקום...' : 'אמת הגעה'}
         </button>
-        <button type="button" style={st.skipBtn} onClick={onSkip}>
+        <button type="button" style={compact ? { ...st.skipBtn, minHeight: 44, padding: '9px 0', fontSize: 15 } : st.skipBtn} onClick={onSkip}>
           דלג ←
         </button>
       </div>
       {admin && (
-        <button type="button" style={st.adminBtn} onClick={() => onArrived('admin')}>
+        <button type="button" style={compact ? { ...st.adminBtn, padding: '6px 0', fontSize: 13 } : st.adminBtn} onClick={() => onArrived('admin')}>
           אימות מנהל (בלי להיות במקום)
         </button>
       )}
@@ -601,9 +619,19 @@ function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrive
 }
 
 // בתחתית הרשימה: התחנה הנוכחית, כמה רחוק היא, ואמת / דלג
-function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArrived, onSkip, onOpen }) {
+function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArrived, onSkip, onOpen, compact = false }) {
   const v = useVerify(stop, lastFix, onArrived);
   const air = userPos && hasCoords(stop) ? airKm(userPos, stop) * 1000 : null;
+  // ברצועת התחנות: רק הכפתורים (השם והמרחק כבר מופיעים בכרטיס)
+  if (compact)
+    return (
+      <div style={{ display: 'grid', gap: 6 }}>
+        <VerifyButtons compact stop={stop} {...v} locStatus={locStatus} admin={admin} onArrived={onArrived} onSkip={onSkip} />
+        <button type="button" style={st.cardLink} onClick={onOpen}>
+          פרטי התחנה וניווט ›
+        </button>
+      </div>
+    );
   return (
     <>
       <button type="button" style={st.curRow} onClick={onOpen}>
@@ -619,6 +647,100 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
   );
 }
 
+
+// הזמן שעבר מתחילת ההרפתקה, בלי ההפסקות
+function elapsedMs(trip) {
+  const now = trip.pausedAt || trip.ended?.at || Date.now();
+  return Math.max(0, now - (trip.startedAt || now) - (trip.pausedTotal || 0));
+}
+function fmtClock(ms) {
+  const m = Math.floor(ms / 60000);
+  const h = Math.floor(m / 60);
+  return h ? `${h}:${String(m % 60).padStart(2, '0')}` : `${m} דק'`;
+}
+function Elapsed({ trip }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (trip.pausedAt) return undefined;
+    const id = setInterval(() => tick((n) => n + 1), 15000);
+    return () => clearInterval(id);
+  }, [trip.pausedAt]);
+  return <bdi>{fmtClock(elapsedMs(trip))}</bdi>;
+}
+
+// רצועת התחנות: כרטיס לכל תחנה, גוללים לצדדים. התחנה הנוכחית מסומנת בכתום ונגללת למרכז
+function StopCarousel({ stops, trip, current, viewed, onViewed, userPos, group, renderActions }) {
+  const ref = useRef(null);
+  const skipScroll = useRef(false);
+  const target = viewed ?? (current >= 0 ? current : stops.length - 1);
+  // כשהתחנה הנבחרת משתנה (לחיצה על ציפור במפה / מעבר לתחנה הבאה) – גוללים אליה
+  useEffect(() => {
+    const el = ref.current?.children[target];
+    if (!el) return;
+    if (skipScroll.current) {
+      skipScroll.current = false;
+      return;
+    }
+    el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [target]);
+  // כשגוללים ביד – הכרטיס שבמרכז הופך לנבחר (והמפה מראה אותו)
+  const timer = useRef(null);
+  function onScroll() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const box = ref.current;
+      if (!box) return;
+      const mid = box.getBoundingClientRect().left + box.clientWidth / 2;
+      let best = 0;
+      let bestD = Infinity;
+      [...box.children].forEach((c, i) => {
+        const r = c.getBoundingClientRect();
+        const d = Math.abs(r.left + r.width / 2 - mid);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      if (best !== target) {
+        skipScroll.current = true;
+        onViewed(best === current ? null : best);
+      }
+    }, 120);
+  }
+  return (
+    <div ref={ref} style={st.carousel} onScroll={onScroll} data-noswipe>
+      {stops.map((s, i) => {
+        const done = trip.verified[s.id];
+        const wasSkipped = trip.skipped?.[s.id];
+        const isCur = i === current;
+        const air = userPos && hasCoords(s) ? airKm(userPos, s) * 1000 : null;
+        return (
+          <article key={s.id} style={{ ...st.sCard, ...(isCur ? st.sCardCur : done ? st.sCardDone : wasSkipped ? { opacity: 0.75 } : null) }}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <span style={{ ...st.sThumb, ...(s.image ? { backgroundImage: `url(${thumb(s.image, 384)})` } : null) }} aria-hidden="true">
+                {s.image ? null : <TypeIcon type={s.type} size={24} />}
+              </span>
+              <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+                <p style={st.sLabel}>
+                  <span style={{ ...st.num, width: 20, height: 20, fontSize: 11, background: done ? '#3FAE5A' : wasSkipped ? '#9AA8B8' : isCur ? '#F26B1D' : '#C9B9A6' }}>{done ? '✓' : i + 1}</span>
+                  {isCur ? <span style={st.here}>אתה כאן</span> : done ? <span style={st.doneTag}>הושלמה</span> : wasSkipped ? <span style={st.skipTag}>דילגת</span> : <span>תחנה {i + 1} מתוך {stops.length}</span>}
+                  {trip.invite ? <StopFaces group={group} stopId={s.id} /> : null}
+                </p>
+                <b style={st.sName}>{s.name}</b>
+                <small style={st.sMeta}>
+                  {s.type}
+                  {air !== null && !done ? ` · ${air < 1000 ? `${Math.round(air)} מ'` : formatKm(air / 1000)} ממך` : ''}
+                  {done?.photos?.length ? ` · ${done.photos.length} תמונות` : ''}
+                </small>
+              </div>
+            </div>
+            {renderActions(s, i)}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
 
 // ---------- דף פרטי תחנה ----------
 function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, locStatus, lastFix, admin, onBack, onArrived, onSkip }) {
@@ -839,121 +961,270 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 }
 
 // ---------- מסך סיום ----------
-function Summary({ trip, group, userPos, onDone, onHome }) {
+function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   const [busy, setBusy] = useState(false);
-  const [worth, setWorth] = useState(null); // "האם הנסיעה הייתה שווה?" אגודל למעלה = 3 / למטה = 1
   const stops = trip.adventure.stops;
   const done = stops.filter((s) => trip.verified[s.id]).length;
   const complete = trip.ended.status === 'completed' && done === stops.length;
+  const origin = trip.adventure.plan?.origin || null;
+  const oneWay = !!trip.adventure.plan?.end;
 
   async function finish(final) {
     setBusy(true);
-    await onDone(worth ? { ...(final || {}), worth } : final);
+    await onDone(final);
     setBusy(false);
   }
 
+  // שלב 1: דירוג ההרפתקה (או למה לא יצאתם, כשלא הגעתם לאף תחנה)
+  if (!trip.finishSent) {
+    if (done === 0)
+      return (
+        <main dir="rtl" className="thv-page" style={{ ...st.page, justifyContent: 'center' }}>
+          <section style={st.box}>
+            <NoStopsReason busy={busy} initial={trip.ended.reason} onSubmit={finish} />
+          </section>
+        </main>
+      );
+    return <RateAdventure busy={busy} askWorth={complete && !oneWay} title={trip.adventure.title} onSubmit={finish} />;
+  }
+
+  // שלב 2: סיכום – המסלול מצויר עם הציפור, הנתונים, וחזרה הביתה
+  const earned = adventurePoints(stops.filter((s) => trip.verified[s.id]));
   return (
-    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 40 }}>
-      <section style={st.doneHead}>
-        <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name={complete ? 'star' : 'flag'} size={48} stroke={1.8} /></div>
-        <h1 style={{ ...st.h1, textAlign: 'center' }}>{complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה נעצרה'}</h1>
-        <p style={st.progressText}>{trip.adventure.title} · {done} מתוך {stops.length} תחנות</p>
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 12 }}>
+      <header style={{ textAlign: 'center', display: 'grid', gap: 2, marginTop: 4 }}>
+        <h1 style={{ ...st.h1, fontSize: 24 }}>{complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה'}</h1>
+        <p style={st.progressText}>{trip.adventure.title}</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
-        {complete ? (
-          <div style={st.reward} role="status"><img src="/coin.png" alt="" style={st.coin} /><b><bdi dir="ltr">+{adventurePoints(trip.adventure.stops)}</bdi> נקודות</b>{trip.coins ? <span style={{ color: '#A07A2A' }}> · יש לך {trip.coins}</span> : null}</div>
-        ) : (
-          <p style={st.small}>
-            הרפתקה נחשבת שהושלמה (ומקבלים מטבעות) רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.
-            {done ? ` ${done === 1 ? 'המקום שהיית בו נשמר' : `${done} המקומות שהיית בהם נשמרו`} במפה שלך.` : ''}
-          </p>
-        )}
-        {trip.achievements?.length ? (
-          <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 6 }} aria-label="הישגים חדשים">
-            {trip.achievements.map((a) => (
-              <li key={a.id} style={{ background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
-                <span aria-hidden="true" style={{ color: '#B4561B', display: 'flex' }}><Icon name={achIcon(a.icon)} size={22} /></span>
-                <span style={{ flex: 1 }}>הישג חדש: {a.title}</span>
-                <bdi dir="ltr" style={{ color: '#B4470F' }}>+{ACHIEVEMENT_REWARD}</bdi>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {/* הרפתקה קבוצתית: מי סיים, והבונוס כשכולם מסיימים */}
-        {group ? (
-          <div style={{ marginTop: 12, width: '100%' }}>
-            {!group.allFinished ? <p style={st.small}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס. נעדכן אותך כשזה יקרה.</p> : null}
-          </div>
-        ) : null}
+      </header>
+
+      <RouteReplay stops={stops} verified={trip.verified} origin={origin} back={!oneWay} />
+
+      <section style={st.recapStats}>
+        <span style={st.statCell}>
+          <b style={st.statVal}>{fmtClock(elapsedMs(trip))}</b>
+          <small style={st.statLbl}>זמן הרפתקה</small>
+        </span>
+        <span style={st.statCell}>
+          <b style={st.statVal}>
+            {done}/{stops.length}
+          </b>
+          <small style={st.statLbl}>תחנות</small>
+        </span>
+        <span style={st.statCell}>
+          <b style={st.statVal}>
+            <img src="/coin.png" alt="" style={{ width: 18, height: 18, verticalAlign: '-3px' }} /> <bdi dir="ltr">{complete ? earned : 0}</bdi>
+          </b>
+          <small style={st.statLbl}>נקודות</small>
+        </span>
       </section>
-
-      <section style={st.box}>
-        {trip.finishSent ? (
-          <p style={{ ...st.success, margin: 0 }}>
-            תודה!{trip.final?.rating ? ` דירגת את ההרפתקה ${trip.final.rating}/5.` : ''}
-          </p>
-        ) : done === 0 ? (
-          <NoStopsReason busy={busy} initial={trip.ended.reason} onSubmit={finish} />
-        ) : (
-          <>
-          {/* בטיול בכיוון אחד (נקודת סיום אחרת), או כשלא סיימו את כל התחנות – לא שואלים */}
-          {trip.adventure.plan?.end || !complete ? null : (
-          <div role="radiogroup" aria-label="האם הנסיעה הייתה שווה?" style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
-            <b style={{ fontSize: 17 }}>האם הנסיעה הייתה שווה?</b>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {[
-                [3, 'thumbUp', 'כן, הייתה שווה'],
-                [1, 'thumbDown', 'לא הייתה שווה'],
-              ].map(([v, label, aria]) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={worth === v}
-                  aria-label={aria}
-                  onClick={() => setWorth(worth === v ? null : v)}
-                  style={{ flex: 1, padding: '10px 4px', borderRadius: 14, display: 'flex', justifyContent: 'center', cursor: 'pointer', fontFamily: 'inherit', border: worth === v ? '1.5px solid #E8782A' : '1.5px solid #E6DED2', background: worth === v ? '#FFF4EA' : '#fff', color: '#1F2A33' }}
-                >
-                  <Icon name={label} size={28} style={{ color: worth === v ? '#D9691C' : '#6B6157' }} />
-                </button>
-              ))}
-            </div>
-          </div>
-          )}
-          <PhoenixRating
-            title="איך הייתה ההרפתקה?"
-            placeholder="ביקורת על ההרפתקה כולה"
-            submitLabel="שליחה"
-            skipLabel="דלג"
-            busy={busy}
-            onSubmit={finish}
-            onSkip={() => finish(null)}
-          />
-          </>
-        )}
-      </section>
-
-      <AdventureRouteMap stops={stops} route={trip.adventure.route} origin={trip.adventure.plan?.origin || null} height={240} />
-
-      <ol style={st.cards}>
-        {stops.map((s, i) => {
-          const v = trip.verified[s.id];
-          return (
-            <li key={s.id} style={st.sumItem}>
-              <span style={{ ...st.num, background: v ? '#22A06B' : '#CBD5E1' }}>{v ? '✓' : '–'}</span>
-              <span style={{ flex: 1 }}>{i + 1}. {s.name}</span>
-              <span style={st.small}>{v ? (v.rating ? `${v.rating}/5` : 'הגעת') : trip.skipped?.[s.id] ? 'דילגת' : 'לא הגעת'}</span>
+      {!complete ? (
+        <p style={{ ...st.small, textAlign: 'center' }}>
+          נקודות מקבלים רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.{done ? ' המקומות שהיית בהם נשמרו במפה שלך.' : ''}
+        </p>
+      ) : null}
+      {trip.achievements?.length ? (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }} aria-label="הישגים חדשים">
+          {trip.achievements.map((a) => (
+            <li key={a.id} style={{ background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+              <span aria-hidden="true" style={{ color: '#B4561B', display: 'flex' }}>
+                <Icon name={achIcon(a.icon)} size={22} />
+              </span>
+              <span style={{ flex: 1 }}>הישג חדש: {a.title}</span>
+              <bdi dir="ltr" style={{ color: '#B4470F' }}>+{ACHIEVEMENT_REWARD}</bdi>
             </li>
-          );
-        })}
-      </ol>
+          ))}
+        </ul>
+      ) : null}
+      {group && !group.allFinished ? <p style={{ ...st.small, textAlign: 'center' }}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס.</p> : null}
 
-      {/* בטיול בכיוון אחד ההמלצה על עוד תחנה מופיעה לפני הסיום, לא כאן */}
-      {trip.adventure.plan?.end ? null : <GoBack origin={trip.adventure.plan?.origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
+      {/* בטיול בכיוון אחד אין חזרה לנקודת היציאה */}
+      {oneWay ? null : <GoBack wazeOnly origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
 
-      <button type="button" style={st.primary} disabled={busy} onClick={async () => { if (!trip.finishSent) await finish(null); onHome(); }}>
+      <button type="button" style={st.primary} onClick={onNew}>
+        הרפתקה חדשה
+      </button>
+      <button type="button" style={st.cardLink} onClick={onHome}>
         חזרה למסך הבית
       </button>
     </main>
+  );
+}
+
+// דירוג ההרפתקה: שורה אחרי שורה, ולמעלה סרגל התקדמות
+function RateAdventure({ busy, askWorth, title, onSubmit }) {
+  const [worth, setWorth] = useState(null); // אגודל למעלה = 3 / למטה = 1
+  const [rating, setRating] = useState(0);
+  const [text, setText] = useState('');
+  const steps = askWorth ? 3 : 2;
+  const step = !askWorth || worth ? (rating ? steps : steps - 1) : 1; // כמה שורות כבר רואים
+  const doneCount = (askWorth && worth ? 1 : 0) + (rating ? 1 : 0) + (rating && text.trim() ? 1 : 0);
+  const rowRef = useRef([]);
+  useEffect(() => {
+    const el = rowRef.current[step - 1];
+    if (el && step > 1) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [step]);
+  const send = (skip) => onSubmit(skip ? (worth ? { worth } : null) : { rating, review: text.trim(), worth: worth || undefined });
+  let n = 0;
+  return (
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))' }}>
+      <div style={st.rateBar} role="progressbar" aria-valuemin={0} aria-valuemax={steps} aria-valuenow={doneCount}>
+        {Array.from({ length: steps }, (_, i) => (
+          <span key={i} style={{ ...st.rateSeg, background: i < doneCount ? '#E8782A' : '#EDE4D8' }} />
+        ))}
+      </div>
+      <header style={{ textAlign: 'center', display: 'grid', gap: 2 }}>
+        <h1 style={{ ...st.h1, fontSize: 23 }}>איך היה?</h1>
+        <p style={st.progressText}>{title}</p>
+      </header>
+
+      {askWorth ? (
+        <section ref={(el) => (rowRef.current[n++] = el)} style={{ ...st.rateRow, animation: 'thvRowIn .35s ease both' }} role="radiogroup" aria-label="האם הנסיעה הייתה שווה?">
+          <b style={st.rateQ}>האם הנסיעה הייתה שווה?</b>
+          <div style={{ display: 'flex', gap: 10 }}>
+            {[
+              [3, 'thumbUp', 'כן, שווה'],
+              [1, 'thumbDown', 'לא ממש'],
+            ].map(([v, icon, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={worth === v} onClick={() => setWorth(v)} style={{ ...st.worthBtn, ...(worth === v ? st.worthOn : null) }}>
+                <Icon name={icon} size={30} style={{ color: worth === v ? '#D9691C' : '#6B6157' }} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {step >= (askWorth ? 2 : 1) ? (
+        <section ref={(el) => (rowRef.current[n++] = el)} style={{ ...st.rateRow, animation: 'thvRowIn .35s ease both' }}>
+          <b style={st.rateQ}>כמה ציפורים נותנים להרפתקה?</b>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 2 }} role="radiogroup" aria-label="דירוג">
+            {[1, 2, 3, 4, 5].map((v) => (
+              <button key={v} type="button" role="radio" aria-checked={rating === v} aria-label={`${v} מתוך 5`} onClick={() => setRating(v)} style={{ background: 'none', border: 0, padding: 2, cursor: 'pointer' }}>
+                <img src="/phoenix-pin.png" alt="" style={{ width: 46, height: 46, objectFit: 'contain', display: 'block', filter: v <= rating ? 'none' : 'grayscale(1)', opacity: v <= rating ? 1 : 0.3, transform: v <= rating ? 'scale(1.08)' : 'scale(.92)', transition: 'transform .15s, opacity .15s' }} />
+              </button>
+            ))}
+          </div>
+          <p style={{ ...st.small, textAlign: 'center', minHeight: 18 }}>{['', 'לא נהניתי', 'היה בסדר', 'טוב', 'מאוד טוב', 'מושלם!'][rating]}</p>
+        </section>
+      ) : null}
+
+      {rating ? (
+        <section ref={(el) => (rowRef.current[n++] = el)} style={{ ...st.rateRow, animation: 'thvRowIn .35s ease both' }}>
+          <b style={st.rateQ}>רוצים להוסיף כמה מילים? (לא חובה)</b>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={3} placeholder="מה אהבתם? מה היה כדאי לשפר?" style={st.ta} />
+          <button type="button" style={st.primary} disabled={busy} onClick={() => send(false)}>
+            {busy ? 'שומרים...' : 'לסיכום ההרפתקה'}
+          </button>
+        </section>
+      ) : null}
+
+      <button type="button" style={st.cardLink} disabled={busy} onClick={() => send(true)}>
+        דלג לסיכום
+      </button>
+      <style>{`@keyframes thvRowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }`}</style>
+    </main>
+  );
+}
+
+// המסלול שעשיתם: הקו מצטייר, והציפור עפה מנקודת היציאה דרך כל התחנות (וחוזרת)
+function RouteReplay({ stops, verified, origin, back }) {
+  const pts = [];
+  if (hasCoords(origin)) pts.push({ ...origin, kind: 'home' });
+  stops.forEach((s, i) => hasCoords(s) && pts.push({ lat: s.lat, lng: s.lng, kind: verified[s.id] ? 'done' : 'miss', n: i + 1 }));
+  if (back && hasCoords(origin) && pts.length > 1) pts.push({ ...origin, kind: 'end' });
+  const W = 340;
+  const H = 230;
+  const pad = 34;
+  const proj = useMemo(() => {
+    if (pts.length < 2) return [];
+    const lats = pts.map((p) => p.lat);
+    const lngs = pts.map((p) => p.lng * Math.cos((31.5 * Math.PI) / 180));
+    const [x0, x1, y0, y1] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
+    const sc = Math.min((W - pad * 2) / (x1 - x0 || 1e-6), (H - pad * 2) / (y1 - y0 || 1e-6));
+    const ox = (W - (x1 - x0) * sc) / 2;
+    const oy = (H - (y1 - y0) * sc) / 2;
+    // מזרח בצד ימין, צפון למעלה
+    return pts.map((p, i) => ({ ...p, x: ox + (lngs[i] - x0) * sc, y: H - (oy + (lats[i] - y0) * sc) }));
+  }, [JSON.stringify(pts.map((p) => [p.lat, p.lng]))]); // eslint-disable-line react-hooks/exhaustive-deps
+  // קו מעוגל בין הנקודות
+  const d = proj.map((p, i) => (i === 0 ? `M${p.x.toFixed(1)},${p.y.toFixed(1)}` : (() => {
+    const a = proj[i - 1];
+    const mx = (a.x + p.x) / 2;
+    const my = (a.y + p.y) / 2;
+    const dx = p.x - a.x;
+    const dy = p.y - a.y;
+    const bend = i % 2 ? 0.18 : -0.18;
+    return ` Q${(mx - dy * bend).toFixed(1)},${(my + dx * bend).toFixed(1)} ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+  })())).join('');
+  const pathRef = useRef(null);
+  const birdRef = useRef(null);
+  const [len, setLen] = useState(0);
+  const [t, setT] = useState(0); // 0..1
+  useEffect(() => {
+    const path = pathRef.current;
+    if (!path) return undefined;
+    const L = path.getTotalLength();
+    setLen(L);
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const dur = reduce ? 1 : Math.min(9000, 2200 + proj.length * 900);
+    let raf;
+    let start = null;
+    let lastX = null;
+    function frame(now) {
+      if (start === null) start = now;
+      const k = Math.min(1, (now - start) / dur);
+      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      setT(e);
+      const p = path.getPointAtLength(L * e);
+      const b = birdRef.current;
+      if (b) {
+        const face = lastX === null || Math.abs(p.x - lastX) < 0.05 ? b.dataset.face || '1' : p.x >= lastX ? '1' : '-1';
+        b.dataset.face = face;
+        b.style.left = `${((p.x / W) * 100).toFixed(2)}%`;
+        b.style.top = `${(((p.y - 14) / H) * 100).toFixed(2)}%`;
+        b.firstChild.style.transform = `scaleX(${face})`;
+      }
+      lastX = p.x;
+      if (k < 1) raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (proj.length < 2) return null;
+  return (
+    <div style={st.replay}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block' }} aria-label="המסלול שעשיתם">
+        <defs>
+          <pattern id="thvDots" width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.2" fill="#D9E8DE" />
+          </pattern>
+        </defs>
+        <rect width={W} height={H} fill="url(#thvDots)" />
+        <path d={d} fill="none" stroke="#F3DCC4" strokeWidth="7" strokeLinecap="round" />
+        <path ref={pathRef} d={d} fill="none" stroke="#E8782A" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={len || 1} strokeDashoffset={len ? len * (1 - t) : 1} />
+        {proj.map((p, i) =>
+          p.kind === 'end' ? null : p.kind === 'home' ? (
+            <g key={i} transform={`translate(${p.x},${p.y})`}>
+              <circle r="12" fill="#1F2A33" stroke="#fff" strokeWidth="3" />
+              <path d="M-5 1 0 -4 5 1M-3.5 0v5h7v-5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          ) : (
+            <g key={i} transform={`translate(${p.x},${p.y})`}>
+              <circle r="12" fill={p.kind === 'done' ? '#3FAE5A' : '#B9C3CF'} stroke="#fff" strokeWidth="3" />
+              <text y="4.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" fontFamily="Rubik, system-ui, sans-serif">
+                {p.kind === 'done' ? '✓' : p.n}
+              </text>
+            </g>
+          ),
+        )}
+      </svg>
+      {/* הציפור – מעל ה-SVG, במיקום שמחושב מהקו */}
+      <div ref={birdRef} style={{ position: 'absolute', left: `${(proj[0].x / W) * 100}%`, top: `${((proj[0].y - 14) / H) * 100}%`, width: 66, height: 50, marginLeft: -33, marginTop: -25, pointerEvents: 'none' }} aria-hidden="true">
+        <span className="thv-rflap" />
+      </div>
+      <style>{`.thv-rflap { display: block; width: 66px; height: 50px; background: url(/bird/fly.webp) 0 0 / 924px 50px no-repeat; animation: thvRFlap .62s steps(14) infinite; } @keyframes thvRFlap { to { background-position: -924px 0; } }`}</style>
+    </div>
   );
 }
 
@@ -1061,7 +1332,7 @@ function NearEnd({ end, skip }) {
   );
 }
 
-function GoBack({ origin, userPos, lastStop, skip = [] }) {
+function GoBack({ origin, userPos, lastStop, skip = [], wazeOnly = false }) {
   const [drive, setDrive] = useState(null);
   const [extra, setExtra] = useState(null); // הצעות לעצירה בדרך הביתה
   const from = userPos || (hasCoords(lastStop) ? lastStop : null);
@@ -1092,12 +1363,18 @@ function GoBack({ origin, userPos, lastStop, skip = [] }) {
     <section style={st.box}>
       <p style={{ margin: 0, fontWeight: 700 }}>
         חזרה ל{name}
-        {drive ? <span style={{ fontWeight: 500, color: '#5B6677' }}> · {drive.estimated ? 'כ-' : ''}{formatMinutes(drive.minutes)} · {formatKm(drive.km)}</span> : null}
+        {drive && Number.isFinite(drive.minutes) ? <span style={{ fontWeight: 500, color: '#5B6677' }}> · {drive.estimated ? 'כ-' : ''}{formatMinutes(drive.minutes)} · {formatKm(drive.km)}</span> : null}
       </p>
-      <div style={st.navRow}>
-        <a href={`https://www.google.com/maps/dir/?api=1&destination=${origin.lat},${origin.lng}`} onClick={openApp(origin, 'gmaps')} style={st.navBtn}>Google Maps</a>
-        <a href={wazeLink(origin)} onClick={openWaze(origin)} style={{ ...st.navBtn, ...st.waze }}>Waze</a>
-      </div>
+      {wazeOnly ? (
+        <a href={wazeLink(origin)} onClick={openWaze(origin)} style={{ ...st.navBtn, ...st.waze, flex: 'none', display: 'block' }}>
+          ניווט חזרה ב-Waze
+        </a>
+      ) : (
+        <div style={st.navRow}>
+          <a href={`https://www.google.com/maps/dir/?api=1&destination=${origin.lat},${origin.lng}`} onClick={openApp(origin, 'gmaps')} style={st.navBtn}>Google Maps</a>
+          <a href={wazeLink(origin)} onClick={openWaze(origin)} style={{ ...st.navBtn, ...st.waze }}>Waze</a>
+        </div>
+      )}
       {extra?.length ? (
         <div style={st.homeStops}>
           <p style={{ margin: 0, fontWeight: 700 }}>רוצים לעצור במקום נוסף בדרך הביתה?</p>
@@ -1127,6 +1404,38 @@ const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
+  rateBar: { display: 'flex', gap: 6, position: 'sticky', top: 'calc(8px + env(safe-area-inset-top, 0px))', zIndex: 5 },
+  rateSeg: { flex: 1, height: 9, borderRadius: 99, transition: 'background .3s' },
+  rateRow: { background: '#fff', borderRadius: 20, padding: 16, border: '1.5px solid #E6DED2', display: 'grid', gap: 10 },
+  rateQ: { fontSize: 17, textAlign: 'center' },
+  worthBtn: { flex: 1, padding: '12px 4px', borderRadius: 16, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, border: '1.5px solid #E6DED2', background: '#fff', color: INK },
+  worthOn: { border: '2px solid #E8782A', background: '#FFF4EA' },
+  replay: { position: 'relative', background: '#F3FAF5', borderRadius: 22, border: '1.5px solid #D9E8DE', overflow: 'hidden' },
+  recapStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', textAlign: 'center', background: '#fff', borderRadius: 20, padding: '12px 6px', border: '1.5px solid #E6DED2' },
+  modePage: { position: 'fixed', inset: 0, background: '#EAF4F0', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', overflow: 'hidden' },
+  modeHead: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 500, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 14px 10px', background: 'linear-gradient(to bottom, rgba(251,248,243,.97) 70%, rgba(251,248,243,0))', display: 'grid', gap: 8, maxWidth: 520, margin: '0 auto' },
+  modeBottom: { position: 'absolute', bottom: 'calc(86px + env(safe-area-inset-bottom, 0px))', left: 0, right: 0, zIndex: 500, padding: 0, display: 'grid', gap: 8, maxWidth: 520, margin: '0 auto', pointerEvents: 'none' },
+  carousel: { display: 'flex', gap: 10, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: '4px 7%', scrollbarWidth: 'none', pointerEvents: 'auto' },
+  sCard: { flex: '0 0 86%', scrollSnapAlign: 'center', background: '#fff', border: '2px solid #E6DED2', borderRadius: 22, padding: 12, display: 'grid', gap: 10, boxSizing: 'border-box', boxShadow: '0 8px 22px rgba(20,33,61,.14)', alignContent: 'start' },
+  sCardCur: { borderColor: '#E8782A', background: '#FFFAF4' },
+  sCardDone: { borderColor: '#BFE5CB', background: '#F6FCF8' },
+  sThumb: { width: 58, height: 58, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  sLabel: { margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#8A96A8', flexWrap: 'wrap' },
+  sName: { fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  sMeta: { fontSize: 12, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  cardBtns: { display: 'flex', gap: 8 },
+  cardBtn: { flex: 2, minHeight: 44, border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  cardBtnSoft: { flex: 1, minHeight: 44, border: '1.5px solid #E6DED2', borderRadius: 14, background: '#fff', color: INK, fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  cardLink: { background: 'none', border: 0, color: '#EE7A16', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: '2px 0' },
+  statsBox: { margin: '0 12px', background: '#fff', borderRadius: 22, padding: '10px 12px', border: '1.5px solid #E6DED2', boxShadow: '0 8px 22px rgba(20,33,61,.14)', display: 'grid', gap: 10, pointerEvents: 'auto' },
+  statsRow: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', textAlign: 'center' },
+  statCell: { display: 'grid', gap: 1 },
+  statVal: { fontSize: 19, fontWeight: 900, fontVariantNumeric: 'tabular-nums', color: INK },
+  statLbl: { fontSize: 12, color: MUTED },
+  statsBtns: { display: 'flex', gap: 8 },
+  pauseBtn2: { flex: 1, minHeight: 46, border: '1.5px solid #E6DED2', borderRadius: 16, background: '#fff', color: INK, fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  resumeBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#3FAE5A', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  finishBtn: { flex: 2, minHeight: 46, border: 0, borderRadius: 16, background: '#1F2A33', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   homeStops: { display: 'grid', gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${LINE}` },
   homeStop: { display: 'flex', alignItems: 'center', gap: 10, background: '#F6F9FC', borderRadius: 14, padding: 8 },
   homeThumb: { width: 46, height: 46, borderRadius: 12, background: '#FFF0DF center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
