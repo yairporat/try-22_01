@@ -454,7 +454,7 @@ function AdventurePreview() {
           <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name="boot" size={40} stroke={1.8} /></div>
           <h2 style={{ margin: 0, fontSize: 21 }}>לא מצאנו הרפתקה בסגנון &quot;{adventure.styleFallback.from}&quot;</h2>
           <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>
-            אין הרפתקה בסגנון הזה שמתאימה לזמן ולאזור שבחרתם. מצאנו הרפתקה ברמה אחת פחות – &quot;{adventure.styleFallback.to}&quot;. רוצים לצאת אליה?
+            {adventure.styleFallback.why || 'אין הרפתקה בסגנון הזה שמתאימה לזמן ולאזור שבחרתם.'} מצאנו הרפתקה ברמה אחת פחות – &quot;{adventure.styleFallback.to}&quot;. רוצים לצאת אליה?
           </p>
           <button type="button" style={st.exitYes} onClick={() => setFallbackOk(true)}>כן, אני רוצה</button>
           <button type="button" style={st.exitNo} onClick={chooseOther}>לבחור משהו אחר</button>
