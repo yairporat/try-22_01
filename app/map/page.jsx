@@ -149,9 +149,11 @@ export default function MapPage() {
                   <span style={st.itemMeta}>
                     {r.seen ? `ביקרת ב-${r.seen} מתוך ${r.total} מקומות באזור` : `עוד לא ביקרת כאן · ${r.total} מקומות באזור`}
                   </span>
-                  <button type="button" style={st.regionListBtn} onClick={() => setRegionList(true)}>
-                    לרשימת כל המקומות באזור
-                  </button>
+                  {r.seen ? (
+                    <button type="button" style={st.regionListBtn} onClick={() => setRegionList(true)}>
+                      צפייה במקומות שביקרתי ({r.seen})
+                    </button>
+                  ) : null}
                 </div>
               );
             })()
@@ -237,19 +239,19 @@ export default function MapPage() {
       ) : null}
 
       {regionList && shownRegion ? (
-        <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={`המקומות ב${shownRegion}`} onClick={() => setRegionList(false)}>
+        <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={`המקומות שביקרתי ב${shownRegion}`} onClick={() => setRegionList(false)}>
           <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <b style={{ flex: 1, fontSize: 18 }}>המקומות ב{shownRegion}</b>
+              <b style={{ flex: 1, fontSize: 18 }}>המקומות שביקרתי ב{shownRegion}</b>
               <button type="button" style={st.sheetX} onClick={() => setRegionList(false)} aria-label="סגירה">
                 ✕
               </button>
             </div>
             <ul style={st.list}>
-              {allPlaces
-                .filter((p) => p.region === shownRegion)
-                .map((p) => ({ ...p, v: visited.find((x) => x.id === p.id) }))
-                .sort((a, b) => (b.v ? 1 : 0) - (a.v ? 1 : 0) || a.name.localeCompare(b.name, 'he'))
+              {/* רק המקומות שביקרתי בהם באזור – האחרון קודם */}
+              {visited
+                .filter((v) => v.region === shownRegion)
+                .map((v) => ({ ...(allPlaces.find((p) => p.id === v.id) || {}), ...v, image: allPlaces.find((p) => p.id === v.id)?.image, v }))
                 .map((p) => (
                   <li key={p.id}>
                     <button
