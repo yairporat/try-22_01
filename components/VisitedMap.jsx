@@ -94,25 +94,8 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
       const ring = REGION_OUTLINES[a.name];
       if (!ring) return;
       const coords = [...ring.map(([la, ln]) => [ln, la]), [ring[0][1], ring[0][0]]];
-      feats.push({ type: 'Feature', properties: { name: a.name, color: AREA_COLORS[i % AREA_COLORS.length], seen: Boolean(a.seen) }, geometry: { type: 'Polygon', coordinates: [coords] } });
-      if (!lib) return;
-      // התווית במרכז האזור (ממוצע הנקודות של קו המתאר)
-      const cx = ring.reduce((n, c) => n + c[1], 0) / ring.length;
-      const cy = ring.reduce((n, c) => n + c[0], 0) / ring.length;
-      const el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'thv-area-label';
-      el.innerHTML = `<b></b><small></small>`;
-      el.querySelector('b').textContent = a.name;
-      // האחוז מופיע רק כשלוחצים על האזור
-      const sm = el.querySelector('small');
-      sm.textContent = a.seen ? `ביקרת ב-${a.pct}% מהמקומות` : 'עוד לא ביקרת כאן';
-      sm.style.display = a.name === shownArea ? 'block' : 'none';
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        onAreaRef.current?.(a.name);
-      });
-      areaLabels.current.push(new lib.Marker({ element: el }).setLngLat([cx, cy]).addTo(map));
+      feats.push({ type: 'Feature', properties: { name: a.name, color: AREA_COLORS[i % AREA_COLORS.length], seen: Boolean(a.seen), shown: a.name === shownArea }, geometry: { type: 'Polygon', coordinates: [coords] } });
+      // בלי שמות על המפה: לחיצה על האזור פותחת חלון קטן עם השם וההתקדמות
     });
     map.getSource('areas')?.setData({ type: 'FeatureCollection', features: feats });
   }, [areasReady, JSON.stringify(areas), shownArea]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -186,7 +169,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
           addCartoonImages(map);
           // האזורים של הארץ – כל אזור בצבע משלו, עם קו לבן ביניהם
           map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'seen'], 0.26, 0.14] } });
+          map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'shown'], 0.42, ['get', 'seen'], 0.26, 0.14] } });
           map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', layout: { 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 10, 3], 'line-opacity': 0.95 } });
           map.on('click', 'areas-fill', (e) => {
             const f = e.features?.[0];

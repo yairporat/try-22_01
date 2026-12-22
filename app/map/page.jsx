@@ -16,6 +16,7 @@ import PlaceSheet from '../../components/PlaceSheet';
 import Icon from '../../components/Icon';
 import ProfileButton from '../../components/ProfileButton';
 import { achievementStatus } from '../../lib/achievements';
+import { thumb } from '../../lib/img';
 
 export default function MapPage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function MapPage() {
   const [ratings, setRatings] = useState({ places: {} });
   const [shownRegion, setShownRegion] = useState(null); // האזור שמסומן על המפה
   const [lists, setLists] = useState(false); // חלון "המקומות וההרפתקאות שלי"
+  const [regionList, setRegionList] = useState(false); // רשימת כל המקומות באזור שנבחר
   const [ach, setAch] = useState({ earned: 0, total: 0 });
   useEffect(() => {
     try {
@@ -118,6 +120,43 @@ export default function MapPage() {
           </div>
         </div>
 
+        {/* לחיצה על אזור במפה: חלון קטן עם השם, כמה מקומות ביקרת מתוך כמה, ורשימת כל המקומות */}
+        {shownRegion
+          ? (() => {
+              const r = regionStats.find((x) => x.name === shownRegion) || { seen: 0, total: 0, pct: 0 };
+              return (
+                <div style={st.regionCard} role="dialog" aria-label={shownRegion}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <b style={{ flex: 1, fontSize: 18 }}>{shownRegion}</b>
+                    <b style={st.regionPct}>
+                      <bdi dir="ltr">{r.pct}%</bdi>
+                    </b>
+                    <button
+                      type="button"
+                      style={st.sheetX}
+                      aria-label="סגירה"
+                      onClick={() => {
+                        setShownRegion(null);
+                        mapRef.current?.showRegion(null, []);
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div style={st.regionBar} aria-hidden="true">
+                    <span style={{ ...st.regionFill, width: `${r.pct}%` }} />
+                  </div>
+                  <span style={st.itemMeta}>
+                    {r.seen ? `ביקרת ב-${r.seen} מתוך ${r.total} מקומות באזור` : `עוד לא ביקרת כאן · ${r.total} מקומות באזור`}
+                  </span>
+                  <button type="button" style={st.regionListBtn} onClick={() => setRegionList(true)}>
+                    לרשימת כל המקומות באזור
+                  </button>
+                </div>
+              );
+            })()
+          : null}
+
         <button type="button" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
           <Icon name="pin" size={18} /> המקומות שלי ({visited.length}) · ההרפתקאות ({done.length})
         </button>
@@ -197,6 +236,52 @@ export default function MapPage() {
         </div>
       ) : null}
 
+      {regionList && shownRegion ? (
+        <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={`המקומות ב${shownRegion}`} onClick={() => setRegionList(false)}>
+          <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <b style={{ flex: 1, fontSize: 18 }}>המקומות ב{shownRegion}</b>
+              <button type="button" style={st.sheetX} onClick={() => setRegionList(false)} aria-label="סגירה">
+                ✕
+              </button>
+            </div>
+            <ul style={st.list}>
+              {allPlaces
+                .filter((p) => p.region === shownRegion)
+                .map((p) => ({ ...p, v: visited.find((x) => x.id === p.id) }))
+                .sort((a, b) => (b.v ? 1 : 0) - (a.v ? 1 : 0) || a.name.localeCompare(b.name, 'he'))
+                .map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      style={st.item}
+                      onClick={() => {
+                        setRegionList(false);
+                        setOpen(p.id);
+                      }}
+                    >
+                      <span style={{ ...st.check, ...(p.v ? null : { background: '#E6DED2', color: '#8A8076' }) }} aria-hidden="true">
+                        {p.v ? '✓' : ''}
+                      </span>
+                      <span style={{ ...st.regionThumb, ...(p.image ? { backgroundImage: `url(${thumb(p.image, 384)})` } : null) }} aria-hidden="true" />
+                      <span style={st.itemText}>
+                        <b style={st.itemName}>{p.name}</b>
+                        <span style={st.itemMeta}>
+                          {p.type}
+                          {p.v ? ` · ביקרת ${formatDate(lastVisit(p.v))}` : ' · עוד לא ביקרת'}
+                        </span>
+                      </span>
+                      <span style={st.chev} aria-hidden="true">
+                        ‹
+                      </span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+
       {open && (
         <PlaceSheet
           id={open}
@@ -218,6 +303,12 @@ const MUTED = '#6b7b88';
 const LINE = '#e3e9ef';
 
 const st = {
+  regionCard: { position: 'absolute', left: 12, right: 12, bottom: 'calc(150px + env(safe-area-inset-bottom, 0px))', zIndex: 650, maxWidth: 496, margin: '0 auto', background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '12px 14px', display: 'grid', gap: 8, boxShadow: '0 8px 22px rgba(31,42,51,.18)', direction: 'rtl' },
+  regionPct: { color: '#2F8F3E', fontSize: 20, fontVariantNumeric: 'tabular-nums' },
+  regionBar: { height: 10, borderRadius: 99, background: '#EFE8DC', overflow: 'hidden', display: 'flex' },
+  regionFill: { display: 'block', height: '100%', background: 'linear-gradient(90deg,#7CCB48,#2F8F3E)', borderRadius: 99 },
+  regionListBtn: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  regionThumb: { width: 44, height: 44, borderRadius: 12, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat' },
   head: { display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'auto' },
   full: { position: 'relative', height: '100dvh', overflow: 'hidden' },
   topOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 600, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 0', display: 'grid', gap: 8, pointerEvents: 'none', maxWidth: 520, margin: '0 auto' },

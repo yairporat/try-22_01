@@ -25,7 +25,7 @@ const BIRD_KEY = 'thv-quest-bird'; // באיזו תחנה הציפור היית�
 
 // הפניקס על השביל: מרחף בכנפיים פתוחות מעל התחנה. אם מאז הפעם הקודמת התקדמו – מתחיל בתחנה הקודמת
 // ועף (בתנועת מעוף מהצד, פונה לכיוון הטיסה) לתחנה החדשה
-function QuestBird({ index, pos, k = 1 }) {
+function QuestBird({ index, pos, k = 1, onAt }) {
   const [at, setAt] = useState(index);
   const [flying, setFlying] = useState(false);
   const [faceLeft, setFaceLeft] = useState(false);
@@ -54,6 +54,10 @@ function QuestBird({ index, pos, k = 1 }) {
       clearTimeout(t2);
     };
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+  // הלוח "עולה" יחד עם הציפור (בזמן המעוף – לאט, באותו קצב)
+  useEffect(() => {
+    onAt?.(at, flying);
+  }, [at, flying, Math.round(pos(at).y)]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = pos(at);
   const W = flying ? 104 : 112;
   const Hh = flying ? 79 : 77;
@@ -158,6 +162,29 @@ export default function QuestPage() {
   const [newAch, setNewAch] = useState([]); // הישגים שהתקבלו עכשיו (למשל "המסע הראשון")
   const [width, setWidth] = useState(360);
   const box = useRef(null);
+  const scroller = useRef(null);
+  const anim = useRef(null);
+  // "מצלמה": הלוח נגלל כך שהציפור תהיה בערך באמצע המסך (קצת מתחת). בזמן מעוף – גלילה איטית יחד איתה
+  function follow(y, slow) {
+    const el = scroller.current;
+    if (!el) return;
+    const target = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, y - el.clientHeight * 0.58));
+    cancelAnimationFrame(anim.current);
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!slow || reduce) {
+      el.scrollTop = target;
+      return;
+    }
+    const from = el.scrollTop;
+    const t0 = performance.now();
+    const step = (now) => {
+      const q = Math.min(1, (now - t0) / 2200);
+      const e = q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
+      el.scrollTop = from + (target - from) * e;
+      if (q < 1) anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  }
 
   const ids = useMemo(() => {
     try {
@@ -232,9 +259,10 @@ export default function QuestPage() {
   const BOTTOM = 150 + 92; // נחל + שם התחנה הראשונה + סרגל הלשוניות
   const TOP = 84 + headH; // התיבה, מתחת לכותרת
   // התמונה תמיד בגובה המסך בדיוק – בלי גלילה. כשיש הרבה תחנות הן מתקרבות וקטנות
-  const gap = Math.max(36, Math.min(GAP, n ? (availH - BOTTOM - TOP) / n : GAP));
-  const k = Math.max(0.45, Math.min(1, gap / 112)); // גודל העיגולים
-  const H = availH;
+  // הלוח גבוה מהמסך: רואים רק חלק מהשביל, והוא עולה כל פעם שהציפור מתקדמת
+  const gap = GAP;
+  const k = 1;
+  const H = Math.max(availH, TOP + BOTTOM + n * gap);
   const pos = (i) => ({ x: XS[i % XS.length] * width, y: H - BOTTOM - i * gap }); // i === n → התיבה
   const path = Array.from({ length: n + 1 }, (_, i) => pos(i));
   const d = path.reduce((acc, p, i) => {
@@ -317,6 +345,7 @@ export default function QuestPage() {
         {!n ? (
           <p style={{ ...st.sub, padding: '140px 20px 0', textAlign: 'center', color: '#fff', fontWeight: 700 }}>המסע עוד לא מוכן. בקרוב!</p>
         ) : (
+          <div ref={scroller} style={st.scroller}>
           <div ref={box} style={{ ...st.board, ...st.boardFull, height: H, overflow: 'hidden' }}>
             <style>{CHEST_CSS}</style>
             <ForestScene width={width} height={H} d={d} pos={pos} n={n} />
@@ -365,7 +394,8 @@ export default function QuestPage() {
               );
             })()}
             {/* הפניקס מרחף מעל התחנה הנוכחית. כשמסיימים תחנה – הוא עף לתחנה הבאה */}
-            <QuestBird index={allDone ? n : Math.max(0, current)} pos={pos} k={k} />
+            <QuestBird index={allDone ? n : Math.max(0, current)} pos={pos} k={k} onAt={(i, flying) => follow(pos(i).y, flying)} />
+          </div>
           </div>
         )}
       </main>
@@ -618,6 +648,7 @@ const CHEST_CSS = `
 
 const INK = '#1F2A33';
 const st = {
+  scroller: { position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' },
   fullPage: { position: 'relative', maxWidth: 520, margin: '0 auto', height: '100dvh', overflow: 'hidden' },
   // שכבה שקופה מעל התמונה: רק פרופיל, עזרה, קו התקדמות והתחנה הנוכחית – בלי כותרת ובלי רקע שמסתיר את התמונה
   headOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 8, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 10px', background: 'none' },
