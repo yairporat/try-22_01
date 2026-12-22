@@ -578,7 +578,7 @@ function Profile({ profile, onChange }) {
           <span style={{ ...st.hill, left: 30, width: 210, background: '#7CC35E' }} />
         </div>
         <button type="button" style={st.gear} aria-label="הגדרות וחשבון" onClick={() => setPanel('me')}>
-          <Icon name="info" size={20} />
+          <Icon name="gear" size={22} />
         </button>
         <div style={{ ...st.ring, background: `conic-gradient(#E8782A 0 ${lvl.pct}%, #EADFD0 ${lvl.pct}% 100%)` }} aria-label={`רמה ${lvl.n}`}>
           <label
@@ -742,7 +742,7 @@ function Profile({ profile, onChange }) {
         {[
           ['fav', 'star', `מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
           ['done', 'trophy', `הרפתקאות שסיימתי${trips.length + quests.length ? ` (${trips.length + quests.length})` : ''}`],
-          ['me', 'users', 'הגדרות וחשבון'],
+          ['me', 'gear', 'הגדרות וחשבון'],
         ].map(([id, icon, label], i) => (
           <button key={id} type="button" style={{ ...st.menuRow, ...(i ? { borderTop: '1px solid #F1E9DE' } : null) }} onClick={() => setPanel(id)}>
             <span style={{ color: '#E8782A', display: 'flex' }}>
