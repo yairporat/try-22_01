@@ -528,7 +528,15 @@ function Profile({ profile, onChange }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
   const [confirmOut, setConfirmOut] = useState(false);
-  const [tab, setTab] = useState('adv');
+  const [panel, setPanel] = useState(null); // חלון פתוח: fav / done / ach / me
+  const closePanel = () => setPanel(null);
+  const [allPlaces, setAllPlaces] = useState(null); // כל המקומות – לאחוז במפה
+  useEffect(() => {
+    fetch('/api/places?all=1')
+      .then((r) => r.json())
+      .then((d) => setAllPlaces(Array.isArray(d) ? d : d.places || []))
+      .catch(() => {});
+  }, []);
 
   const [achievements, setAchievements] = useState([]);
   const [quests, setQuests] = useState([]); // מסעות שסיימתי
@@ -555,21 +563,27 @@ function Profile({ profile, onChange }) {
   const trips = wallet.history.filter((h) => h.tripId);
   const adventures = trips.length;
 
-  const TABS = [
-    ['adv', 'הרפתקאות'],
-    ['fav', `מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
-    ['ach', 'הישגים'],
-    ['me', 'פרטים'],
-  ];
+  const lvl = levelFor(adventures);
+  const earnedAch = achievements.filter((a) => a.earnedAt);
+  // הישגים לשורה: קודם שהושגו (האחרון קודם), ואז הקרובים להשגה
+  const achRow = [...earnedAch.sort((a, b) => String(b.earnedAt).localeCompare(String(a.earnedAt))), ...achievements.filter((a) => !a.earnedAt).sort((a, b) => b.value / b.goal - a.value / a.goal)].slice(0, 4);
+  const mapPct = allPlaces?.length ? Math.round((places.filter((p) => allPlaces.some((x) => x.id === p.id)).length / allPlaces.length) * 100) : null;
 
   return (
     <>
-      {/* כרטיס עליון בסגנון משחק: תמונה, שם, ומונים */}
-      <section style={st.heroCard}>
-        <div style={st.heroTop}>
+      {/* למעלה: שמיים וגבעות, תמונה עם טבעת הרמה, שם ורמה */}
+      <section style={st.pHero}>
+        <div style={st.sky} aria-hidden="true">
+          <span style={{ ...st.hill, right: -30, width: 170, background: '#9BD27A' }} />
+          <span style={{ ...st.hill, left: 30, width: 210, background: '#7CC35E' }} />
+        </div>
+        <button type="button" style={st.gear} aria-label="הגדרות וחשבון" onClick={() => setPanel('me')}>
+          <Icon name="info" size={20} />
+        </button>
+        <div style={{ ...st.ring, background: `conic-gradient(#E8782A 0 ${lvl.pct}%, #EADFD0 ${lvl.pct}% 100%)` }} aria-label={`רמה ${lvl.n}`}>
           <label
             htmlFor="pfAvatar"
-            style={{ ...st.avatar, background: '#FFF4EA', cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${thumb(profile.avatar, 384)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
+            style={{ ...st.avatar, width: '100%', height: '100%', border: '3px solid #fff', boxSizing: 'border-box', background: '#FFF4EA', cursor: 'pointer', ...(profile.avatar ? { backgroundImage: `url(${thumb(profile.avatar, 384)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
             title="החלפת תמונה"
           >
             {profile.avatar ? null : <span style={{ fontSize: 34, fontWeight: 800, color: '#B4561B' }}>{(profile.name || '?').trim().charAt(0)}</span>}
@@ -587,7 +601,8 @@ function Profile({ profile, onChange }) {
               if (avatar) onChange(updateProfile({ avatar }));
             }}
           />
-          <div style={{ minWidth: 0, flex: 1 }}>
+        </div>
+        <div style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 2 }}>
           {editing ? (
             <form
               style={{ display: 'flex', gap: 6 }}
@@ -608,54 +623,73 @@ function Profile({ profile, onChange }) {
               <button type="button" style={{ ...st.link, color: '#B4561B', textDecoration: 'underline' }} onClick={() => setEditing(true)}>עריכה</button>
             </h1>
           )}
-            {profile.username ? <p style={st.handle} dir="ltr">@{profile.username}</p> : null}
-            {profile.city?.name ? <p style={st.heroSmall}>{profile.city.name}</p> : null}
-          </div>
-        </div>
-        <div style={st.heroStats}>
-          <div style={st.heroStat}>
-            <img src="/coin.png" alt="" style={{ width: 26, height: 26 }} />
-            <b style={st.heroNum}>{wallet.coins}</b>
-            <small style={st.heroLabel}>מטבעות</small>
-          </div>
-          <div style={st.heroStat}>
-            <Icon name="route" size={22} style={{ color: '#E8782A' }} />
-            <b style={st.heroNum}>{adventures}</b>
-            <small style={st.heroLabel}>הרפתקאות</small>
-          </div>
-          <div style={st.heroStat}>
-            <Icon name="pin" size={22} style={{ color: '#E8782A' }} />
-            <b style={st.heroNum}>{places.length}</b>
-            <small style={st.heroLabel}>מקומות</small>
-          </div>
+          <p style={st.handle}>
+            {profile.username ? <bdi dir="ltr">@{profile.username}</bdi> : null}
+            {profile.username && profile.city?.name ? ' · ' : ''}
+            {profile.city?.name || ''}
+          </p>
+          <span style={st.levelPill}>
+            <Icon name="flag" size={15} /> רמה {lvl.n} · {lvl.name}
+          </span>
+          <small style={st.levelNext}>{lvl.next ? `עוד ${lvl.toNext} ${lvl.toNext === 1 ? 'הרפתקה' : 'הרפתקאות'} לרמה ${lvl.n + 1}` : 'הגעת לרמה הכי גבוהה!'}</small>
         </div>
       </section>
 
-      {/* לשוניות */}
-      <div role="tablist" aria-label="העמוד האישי" style={st.tabs}>
-        {TABS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} style={{ ...st.tab, ...(tab === id ? st.tabOn : null) }} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* המונים */}
+      <section style={st.statGrid} aria-label="הנתונים שלי">
+        <div style={st.statTile}>
+          <small style={st.tileLbl}>מטבעות</small>
+          <b style={{ ...st.tileNum, color: '#B4561B' }}>
+            <img src="/coin.png" alt="" style={{ width: 20, height: 20, verticalAlign: '-2px' }} /> <bdi dir="ltr">{wallet.coins.toLocaleString('he-IL')}</bdi>
+          </b>
+        </div>
+        <div style={st.statTile}>
+          <small style={st.tileLbl}>הרפתקאות</small>
+          <b style={st.tileNum}>{adventures}</b>
+        </div>
+        <div style={st.statTile}>
+          <small style={st.tileLbl}>מקומות</small>
+          <b style={st.tileNum}>{places.length}</b>
+        </div>
+        <button type="button" style={{ ...st.statTile, cursor: 'pointer', textAlign: 'right', fontFamily: 'inherit' }} onClick={() => setPanel('ach')}>
+          <small style={st.tileLbl}>הישגים</small>
+          <b style={st.tileNum}>
+            <bdi dir="ltr">
+              {earnedAch.length}/{achievements.length}
+            </bdi>
+          </b>
+        </button>
+      </section>
 
-      {tab === 'adv' ? (
-        <>
-      {saved.length ? (
-        <>
-          <h2 style={st.section}>ההרפתקאות שלי</h2>
-          <ul style={st.list} aria-label="ההרפתקאות שלי">
-            {saved.map((a) => (
-              <li key={a.key} style={st.item}>
-                <button type="button" style={st.favOpen} onClick={() => router.push(a.href)}>
-                  <b style={st.itemTitle}>{a.title}</b>
-                  <span style={st.itemDate}>{[a.region, a.stops ? `${a.stops} תחנות` : ''].filter(Boolean).join(' · ')}</span>
+      {/* ההרפתקאות השמורות – 3 משבצות */}
+      <section style={{ display: 'grid', gap: 8 }}>
+        <div style={st.rowHead}>
+          <h2 style={st.h2}>ההרפתקאות השמורות</h2>
+          <small style={st.tileLbl}>{saved.length} מתוך 3</small>
+        </div>
+        <div style={st.slots}>
+          {[0, 1, 2].map((i) => {
+            const a = saved[i];
+            if (!a)
+              return (
+                <button key={i} type="button" style={st.slotEmpty} onClick={() => router.push('/new')}>
+                  <span style={{ fontSize: 22, lineHeight: 1 }}>+</span>
+                  מקום פנוי
+                </button>
+              );
+            return (
+              <div key={a.key} style={st.slot}>
+                <button type="button" style={st.slotOpen} onClick={() => router.push(a.href)}>
+                  <span style={{ ...st.slotTop, background: SLOT_COLORS[i] }} aria-hidden="true">
+                    <Icon name="route" size={24} />
+                  </span>
+                  <b style={st.slotTitle}>{a.title}</b>
+                  <small style={st.slotMeta}>{a.stops ? `${a.stops} תחנות` : a.region || ''}</small>
                 </button>
                 <button
                   type="button"
-                  style={st.favX}
-                  aria-label={`מחיקת ${a.title} מההרפתקאות שלי`}
+                  style={st.slotX}
+                  aria-label={`מחיקת ${a.title} מההרפתקאות השמורות`}
                   onClick={() => {
                     removeSaved(a.key);
                     setSaved(loadSaved());
@@ -663,12 +697,67 @@ function Profile({ profile, onChange }) {
                 >
                   ✕
                 </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
+      {/* הישגים – תגים עגולים */}
+      <section style={{ display: 'grid', gap: 8 }}>
+        <div style={st.rowHead}>
+          <h2 style={st.h2}>הישגים</h2>
+          <button type="button" style={st.moreLink} onClick={() => setPanel('ach')}>
+            לכולם ›
+          </button>
+        </div>
+        <div style={st.badges}>
+          {achRow.map((a, i) => (
+            <button key={a.id} type="button" style={st.badgeBtn} onClick={() => setPanel('ach')}>
+              <span style={{ ...st.badgeCircle, ...(a.earnedAt ? { background: BADGE_COLORS[i % BADGE_COLORS.length][0], color: BADGE_COLORS[i % BADGE_COLORS.length][1] } : st.badgeLocked) }} aria-hidden="true">
+                <Icon name={a.earnedAt ? achIcon(a.icon) : 'lock'} size={a.earnedAt ? 24 : 20} />
+              </span>
+              <small style={{ ...st.badgeLbl, color: a.earnedAt ? INK : MUTED }}>{a.earnedAt ? a.title : <bdi dir="ltr">{a.value}/{a.goal}</bdi>}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* המפה שלי */}
+      <button type="button" style={st.mapCard} onClick={() => router.push('/map')}>
+        <span style={st.mapIcon} aria-hidden="true">
+          <Icon name="map" size={24} />
+        </span>
+        <span style={{ flex: 1, display: 'grid', gap: 5, textAlign: 'right' }}>
+          <b style={{ fontSize: 15 }}>המפה שלי</b>
+          <span style={st.mapBar}>
+            <span style={{ ...st.mapFill, width: `${mapPct || 0}%` }} />
+          </span>
+        </span>
+        <b style={{ color: '#2F8F3E', fontSize: 15 }}>{mapPct === null ? places.length : `${mapPct}%`}</b>
+      </button>
+
+      {/* עוד */}
+      <nav style={st.menu} aria-label="עוד">
+        {[
+          ['fav', 'star', `מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
+          ['done', 'trophy', `הרפתקאות שסיימתי${trips.length + quests.length ? ` (${trips.length + quests.length})` : ''}`],
+          ['me', 'users', 'הגדרות וחשבון'],
+        ].map(([id, icon, label], i) => (
+          <button key={id} type="button" style={{ ...st.menuRow, ...(i ? { borderTop: '1px solid #F1E9DE' } : null) }} onClick={() => setPanel(id)}>
+            <span style={{ color: '#E8782A', display: 'flex' }}>
+              <Icon name={icon} size={20} />
+            </span>
+            <span style={{ flex: 1 }}>{label}</span>
+            <span style={{ color: MUTED }} aria-hidden="true">
+              ‹
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      {panel === 'done' ? (
+        <Sheet title="הרפתקאות שסיימתי" onClose={closePanel}>
       {quests.length ? (
         <>
           <h2 style={st.section}>מסעות שסיימתי</h2>
@@ -685,7 +774,7 @@ function Profile({ profile, onChange }) {
           </ul>
         </>
       ) : null}
-      <h2 style={st.section}>הרפתקאות שסיימתי</h2>
+      {quests.length ? <h2 style={st.section}>הרפתקאות</h2> : null}
       {trips.length ? (
         <ul style={st.list}>
           {trips.map((h) => (
@@ -704,16 +793,15 @@ function Profile({ profile, onChange }) {
           <button type="button" style={st.primary} onClick={() => router.push('/new')}>יוצאים להרפתקה</button>
         </div>
       )}
-
-        </>
+        </Sheet>
       ) : null}
 
-      {tab === 'fav' ? (
-        favorites.length ? (
+      {panel === 'fav' ? (
+        <Sheet title="המועדפים שלי" onClose={closePanel}>
+        {favorites.length ? (
           <>
       {favorites.length ? (
         <>
-          <h2 style={st.section}>המועדפים שלי</h2>
           <ul style={st.list} aria-label="מועדפים">
             {favorites.map((f) => (
               <li key={f.key} style={st.item}>
@@ -743,13 +831,13 @@ function Profile({ profile, onChange }) {
           <div style={st.card}>
             <p style={{ margin: 0, color: '#6b7b88' }}>עוד אין מועדפים. לוחצים על בהרפתקה או במקום – והם יופיעו כאן.</p>
           </div>
-        )
+        )}
+        </Sheet>
       ) : null}
 
-      {tab === 'ach' ? (
-        <>
+      {panel === 'ach' ? (
+        <Sheet title="הישגים" onClose={closePanel}>
           <p style={st.heroSmall}>כל הישג שווה {ACHIEVEMENT_REWARD} מטבעות</p>
-      <h2 style={st.section}>הישגים</h2>
       <ul style={st.list} aria-label="הישגים">
         {achievements.map((a) => (
           <li key={a.id} style={{ ...st.item, opacity: a.earnedAt ? 1 : 0.92 }}>
@@ -771,11 +859,11 @@ function Profile({ profile, onChange }) {
           </li>
         ))}
       </ul>
-
-        </>
+        </Sheet>
       ) : null}
 
-      {tab === 'me' ? (
+      {panel === 'me' ? (
+        <Sheet title="הגדרות וחשבון" onClose={closePanel}>
         <div style={st.card}>
           <p style={st.email} dir="ltr">{profile.email}</p>
           {profile.birthYear ? <p style={st.since}>גיל {ageFrom(profile.birthYear)}</p> : null}
@@ -806,8 +894,61 @@ function Profile({ profile, onChange }) {
       <ResetVisited />
       <a href="/admin" style={st.adminLink}>כניסת מנהל</a>
         </div>
+        </Sheet>
       ) : null}
     </>
+  );
+}
+
+// רמות: לפי מספר ההרפתקאות שסיימת
+const LEVELS = [
+  [0, 'גוזל'],
+  [1, 'מגלה צעיר'],
+  [3, 'סייר העמק'],
+  [6, 'חוקר שבילים'],
+  [10, 'נווט מנוסה'],
+  [15, 'שומר העמק'],
+  [25, 'ציפור האש'],
+];
+function levelFor(count) {
+  let i = 0;
+  while (i + 1 < LEVELS.length && count >= LEVELS[i + 1][0]) i++;
+  const next = LEVELS[i + 1];
+  const from = LEVELS[i][0];
+  return { n: i + 1, name: LEVELS[i][1], next: !!next, toNext: next ? next[0] - count : 0, pct: next ? Math.round(((count - from) / (next[0] - from)) * 100) : 100 };
+}
+const SLOT_COLORS = ['#8CC7A1', '#E9B77E', '#9CC6E6'];
+const BADGE_COLORS = [
+  ['#FFE3C7', '#B4561B'],
+  ['#DDF0D3', '#3B6D11'],
+  ['#DCEFF8', '#185FA5'],
+  ['#F3E1F4', '#8A3A8E'],
+];
+
+// חלון שעולה מלמטה
+function Sheet({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+  return (
+    <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <b style={{ flex: 1, fontSize: 19 }}>{title}</b>
+          <button type="button" style={st.sheetX} onClick={onClose} aria-label="סגירה">
+            ✕
+          </button>
+        </div>
+        <div style={{ display: 'grid', gap: 12 }}>{children}</div>
+      </div>
+    </div>
   );
 }
 
@@ -826,6 +967,42 @@ const LINE = '#E6DED2';
 const card = { background: '#fff', border: `2px solid ${LINE}`, boxShadow: 'none', borderRadius: 22 };
 
 const st = {
+  pHero: { position: 'relative', display: 'grid', justifyItems: 'center', gap: 8, margin: '-22px -18px 0', paddingBottom: 4 },
+  sky: { position: 'relative', width: '100%', height: 'calc(96px + env(safe-area-inset-top, 0px))', background: '#BFE3F2', overflow: 'hidden' },
+  hill: { position: 'absolute', bottom: -34, height: 68, borderRadius: '50%' },
+  gear: { position: 'absolute', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 14, width: 40, height: 40, borderRadius: '50%', border: 0, background: '#fff', color: INK, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  ring: { width: 100, height: 100, marginTop: -54, borderRadius: '50%', padding: 5, boxSizing: 'border-box', position: 'relative' },
+  levelPill: { display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 6, background: '#FFF0DF', color: '#9A4A12', borderRadius: 999, padding: '5px 12px', fontSize: 14, fontWeight: 700 },
+  levelNext: { fontSize: 12, color: MUTED },
+  statGrid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 },
+  statTile: { background: '#fff', borderRadius: 18, padding: '10px 14px', border: `1.5px solid ${LINE}`, display: 'grid', gap: 2 },
+  tileLbl: { fontSize: 13, color: MUTED },
+  tileNum: { fontSize: 24, fontWeight: 800, color: INK, fontVariantNumeric: 'tabular-nums' },
+  rowHead: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
+  h2: { margin: 0, fontSize: 18, fontWeight: 800, color: INK },
+  moreLink: { background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
+  slots: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 },
+  slot: { position: 'relative', background: '#fff', borderRadius: 18, border: `1.5px solid ${LINE}`, overflow: 'hidden' },
+  slotOpen: { display: 'grid', width: '100%', padding: 0, border: 0, background: 'none', textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  slotTop: { height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' },
+  slotTitle: { margin: '6px 8px 0', fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 34 },
+  slotMeta: { margin: '0 8px 8px', fontSize: 11, color: MUTED },
+  slotX: { position: 'absolute', top: 5, left: 5, width: 24, height: 24, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,.9)', color: INK, fontSize: 11, cursor: 'pointer' },
+  slotEmpty: { borderRadius: 18, border: '1.5px dashed #D9C8B4', background: 'transparent', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, color: '#B4561B', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', minHeight: 120 },
+  badges: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
+  badgeBtn: { background: 'none', border: 0, padding: 0, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit' },
+  badgeCircle: { width: 56, height: 56, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  badgeLocked: { background: '#EFEAE3', color: '#A99A8A', border: '1.5px dashed #D9C8B4', boxSizing: 'border-box' },
+  badgeLbl: { fontSize: 11, lineHeight: 1.25, textAlign: 'center', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
+  mapCard: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', borderRadius: 18, border: `1.5px solid ${LINE}`, padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit', color: INK, width: '100%' },
+  mapIcon: { width: 46, height: 46, borderRadius: 14, background: '#DDF0D3', color: '#3B6D11', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  mapBar: { height: 8, borderRadius: 99, background: '#EFE8DC', overflow: 'hidden', display: 'flex' },
+  mapFill: { display: 'block', height: '100%', background: '#3FAE5A', borderRadius: 99 },
+  menu: { background: '#fff', borderRadius: 18, border: `1.5px solid ${LINE}`, overflow: 'hidden' },
+  menuRow: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '13px 14px', border: 0, background: 'none', fontSize: 15, color: INK, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'right' },
+  sheetBack: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
+  sheet: { width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', background: '#FBF6EE', borderRadius: '24px 24px 0 0', padding: '16px 16px calc(24px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 12, boxSizing: 'border-box', direction: 'rtl' },
+  sheetX: { width: 34, height: 34, borderRadius: '50%', border: `1.5px solid ${LINE}`, background: '#fff', cursor: 'pointer', color: INK },
   heroCard: { borderRadius: 26, padding: '18px 16px 14px', background: '#fff', color: '#1F2A33', display: 'grid', gap: 14, border: '1.5px solid #E6DED2' },
   heroTop: { display: 'flex', alignItems: 'center', gap: 14 },
   handle: { margin: '2px 0 0', color: '#7A6E60', fontWeight: 700, fontSize: '0.9rem', textAlign: 'right' },
