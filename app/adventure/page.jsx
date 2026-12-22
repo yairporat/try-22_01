@@ -226,6 +226,7 @@ function AdventurePreview() {
   useEffect(() => setVisited(loadVisited()), []);
   const [fallbackOk, setFallbackOk] = useState(false); // אישרו הרפתקה ברמה אחת פחות
   const savedKeyRef = useRef(null);
+  const [pendingSave, setPendingSave] = useState(null); // הרפתקה שמחכה לשמירה עד שבוחרים איזו להחליף
   // הרפתקה שבחרו ("קנו") – נשמרת ב"ההרפתקאות שלי" (בפרופיל), כדי שאפשר יהיה לחזור אליה
   const ownAdventure = !!adventure?.purchased && !adventure?.curatedId && !params.get('curated');
   const stopIdsKey = adventure?.stops?.map((s) => s.id).join(',') || '';
@@ -234,7 +235,16 @@ function AdventurePreview() {
     const key = `stops:${stopIdsKey}`;
     const q = new URLSearchParams({ pick: stopIdsKey, title: adventure.title || 'ההרפתקה שלי' });
     for (const k of ['region', 'style', 'duration']) if (adventure[k]) q.set(k, adventure[k]);
-    saveAdventure({ key, title: adventure.title, href: `/adventure?${q.toString()}`, region: adventure.region, stops: adventure.stops.length }, savedKeyRef.current);
+    const item = { key, title: adventure.title, href: `/adventure?${q.toString()}`, region: adventure.region, stops: adventure.stops.length };
+    // אפשר לשמור עד 3. הרפתקה חדשה כשכבר יש 3 – צריך לבחור איזו להחליף (גם כשבחרו אחת מ-3 האפשרויות)
+    const list = loadSaved();
+    const known = list.some((a) => a.key === key || (savedKeyRef.current && a.key === savedKeyRef.current));
+    if (!known && list.length >= MAX_SAVED) {
+      setSavedFull(list);
+      setPendingSave(item);
+      return;
+    }
+    saveAdventure(item, savedKeyRef.current);
     savedKeyRef.current = key;
   }, [ownAdventure, stopIdsKey, adventure?.title]); // eslint-disable-line react-hooks/exhaustive-deps
   // "חזרה" מהרפתקה שבחרו – קודם שואלים אם לצאת (ההרפתקה נשמרת)
@@ -483,26 +493,9 @@ function AdventurePreview() {
     );
   }
 
-  // קודם "הצצה": מפה עם עיגול וסימן שאלה ופרטים כלליים. רק אחרי "לקבל את ההרפתקה" – ההרפתקה המלאה (ונשמר שקיבלו אותה)
-  // (הרפתקה מומלצת שהמנהל בנה – נפתחת ישר, בלי הצצה)
-  if (!adventure.purchased && !adventure.curatedId && !params.get('curated')) {
-    return (
-      <>
-        <AdventureTeaser
-          adventure={adventure}
-          onUnlock={() => {
-            // כבר יש 3 הרפתקאות שמורות – שואלים איזו להחליף (או לפתוח אחת מהן)
-            const key = `stops:${adventure.stops.map((s) => s.id).join(',')}`;
-            const others = loadSaved().filter((a) => a.key !== key);
-            if (others.length >= MAX_SAVED) return setSavedFull(others);
-            setAdventure({ ...adventure, purchased: true });
-            window.scrollTo(0, 0);
-          }}
-          onBack={goBack}
-          onOther={chooseOther}
-        />
-        {fitModal}
-        {savedFull ? (
+  // כבר יש 3 הרפתקאות שמורות: בוחרים איזו להחליף, או יוצאים לאחת מהן
+  const limitModal = (
+savedFull ? (
           <div style={st.limitBack} role="dialog" aria-modal="true" aria-label="יש 3 הרפתקאות שמורות">
             <div style={st.limitCard}>
               <b style={{ fontSize: 20, textAlign: 'center' }}>יש לך כבר {MAX_SAVED} הרפתקאות שמורות</b>
@@ -525,6 +518,13 @@ function AdventurePreview() {
                       onClick={() => {
                         removeSaved(a.key);
                         setSavedFull(null);
+                        if (pendingSave) {
+                          // ההרפתקה כבר פתוחה – רק שומרים אותה במקום זו שהוחלפה
+                          saveAdventure(pendingSave);
+                          savedKeyRef.current = pendingSave.key;
+                          setPendingSave(null);
+                          return;
+                        }
                         setAdventure({ ...adventure, purchased: true });
                         window.scrollTo(0, 0);
                       }}
@@ -534,12 +534,45 @@ function AdventurePreview() {
                   </li>
                 ))}
               </ul>
-              <button type="button" style={st.limitBackBtn} onClick={() => setSavedFull(null)}>
+              <button
+                type="button"
+                style={st.limitBackBtn}
+                onClick={() => {
+                  setSavedFull(null);
+                  // הרפתקה שכבר נפתחה בלי מקום לשמור אותה – חוזרים למסך הקודם
+                  if (pendingSave) {
+                    setPendingSave(null);
+                    navBack(router);
+                  }
+                }}
+              >
                 חזרה
               </button>
             </div>
           </div>
-        ) : null}
+        ) : null
+  );
+
+  // קודם "הצצה": מפה עם עיגול וסימן שאלה ופרטים כלליים. רק אחרי "לקבל את ההרפתקה" – ההרפתקה המלאה (ונשמר שקיבלו אותה)
+  // (הרפתקה מומלצת שהמנהל בנה – נפתחת ישר, בלי הצצה)
+  if (!adventure.purchased && !adventure.curatedId && !params.get('curated')) {
+    return (
+      <>
+        <AdventureTeaser
+          adventure={adventure}
+          onUnlock={() => {
+            // כבר יש 3 הרפתקאות שמורות – שואלים איזו להחליף (או לפתוח אחת מהן)
+            const key = `stops:${adventure.stops.map((s) => s.id).join(',')}`;
+            const others = loadSaved().filter((a) => a.key !== key);
+            if (others.length >= MAX_SAVED) return setSavedFull(others);
+            setAdventure({ ...adventure, purchased: true });
+            window.scrollTo(0, 0);
+          }}
+          onBack={goBack}
+          onOther={chooseOther}
+        />
+        {fitModal}
+        {limitModal}
       </>
     );
   }
@@ -631,6 +664,7 @@ function AdventurePreview() {
       </div>
 
       {fitModal}
+      {limitModal}
 
       {/* 3. מידע על ההרפתקה */}
       <section style={st.box} aria-label="על ההרפתקה">
