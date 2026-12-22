@@ -1098,9 +1098,6 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       <button type="button" style={st.primary} onClick={onNew}>
         הרפתקה חדשה
       </button>
-      <button type="button" style={st.cardLink} onClick={onHome}>
-        חזרה למסך הבית
-      </button>
     </main>
   );
 }
