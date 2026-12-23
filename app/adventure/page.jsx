@@ -146,7 +146,7 @@ function AdventurePreview() {
         .then((data) => {
           if (!alive) return;
           if (data.error) return setError(data.error);
-          if (data.noFresh) return setNoFresh({ region: data.region });
+          if (data.noFresh) return setNoFresh({ region: data.region, unvisited: data.unvisited || 0 });
           if (data.surprise) recordSurprise(data.surprise);
           try {
             if (data.region) localStorage.setItem('thv-last-region', data.region);
@@ -472,7 +472,7 @@ function AdventurePreview() {
       </div>
     ) : null;
 
-  if (noFresh) return <NoFreshModal region={noFresh.region} query={query} />;
+  if (noFresh) return <NoFreshModal region={noFresh.region} unvisited={noFresh.unvisited} query={query} />;
   if (error || !adventure) {
     return (
       <main dir="rtl" style={st.page}>

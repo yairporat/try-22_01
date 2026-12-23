@@ -7,7 +7,11 @@ import Icon from './Icon';
 import { BTN, BTN_SOFT } from '../lib/ui';
 import { resetNavTo } from '../lib/nav';
 
-export default function NoFreshModal({ region, query }) {
+// unvisited: כמה מקומות באזור עוד לא ביקרתי (גם כאלה שלא מתאימים לבחירה)
+export default function NoFreshModal({ region, query, unvisited = 0 }) {
+  const where = region ? `ב${region}` : '';
+  // יש עוד מקומות חדשים באזור – רק שהם לא מתאימים לסגנון / לסוגים שבחרתם
+  const filtered = unvisited > 0;
   const router = useRouter();
   const withVisited = () => {
     const q = new URLSearchParams(query);
@@ -23,14 +27,18 @@ export default function NoFreshModal({ region, query }) {
       <div style={st.sheet}>
         <div style={{ display: 'flex', justifyContent: 'center', color: '#B4561B' }} aria-hidden="true"><Icon name="map" size={44} /></div>
         <h2 id="nofresh-title" style={st.title}>
-          כבר הייתם בכל המקומות {region ? `ב${region}` : 'שמתאימים'}!
+          {filtered ? `כבר הייתם בכל המקומות שמתאימים למה שבחרתם ${where}` : `כבר הייתם בכל המקומות ${where || 'שמתאימים'}!`}
         </h2>
-        <p style={st.text}>אין מקומות חדשים שמתאימים למה שבחרתם. מה עושים?</p>
-        <button type="button" style={BTN} onClick={withVisited}>
+        <p style={st.text}>
+          {filtered
+            ? `${where ? `${where} ` : ''}יש עוד ${unvisited === 1 ? 'מקום אחד' : `${unvisited} מקומות`} שלא הייתם בהם, אבל הם לא מתאימים לסגנון או לסוגי המקומות שבחרתם. אפשר לשנות את הבחירה – או לקבל גם מקומות שכבר הייתם בהם.`
+            : 'אין מקומות חדשים שמתאימים למה שבחרתם. מה עושים?'}
+        </p>
+        <button type="button" style={filtered ? BTN_SOFT : BTN} onClick={withVisited}>
           להראות גם מקומות שכבר הייתי בהם
         </button>
-        <button type="button" style={BTN_SOFT} onClick={() => router.push('/new')}>
-          לשנות את ההרפתקה
+        <button type="button" style={filtered ? BTN : BTN_SOFT} onClick={() => router.push('/new')}>
+          {filtered ? 'לשנות סגנון או סוגי מקומות' : 'לשנות את ההרפתקה'}
         </button>
       </div>
     </div>
