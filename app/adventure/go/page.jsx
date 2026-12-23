@@ -24,8 +24,9 @@ import ProfileButton from '../../../components/ProfileButton';
 import { loadLib } from '../../../components/VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../../../lib/cartoonMap';
 import { playFinish } from '../../../lib/sounds';
+import { levelFor } from '../../../lib/levels';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
-import { adventurePoints, awardAdventure, loadProfile } from '../../../lib/profile';
+import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
 import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
@@ -1042,42 +1043,97 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
     return <RateAdventure busy={busy} askWorth={complete && !oneWay} title={trip.adventure.title} onSubmit={finish} />;
   }
 
-  // שלב 2: סיכום – המסלול מצויר עם הציפור, הנתונים, וחזרה הביתה
+  // שלב 2: סיכום – חגיגה (ציפור, כותרת, שלושה כרטיסים צבעוניים), המסלול על המפה והתחנות
   const earned = adventurePoints(stops.filter((s) => trip.verified[s.id]));
+  const points = complete ? earned : 0;
+  const cheer = complete ? ['ההרפתקה הושלמה!', CHEERS[(trip.startedAt || 0) % CHEERS.length]] : ['ההרפתקה הסתיימה', 'גם חצי הרפתקה היא הרפתקה. נתראה בפעם הבאה!'];
+  const tripsDone = (() => {
+    try {
+      return loadWallet().history.filter((h) => h.tripId).length;
+    } catch {
+      return 0;
+    }
+  })();
+  const lvl = levelFor(tripsDone);
   return (
-    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 12 }}>
-      <header style={{ textAlign: 'center', display: 'grid', gap: 2, marginTop: 4 }}>
-        <h1 style={{ ...st.h1, fontSize: 24 }}>{complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה'}</h1>
-        <p style={st.progressText}>{trip.adventure.title}</p>
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 14 }}>
+      {complete ? <Confetti /> : null}
+      <header style={st.cheerHead}>
+        <span className="thv-cheerBird" aria-hidden="true" />
+        <h1 style={st.cheerTitle}>{cheer[0]}</h1>
+        <p style={st.cheerLine}>{cheer[1]}</p>
+        <p style={{ ...st.small, margin: 0 }}>{trip.adventure.title}</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
       </header>
 
-      <RouteReplay stops={stops} verified={trip.verified} origin={origin} back={!oneWay} />
-
-      <section style={st.recapStats}>
-        <span style={st.statCell}>
-          <b style={st.statVal}>
-            <bdi dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtClock(elapsedMs(trip))}</bdi>
-          </b>
-          <small style={st.statLbl}>זמן הרפתקה</small>
-        </span>
-        <span style={st.statCell}>
-          <b style={st.statVal}>
-            {done}/{stops.length}
-          </b>
-          <small style={st.statLbl}>תחנות</small>
-        </span>
-        <span style={st.statCell}>
-          <b style={st.statVal}>
-            <img src="/coin.png" alt="" style={{ width: 18, height: 18, verticalAlign: '-3px' }} /> <bdi dir="ltr">{complete ? earned : 0}</bdi>
-          </b>
-          <small style={st.statLbl}>נקודות</small>
-        </span>
+      {/* שלושה כרטיסים צבעוניים */}
+      <section style={st.chips}>
+        <div style={{ ...st.chip, borderColor: '#F2A93B', background: '#F2A93B' }}>
+          <span style={st.chipHead}>נקודות</span>
+          <span style={st.chipBody}>
+            <img src="/coin.png" alt="" style={{ width: 24, height: 24 }} />
+            <b style={{ ...st.chipNum, color: '#C77A0A' }}>
+              <CountUp to={points} />
+            </b>
+          </span>
+        </div>
+        <div style={{ ...st.chip, borderColor: '#62B94A', background: '#62B94A' }}>
+          <span style={st.chipHead}>{complete ? 'מושלם' : 'תחנות'}</span>
+          <span style={st.chipBody}>
+            <Icon name="flag" size={22} style={{ color: '#3E8E2A' }} />
+            <b style={{ ...st.chipNum, color: '#3E8E2A' }}>
+              <bdi dir="ltr">
+                {done}/{stops.length}
+              </bdi>
+            </b>
+          </span>
+        </div>
+        <div style={{ ...st.chip, borderColor: '#4AA8E0', background: '#4AA8E0' }}>
+          <span style={st.chipHead}>זמן</span>
+          <span style={st.chipBody}>
+            <Icon name="clock" size={22} style={{ color: '#1F7DB8' }} />
+            <b style={{ ...st.chipNum, color: '#1F7DB8', fontSize: 19 }}>
+              <bdi dir="ltr">{fmtClock(elapsedMs(trip))}</bdi>
+            </b>
+          </span>
+        </div>
       </section>
       {!complete ? (
         <p style={{ ...st.small, textAlign: 'center' }}>
           נקודות מקבלים רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.{done ? ' המקומות שהיית בהם נשמרו במפה שלך.' : ''}
         </p>
+      ) : null}
+
+      {/* המסלול על המפה, ומתחתיו התחנות */}
+      <RouteReplay stops={stops} verified={trip.verified} origin={origin} back={!oneWay} />
+      <div style={st.recapStops} data-noswipe>
+        {stops.map((s, i) => {
+          const v = trip.verified[s.id];
+          const img = v?.photos?.[0] || s.image;
+          return (
+            <div key={s.id} style={{ ...st.recapStop, ...(v ? null : { opacity: 0.6 }) }}>
+              <span style={{ ...st.recapImg, ...(img ? { backgroundImage: `url(${thumb(img, 384)})` } : null) }}>
+                {img ? null : <TypeIcon type={s.type} size={26} />}
+                <span style={{ ...st.recapBadge, background: v ? '#3FAE5A' : '#9AA8B8' }}>{v ? '✓' : i + 1}</span>
+              </span>
+              <b style={st.recapName}>{s.name}</b>
+              <small style={st.recapMeta}>{v ? (v.rating ? `${'★'.repeat(Math.round(v.rating))}` : 'ביקרת') : trip.skipped?.[s.id] ? 'דילגת' : 'לא הגעת'}</small>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* הרמה שלי */}
+      {complete ? (
+        <section style={st.lvlCard}>
+          <span style={{ ...st.lvlRing, background: `conic-gradient(#E8782A 0 ${lvl.pct}%, #EADFD0 ${lvl.pct}% 100%)` }}>
+            <b style={st.lvlNum}>{lvl.n}</b>
+          </span>
+          <span style={{ flex: 1, display: 'grid', gap: 2 }}>
+            <b style={{ fontSize: 16 }}>רמה {lvl.n} · {lvl.name}</b>
+            <small style={st.small}>{lvl.next ? `עוד ${lvl.toNext} ${lvl.toNext === 1 ? 'הרפתקה' : 'הרפתקאות'} לרמה ${lvl.n + 1}` : 'הגעת לרמה הכי גבוהה!'}</small>
+          </span>
+        </section>
       ) : null}
       {trip.achievements?.length ? (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }} aria-label="הישגים חדשים">
@@ -1097,10 +1153,71 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       {/* בטיול בכיוון אחד אין חזרה לנקודת היציאה */}
       {oneWay ? null : <GoBack wazeOnly noExtra origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
 
-      <button type="button" style={st.primary} onClick={onNew}>
+      <button type="button" style={st.bigBtn} onClick={onNew}>
         הרפתקה חדשה
       </button>
+      <style>{`.thv-cheerBird { display: block; width: 240px; height: 164px; background: url(/bird/home-hover.webp) 0 0 / 4800px 164px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
+        @keyframes thvCheerFlap { to { background-position: -4800px 0; } }
+        @keyframes thvCheerY { 0%, 100% { translate: 0 3px; } 50% { translate: 0 -7px; } }
+        @media (prefers-reduced-motion: reduce) { .thv-cheerBird { animation: none; } }`}</style>
     </main>
+  );
+}
+
+const CHEERS = ['עוד הרפתקה בכיס. העמק כבר מכיר אותך.', 'הציפור גאה בך – היא כמעט בכתה.', 'מגפיים מאובקות, לב מלא.', 'את זה לא תמצאו באף מדריך טיולים.', 'עוד כמה כאלה ואתם מכירים כל אבן בעמק.'];
+
+// מספר שעולה מ-0 (הנקודות)
+function CountUp({ to, ms = 1200 }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!to || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setN(to);
+      return undefined;
+    }
+    let raf;
+    const t0 = performance.now();
+    const step = (now) => {
+      const q = Math.min(1, (now - t0) / ms);
+      setN(Math.round(to * (1 - (1 - q) ** 3)));
+      if (q < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms]);
+  return <bdi dir="ltr">{n}</bdi>;
+}
+
+// קונפטי שנופל פעם אחת
+function Confetti() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setOn(false);
+    const id = setTimeout(() => setOn(false), 4200);
+    return () => clearTimeout(id);
+  }, []);
+  if (!on) return null;
+  const colors = ['#E8782A', '#F2A93B', '#62B94A', '#4AA8E0', '#D9577A', '#9B6BD3'];
+  return (
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 3000 }}>
+      {Array.from({ length: 46 }, (_, i) => (
+        <span
+          key={i}
+          style={{
+            position: 'absolute',
+            top: -20,
+            left: `${(i * 37) % 100}%`,
+            width: 8 + (i % 3) * 3,
+            height: 12 + (i % 4) * 3,
+            borderRadius: i % 5 === 0 ? '50%' : 3,
+            background: colors[i % colors.length],
+            animation: `thvConf ${2.2 + (i % 7) * 0.25}s ${(i % 10) * 0.12}s cubic-bezier(.25,.6,.4,1) forwards`,
+            '--dx': `${((i * 53) % 120) - 60}px`,
+            '--rot': `${(i * 97) % 720}deg`,
+          }}
+        />
+      ))}
+      <style>{`@keyframes thvConf { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); } }`}</style>
+    </div>
   );
 }
 
@@ -1502,6 +1619,24 @@ const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
+  cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
+  cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
+  cheerLine: { margin: 0, fontSize: 17, color: INK, fontWeight: 500 },
+  chips: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
+  chip: { borderRadius: 18, border: '3px solid', display: 'grid', overflow: 'hidden' },
+  chipHead: { textAlign: 'center', color: '#fff', fontWeight: 900, fontSize: 14, padding: '4px 0 3px' },
+  chipBody: { background: '#fff', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 58 },
+  chipNum: { fontSize: 22, fontWeight: 900, fontVariantNumeric: 'tabular-nums' },
+  recapStops: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x mandatory' },
+  recapStop: { flex: '0 0 116px', display: 'grid', gap: 3, scrollSnapAlign: 'start' },
+  recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  recapBadge: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: '50%', color: '#fff', fontSize: 12, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fff' },
+  recapName: { fontSize: 13, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
+  recapMeta: { fontSize: 12, color: '#E2A21A' },
+  lvlCard: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', borderRadius: 18, border: '1.5px solid #E6DED2', padding: '10px 14px' },
+  lvlRing: { width: 52, height: 52, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  lvlNum: { width: 40, height: 40, borderRadius: '50%', background: '#FFF0DF', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 },
+  bigBtn: { minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 900, fontSize: 19, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #B4561B', marginBottom: 6 },
   rateBar: { display: 'flex', gap: 6, position: 'sticky', top: 'calc(8px + env(safe-area-inset-top, 0px))', zIndex: 5 },
   rateSeg: { flex: 1, height: 9, borderRadius: 99, transition: 'background .3s' },
   rateRow: { background: '#fff', borderRadius: 20, padding: 16, border: '1.5px solid #E6DED2', display: 'grid', gap: 10 },
