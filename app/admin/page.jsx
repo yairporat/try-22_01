@@ -10,6 +10,7 @@ import { useSite } from '../../components/Site';
 import { adjustCoins, loadWallet } from '../../lib/profile';
 import { AREAS } from '../../lib/regions';
 import { SCORE_CRITERIA, scoreAverage } from '../../lib/scores';
+import AdminDashboard from '../../components/AdminDashboard';
 
 export default function AdminPage() {
   return (
@@ -31,6 +32,7 @@ const api = async (url, opts = {}) => {
 };
 
 const TABS = [
+  { id: 'dash', label: 'סקירה' },
   { id: 'places', label: 'מקומות' },
   { id: 'adventures', label: 'הרפתקאות' },
   { id: 'texts', label: 'טקסטים ותמונות' },
@@ -46,7 +48,7 @@ function Admin() {
   const params = useSearchParams();
   const site = useSite();
   const [me, setMe] = useState(null);
-  const [tab, setTab] = useState(params.get('tab') || 'places');
+  const [tab, setTab] = useState(params.get('tab') || 'dash');
   const [toast, setToast] = useState('');
 
   const loadMe = useCallback(() => api('/api/admin/me').then(setMe).catch(() => setMe({ admin: false, enabled: true })), []);
@@ -114,6 +116,7 @@ function Admin() {
         ))}
       </nav>
 
+      {tab === 'dash' && <AdminDashboard />}
       {tab === 'places' && <PlacesTab imported={me.imported} notify={notify} />}
       {tab === 'adventures' && <AdventuresTab imported={me.imported} notify={notify} />}
       {tab === 'texts' && <TextsTab notify={notify} />}
