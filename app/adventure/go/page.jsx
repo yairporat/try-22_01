@@ -21,6 +21,8 @@ import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wa
 import { equipmentFor } from '../../../lib/equipment';
 import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
 import ProfileButton from '../../../components/ProfileButton';
+import { loadLib } from '../../../components/VisitedMap';
+import { addCartoonImages, cartoonStyle } from '../../../lib/cartoonMap';
 import { playFinish } from '../../../lib/sounds';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile } from '../../../lib/profile';
@@ -1184,11 +1186,54 @@ function RouteReplay({ stops, verified, origin, back }) {
   if (hasCoords(origin)) pts.push({ ...origin, kind: 'home' });
   stops.forEach((s, i) => hasCoords(s) && pts.push({ lat: s.lat, lng: s.lng, kind: verified[s.id] ? 'done' : 'miss', n: i + 1 }));
   if (back && hasCoords(origin) && pts.length > 1) pts.push({ ...origin, kind: 'end' });
-  const W = 340;
-  const H = 230;
+  // המפה המאוירת ברקע; הקו והציפור מצוירים מעליה, לפי המיקום של כל תחנה על המפה
+  const wrapRef = useRef(null);
+  const mapBox = useRef(null);
+  const [size, setSize] = useState({ W: 340, H: 250 });
+  const [mproj, setMproj] = useState(null);
+  const W = size.W;
+  const H = size.H;
   const pad = 34;
+  const ptsKey = JSON.stringify(pts.map((p) => [p.lat, p.lng]));
+  useEffect(() => {
+    if (pts.length < 2) return undefined;
+    let map = null;
+    let gone = false;
+    const w = wrapRef.current?.clientWidth || 340;
+    setSize({ W: w, H: 250 });
+    const lngs = pts.map((p) => p.lng);
+    const lats = pts.map((p) => p.lat);
+    const measure = () => {
+      if (!map) return;
+      const c = map.getContainer();
+      setSize({ W: c.clientWidth, H: c.clientHeight });
+      setMproj(pts.map((p) => map.project([p.lng, p.lat])).map((q) => ({ x: q.x, y: q.y })));
+    };
+    loadLib()
+      .then((lib) => {
+        if (gone || !mapBox.current) return;
+        map = new lib.Map({
+          container: mapBox.current,
+          style: cartoonStyle(),
+          bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+          fitBoundsOptions: { padding: { top: 46, bottom: 34, left: 40, right: 40 }, maxZoom: 13 },
+          interactive: false,
+          attributionControl: { compact: true },
+        });
+        map.on('styleimagemissing', () => addCartoonImages(map));
+        map.on('load', () => addCartoonImages(map));
+        map.on('resize', measure);
+        measure();
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      map?.remove();
+    };
+  }, [ptsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const proj = useMemo(() => {
     if (pts.length < 2) return [];
+    if (mproj && mproj.length === pts.length) return pts.map((p, i) => ({ ...p, x: mproj[i].x, y: mproj[i].y }));
     const lats = pts.map((p) => p.lat);
     const lngs = pts.map((p) => p.lng * Math.cos((31.5 * Math.PI) / 180));
     const [x0, x1, y0, y1] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
@@ -1197,7 +1242,7 @@ function RouteReplay({ stops, verified, origin, back }) {
     const oy = (H - (y1 - y0) * sc) / 2;
     // מזרח בצד ימין, צפון למעלה
     return pts.map((p, i) => ({ ...p, x: ox + (lngs[i] - x0) * sc, y: H - (oy + (lats[i] - y0) * sc) }));
-  }, [JSON.stringify(pts.map((p) => [p.lat, p.lng]))]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ptsKey, mproj, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
   // קו מעוגל בין הנקודות
   const d = proj.map((p, i) => (i === 0 ? `M${p.x.toFixed(1)},${p.y.toFixed(1)}` : (() => {
     const a = proj[i - 1];
@@ -1244,14 +1289,15 @@ function RouteReplay({ stops, verified, origin, back }) {
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   if (proj.length < 2) return null;
   return (
-    <div style={st.replay}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block' }} aria-label="המסלול שעשיתם">
+    <div style={st.replay} ref={wrapRef}>
+      <div ref={mapBox} style={{ position: 'absolute', inset: 0 }} aria-hidden="true" />
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block', position: 'relative', pointerEvents: 'none' }} aria-label="המסלול שעשיתם">
         <defs>
           <pattern id="thvDots" width="14" height="14" patternUnits="userSpaceOnUse">
             <circle cx="2" cy="2" r="1.2" fill="#D9E8DE" />
           </pattern>
         </defs>
-        <rect width={W} height={H} fill="url(#thvDots)" />
+        {mproj ? null : <rect width={W} height={H} fill="url(#thvDots)" />}
         <path d={d} fill="none" stroke="#F3DCC4" strokeWidth="7" strokeLinecap="round" />
         <path ref={pathRef} d={d} fill="none" stroke="#E8782A" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={len || 1} strokeDashoffset={len ? len * (1 - t) : 1} />
         {proj.map((p, i) =>
@@ -1462,7 +1508,7 @@ const st = {
   rateQ: { fontSize: 17, textAlign: 'center' },
   worthBtn: { flex: 1, padding: '12px 4px', borderRadius: 16, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, border: '1.5px solid #E6DED2', background: '#fff', color: INK },
   worthOn: { border: '2px solid #E8782A', background: '#FFF4EA' },
-  replay: { position: 'relative', background: '#F3FAF5', borderRadius: 22, border: '1.5px solid #D9E8DE', overflow: 'hidden' },
+  replay: { position: 'relative', height: 250, background: '#CDEA9A', borderRadius: 22, border: '1.5px solid #D9E8DE', overflow: 'hidden' },
   recapStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', textAlign: 'center', background: '#fff', borderRadius: 20, padding: '12px 6px', border: '1.5px solid #E6DED2' },
   modePage: { position: 'fixed', inset: 0, background: '#EAF4F0', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', overflow: 'hidden' },
   modeHead: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 500, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 14px 10px', background: 'linear-gradient(to bottom, rgba(251,248,243,.97) 70%, rgba(251,248,243,0))', display: 'grid', gap: 8, maxWidth: 520, margin: '0 auto' },
