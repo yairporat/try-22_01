@@ -1046,7 +1046,7 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   // שלב 2: סיכום – חגיגה (ציפור, כותרת, שלושה כרטיסים צבעוניים), המסלול על המפה והתחנות
   const earned = adventurePoints(stops.filter((s) => trip.verified[s.id]));
   const points = complete ? earned : 0;
-  const cheer = complete ? ['ההרפתקה הושלמה!', CHEERS[(trip.startedAt || 0) % CHEERS.length]] : ['ההרפתקה הסתיימה', 'גם חצי הרפתקה היא הרפתקה. נתראה בפעם הבאה!'];
+  const cheer = [complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה'];
   const tripsDone = (() => {
     try {
       return loadWallet().history.filter((h) => h.tripId).length;
@@ -1060,7 +1060,6 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       <header style={st.cheerHead}>
         <span className="thv-cheerBird" aria-hidden="true" />
         <h1 style={st.cheerTitle}>{cheer[0]}</h1>
-        <p style={st.cheerLine}>{cheer[1]}</p>
         <p style={{ ...st.small, margin: 0 }}>{trip.adventure.title}</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
       </header>
@@ -1156,7 +1155,6 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   );
 }
 
-const CHEERS = ['עוד הרפתקה בכיס. העמק כבר מכיר אותך.', 'הציפור גאה בך – היא כמעט בכתה.', 'מגפיים מאובקות, לב מלא.', 'את זה לא תמצאו באף מדריך טיולים.', 'עוד כמה כאלה ואתם מכירים כל אבן בעמק.'];
 
 // מספר שעולה מ-0 (הנקודות)
 function CountUp({ to, ms = 1200 }) {
@@ -1579,7 +1577,6 @@ const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, curso
 const st = {
   cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
   cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
-  cheerLine: { margin: 0, fontSize: 17, color: INK, fontWeight: 500 },
   recapStops: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x mandatory' },
   recapStop: { flex: '0 0 116px', display: 'grid', gap: 3, scrollSnapAlign: 'start' },
   recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
