@@ -1058,7 +1058,7 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 14 }}>
       <header style={st.cheerHead}>
-        <span className="thv-cheerBird" aria-hidden="true" />
+        <CheerScene n={complete ? (trip.startedAt || 0) % 4 : 4} />
         <h1 style={st.cheerTitle}>{cheer[0]}</h1>
         <p style={{ ...st.small, margin: 0 }}>{trip.adventure.title}</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
@@ -1148,7 +1148,7 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
         הרפתקה חדשה
       </button>
       <style>{`.thv-cheerBird { display: block; width: 240px; height: 164px; background: url(/bird/home-hover.webp) 0 0 / 4800px 164px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
-        @keyframes thvCheerFlap { to { background-position: -4800px 0; } }
+        @keyframes thvCheerFlap { to { background-position: -3360px 0; } }
         @keyframes thvCheerY { 0%, 100% { translate: 0 3px; } 50% { translate: 0 -7px; } }
         @media (prefers-reduced-motion: reduce) { .thv-cheerBird { animation: none; } }`}</style>
     </main>
@@ -1175,6 +1175,77 @@ function CountUp({ to, ms = 1200 }) {
     return () => cancelAnimationFrame(raf);
   }, [to, ms]);
   return <bdi dir="ltr">{n}</bdi>;
+}
+
+// תמונת הסיום: הציפור בכל פעם בסצנה אחרת – פסגה עם דגל, מעיין, גביע, תיבת אוצר (ובסיום מוקדם – שקיעה)
+function CheerScene({ n }) {
+  const scenes = [
+    // פסגה עם דגל
+    <>
+      <circle cx="34" cy="34" r="18" fill="#FFD66B" />
+      <path d="M0 190 L40 130 L110 58 L170 128 L220 96 L300 150 L300 190Z" fill="#8CCB6A" />
+      <path d="M110 58 L90 88 L102 84 L110 96 L118 84 L130 88Z" fill="#fff" />
+      <path d="M0 190 L60 150 L130 176 L200 138 L300 172 L300 190Z" fill="#6DB553" />
+      <line x1="110" y1="58" x2="110" y2="18" stroke="#7A5A3A" strokeWidth="3" strokeLinecap="round" />
+      <path d="M111 19 L140 27 L111 36Z" fill="#E8782A" />
+    </>,
+    // מעיין עם מפל
+    <>
+      <circle cx="32" cy="34" r="18" fill="#FFD66B" />
+      <path d="M0 120 Q60 96 120 116 T300 108 L300 190 L0 190Z" fill="#8CCB6A" />
+      <path d="M70 58 h44 v66 h-44z" fill="#A08A72" />
+      <path d="M81 58 h22 v72 h-22z" fill="#8FD8E8" />
+      <ellipse cx="130" cy="156" rx="112" ry="26" fill="#5DC2CB" />
+      <ellipse cx="130" cy="152" rx="76" ry="14" fill="#8FD8E8" />
+      <path d="M86 152 q10 -6 20 0 M150 150 q10 -6 20 0" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <circle cx="40" cy="138" r="14" fill="#6DB553" />
+      <circle cx="262" cy="140" r="16" fill="#6DB553" />
+    </>,
+    // גביע
+    <>
+      {[...Array(10)].map((_, i) => (
+        <circle key={i} cx={30 + ((i * 67) % 250)} cy={20 + ((i * 41) % 90)} r={i % 3 ? 3 : 4.5} fill={['#F2A93B', '#62B94A', '#4AA8E0', '#D9577A'][i % 4]} />
+      ))}
+      <path d="M0 170 h300 v20 h-300z" fill="#E9DCC6" />
+      <g transform="translate(-50 0)">
+      <rect x="128" y="146" width="44" height="12" rx="3" fill="#B4561B" />
+      <rect x="138" y="128" width="24" height="20" fill="#E2A21A" />
+      <path d="M108 70 h84 q0 60 -42 62 q-42 -2 -42 -62z" fill="#F2B83B" />
+      <path d="M108 78 q-26 0 -22 22 q4 18 26 18 M192 78 q26 0 22 22 q-4 18 -26 18" stroke="#F2B83B" strokeWidth="7" fill="none" />
+      <path d="M150 84 l6 12 13 2 -9 9 2 13 -12 -6 -12 6 2 -13 -9 -9 13 -2z" fill="#fff" opacity=".9" />
+      <rect x="116" y="158" width="68" height="14" rx="4" fill="#7A3E12" />
+      </g>
+    </>,
+    // תיבת אוצר
+    <>
+      <path d="M0 150 Q80 130 150 146 T300 140 L300 190 L0 190Z" fill="#F3CB86" />
+      <g transform="translate(-50 0)">
+      <path d="M96 112 h108 v52 h-108z" fill="#9A5B2E" />
+      <path d="M96 112 q54 -50 108 0z" fill="#B46E3A" />
+      <path d="M96 124 h108 M96 150 h108" stroke="#E2A21A" strokeWidth="5" />
+      <rect x="142" y="118" width="16" height="20" rx="3" fill="#E2A21A" />
+      {[...Array(7)].map((_, i) => (
+        <circle key={i} cx={110 + i * 14} cy={106 - (i % 3) * 5} r="7" fill="#F2C14E" stroke="#C78C12" strokeWidth="1.5" />
+      ))}
+      </g>
+      <path d="M60 60 l4 8 8 1 -6 6 2 8 -8 -4 -8 4 2 -8 -6 -6 8 -1z M240 50 l3 6 6 1 -4 4 1 6 -6 -3 -6 3 1 -6 -4 -4 6 -1z" fill="#FFD66B" />
+    </>,
+    // שקיעה (סיום מוקדם)
+    <>
+      <circle cx="150" cy="150" r="54" fill="#F7A65A" />
+      <path d="M0 150 Q80 128 150 146 T300 138 L300 190 L0 190Z" fill="#8CCB6A" />
+      <path d="M0 170 Q100 150 200 168 T300 160 L300 190 L0 190Z" fill="#6DB553" />
+    </>,
+  ];
+  const bg = ['#DDF1FA', '#E3F5F2', '#FFF4DE', '#FFF1DD', '#FDE6D2'][n] || '#DDF1FA';
+  return (
+    <div style={{ position: 'relative', width: '100%', maxWidth: 360, height: 196, borderRadius: 24, overflow: 'hidden', background: bg, margin: '0 auto' }} aria-hidden="true">
+      <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style={{ position: 'absolute', inset: 0 }}>
+        {scenes[n] || scenes[0]}
+      </svg>
+      <span className="thv-cheerBird" style={{ position: 'absolute', left: n === 4 ? '50%' : '71%', top: 18, marginLeft: -84, width: 168, height: 115, backgroundSize: '3360px 115px' }} />
+    </div>
+  );
 }
 
 // דירוג ההרפתקה: שורה אחרי שורה, ולמעלה סרגל התקדמות
