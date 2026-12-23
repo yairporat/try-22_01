@@ -1057,7 +1057,6 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   const lvl = levelFor(tripsDone);
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 14 }}>
-      {complete ? <Confetti /> : null}
       <header style={st.cheerHead}>
         <span className="thv-cheerBird" aria-hidden="true" />
         <h1 style={st.cheerTitle}>{cheer[0]}</h1>
@@ -1066,35 +1065,28 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
       </header>
 
-      {/* שלושה כרטיסים צבעוניים */}
-      <section style={st.chips}>
-        <div style={{ ...st.chip, borderColor: '#F2A93B', background: '#F2A93B' }}>
-          <span style={st.chipHead}>נקודות</span>
-          <span style={st.chipBody}>
-            <img src="/coin.png" alt="" style={{ width: 24, height: 24 }} />
-            <b style={{ ...st.chipNum, color: '#C77A0A' }}>
-              <CountUp to={points} />
-            </b>
-          </span>
-        </div>
-        <div style={{ ...st.chip, borderColor: '#62B94A', background: '#62B94A' }}>
-          <span style={st.chipHead}>{complete ? 'מושלם' : 'תחנות'}</span>
-          <span style={st.chipBody}>
-            <Icon name="flag" size={22} style={{ color: '#3E8E2A' }} />
-            <b style={{ ...st.chipNum, color: '#3E8E2A' }}>
-              <bdi dir="ltr">
-                {done}/{stops.length}
+      {/* הסיכום – באותו מבנה כמו במסך ההרפתקה: זמן, תחנות, נקודות */}
+      <section style={{ ...st.statsBox, margin: 0 }}>
+        <div style={st.statsRow}>
+          <span style={st.statCell}>
+            <b style={st.statVal}>
+              <bdi dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {fmtClock(elapsedMs(trip))}
               </bdi>
             </b>
+            <small style={st.statLbl}>זמן</small>
           </span>
-        </div>
-        <div style={{ ...st.chip, borderColor: '#4AA8E0', background: '#4AA8E0' }}>
-          <span style={st.chipHead}>זמן</span>
-          <span style={st.chipBody}>
-            <Icon name="clock" size={22} style={{ color: '#1F7DB8' }} />
-            <b style={{ ...st.chipNum, color: '#1F7DB8', fontSize: 19 }}>
-              <bdi dir="ltr">{fmtClock(elapsedMs(trip))}</bdi>
+          <span style={st.statCell}>
+            <b style={st.statVal}>
+              {done}/{stops.length}
             </b>
+            <small style={st.statLbl}>תחנות</small>
+          </span>
+          <span style={st.statCell}>
+            <b style={st.statVal}>
+              <img src="/coin.png" alt="" style={{ width: 18, height: 18, verticalAlign: '-3px' }} /> <CountUp to={points} />
+            </b>
+            <small style={st.statLbl}>נקודות</small>
           </span>
         </div>
       </section>
@@ -1185,40 +1177,6 @@ function CountUp({ to, ms = 1200 }) {
     return () => cancelAnimationFrame(raf);
   }, [to, ms]);
   return <bdi dir="ltr">{n}</bdi>;
-}
-
-// קונפטי שנופל פעם אחת
-function Confetti() {
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setOn(false);
-    const id = setTimeout(() => setOn(false), 4200);
-    return () => clearTimeout(id);
-  }, []);
-  if (!on) return null;
-  const colors = ['#E8782A', '#F2A93B', '#62B94A', '#4AA8E0', '#D9577A', '#9B6BD3'];
-  return (
-    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 3000 }}>
-      {Array.from({ length: 46 }, (_, i) => (
-        <span
-          key={i}
-          style={{
-            position: 'absolute',
-            top: -20,
-            left: `${(i * 37) % 100}%`,
-            width: 8 + (i % 3) * 3,
-            height: 12 + (i % 4) * 3,
-            borderRadius: i % 5 === 0 ? '50%' : 3,
-            background: colors[i % colors.length],
-            animation: `thvConf ${2.2 + (i % 7) * 0.25}s ${(i % 10) * 0.12}s cubic-bezier(.25,.6,.4,1) forwards`,
-            '--dx': `${((i * 53) % 120) - 60}px`,
-            '--rot': `${(i * 97) % 720}deg`,
-          }}
-        />
-      ))}
-      <style>{`@keyframes thvConf { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); } }`}</style>
-    </div>
-  );
 }
 
 // דירוג ההרפתקה: שורה אחרי שורה, ולמעלה סרגל התקדמות
@@ -1622,11 +1580,6 @@ const st = {
   cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
   cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
   cheerLine: { margin: 0, fontSize: 17, color: INK, fontWeight: 500 },
-  chips: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
-  chip: { borderRadius: 18, border: '3px solid', display: 'grid', overflow: 'hidden' },
-  chipHead: { textAlign: 'center', color: '#fff', fontWeight: 900, fontSize: 14, padding: '4px 0 3px' },
-  chipBody: { background: '#fff', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 58 },
-  chipNum: { fontSize: 22, fontWeight: 900, fontVariantNumeric: 'tabular-nums' },
   recapStops: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x mandatory' },
   recapStop: { flex: '0 0 116px', display: 'grid', gap: 3, scrollSnapAlign: 'start' },
   recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
