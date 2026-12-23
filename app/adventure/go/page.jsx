@@ -23,7 +23,7 @@ import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
 import ProfileButton from '../../../components/ProfileButton';
 import { loadLib } from '../../../components/VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../../../lib/cartoonMap';
-import { playFinish, unlockAudio } from '../../../lib/sounds';
+import { playFinish } from '../../../lib/sounds';
 import { levelFor } from '../../../lib/levels';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
@@ -1096,8 +1096,8 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       ) : null}
 
       {/* המסלול על המפה, ומתחתיו התחנות */}
-      {/* תיבת האוצר: נפתחת רק למי שסיים את כל התחנות */}
-      <TreasureChest points={points} locked={!complete} storageKey={`thv-chest-${trip.startedAt || ''}`} />
+      {/* הפאזל: כל הרפתקה שמסיימים עד הסוף נותנת עוד חלק */}
+      <PuzzleReward done={tripsDone} locked={!complete} />
       <div style={st.recapStops} data-noswipe>
         {stops.map((s, i) => {
           const v = trip.verified[s.id];
@@ -1249,92 +1249,137 @@ function CheerScene({ n }) {
   );
 }
 
-// תיבת אוצר בסיום: לוחצים, היא רועדת, נפתחת, ומטבעות עפים החוצה
-function TreasureChest({ points, locked, storageKey }) {
-  const [stage, setStage] = useState(() => {
-    try {
-      return localStorage.getItem(storageKey) ? 'open' : 'closed';
-    } catch {
-      return 'closed';
-    }
-  });
-  function open() {
-    if (locked || stage !== 'closed') return;
-    unlockAudio();
-    setStage('shake');
-    setTimeout(() => {
-      setStage('open');
-      playFinish();
-      try {
-        localStorage.setItem(storageKey, '1');
-      } catch {}
-    }, 900);
-  }
-  const isOpen = stage === 'open';
+// ---- הפאזל של העמק: כל הרפתקה שהושלמה = עוד חלק. 12 חלקים משלימים תמונה ----
+const PZ_COLS = 4;
+const PZ_ROWS = 3;
+const PZ_W = 320;
+const PZ_H = 240;
+const PZ_ORDER = [5, 2, 9, 0, 7, 11, 3, 8, 1, 10, 4, 6]; // באיזה סדר החלקים מתגלים
+// כיוון הבליטה של כל קצה (קבוע, כדי שהחלקים יתאימו זה לזה)
+const pzTab = (a, b) => (((a * 7 + b * 13) % 5) % 2 ? 1 : -1);
+function pzEdge(x1, y1, x2, y2, dir) {
+  // קצה של חלק פאזל: קו עם בליטה עגולה באמצע
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const L = Math.hypot(dx, dy);
+  const ux = dx / L;
+  const uy = dy / L;
+  const nx = -uy * dir;
+  const ny = ux * dir;
+  const p = (t, n) => `${(x1 + ux * L * t + nx * L * n).toFixed(1)},${(y1 + uy * L * t + ny * L * n).toFixed(1)}`;
+  return ` L${p(0.36, 0)} C${p(0.4, 0.06)} ${p(0.3, 0.24)} ${p(0.5, 0.25)} C${p(0.7, 0.24)} ${p(0.6, 0.06)} ${p(0.64, 0)} L${p(1, 0)}`;
+}
+function pzPath(i) {
+  const c = i % PZ_COLS;
+  const r = Math.floor(i / PZ_COLS);
+  const w = PZ_W / PZ_COLS;
+  const h = PZ_H / PZ_ROWS;
+  const x = c * w;
+  const y = r * h;
+  let d = `M${x},${y}`;
+  d += r === 0 ? ` L${x + w},${y}` : pzEdge(x, y, x + w, y, pzTab(c, r * 2));
+  d += c === PZ_COLS - 1 ? ` L${x + w},${y + h}` : pzEdge(x + w, y, x + w, y + h, pzTab(c * 2 + 1, r));
+  d += r === PZ_ROWS - 1 ? ` L${x},${y + h}` : pzEdge(x + w, y + h, x, y + h, -pzTab(c, r * 2 + 2));
+  d += c === 0 ? ` L${x},${y}` : pzEdge(x, y + h, x, y, -pzTab(c * 2 - 1, r));
+  return d + ' Z';
+}
+// התמונה של הפאזל (נוף של העמק עם הציפור)
+function PuzzleArt() {
   return (
-    <section style={st.chestBox}>
-      <button type="button" onClick={open} disabled={locked} style={st.chestBtn} aria-label={locked ? 'התיבה נעולה' : isOpen ? `התיבה נפתחה: ${points} נקודות` : 'לפתוח את תיבת האוצר'}>
-        <span className={`thv-chest ${stage}${locked ? ' locked' : ''}`}>
-          <span className="glow" />
-          {isOpen ? (
-            <span className="coins" aria-hidden="true">
-              {Array.from({ length: 14 }, (_, i) => (
-                <img key={i} src="/coin.png" alt="" style={{ '--x': `${((i * 47) % 200) - 100}px`, '--y': `${-120 - ((i * 31) % 70)}px`, '--d': `${(i % 7) * 0.06}s` }} />
-              ))}
-            </span>
-          ) : null}
-          <svg viewBox="0 0 200 170" width="190" height="160" aria-hidden="true">
-            <ellipse cx="100" cy="160" rx="78" ry="8" fill="rgba(0,0,0,.12)" />
-            <rect x="30" y="80" width="140" height="76" rx="10" fill="#9A5B2E" />
-            <path d="M30 104 h140 M30 134 h140" stroke="#E2A21A" strokeWidth="7" />
-            <rect x="52" y="80" width="10" height="76" fill="#7A4420" />
-            <rect x="138" y="80" width="10" height="76" fill="#7A4420" />
-            {isOpen ? <rect x="38" y="78" width="124" height="14" rx="5" fill="#F2C14E" /> : null}
-            <g className="lid">
-              <path d="M30 84 q0 -50 70 -50 q70 0 70 50 z" fill="#B46E3A" />
-              <path d="M30 84 h140" stroke="#E2A21A" strokeWidth="7" />
-              <path d="M52 84 q2 -40 30 -47 M148 84 q-2 -40 -30 -47" stroke="#7A4420" strokeWidth="9" fill="none" />
-              <rect x="88" y="70" width="24" height="28" rx="5" fill={locked ? '#9AA8B8' : '#E2A21A'} />
-              <circle cx="100" cy="82" r="4" fill="#7A4420" />
+    <g>
+      <rect width={PZ_W} height={PZ_H} fill="#BFE3F2" />
+      <circle cx="262" cy="52" r="26" fill="#FFD66B" />
+      <path d="M0 120 L60 70 L110 108 L170 50 L230 104 L280 74 L320 98 L320 240 L0 240Z" fill="#9BBFD6" />
+      <path d="M170 50 L156 70 L166 67 L172 76 L178 66 L186 70Z" fill="#fff" />
+      <path d="M0 150 Q80 118 160 142 T320 132 L320 240 L0 240Z" fill="#8CCB6A" />
+      <path d="M0 186 Q90 160 180 182 T320 172 L320 240 L0 240Z" fill="#6DB553" />
+      <ellipse cx="150" cy="196" rx="70" ry="16" fill="#5DC2CB" />
+      <ellipse cx="150" cy="194" rx="46" ry="8" fill="#8FD8E8" />
+      {[30, 62, 260, 292].map((x, i) => (
+        <g key={x}>
+          <rect x={x - 3} y={i % 2 ? 170 : 162} width="6" height="18" fill="#7A5A3A" />
+          <circle cx={x} cy={i % 2 ? 162 : 154} r="15" fill="#4E9A3E" />
+        </g>
+      ))}
+      <path d="M210 214 q20 -16 40 0 q-20 6 -40 0z" fill="#E8782A" />
+      <image href="/phoenix-pin.png" x="200" y="96" width="62" height="70" />
+    </g>
+  );
+}
+function PuzzleReward({ done, locked }) {
+  const total = PZ_COLS * PZ_ROWS;
+  const inPuzzle = done > 0 ? ((done - 1) % total) + 1 : 0; // כמה חלקים בפאזל הנוכחי
+  const puzzleNo = done > 0 ? Math.floor((done - 1) / total) + 1 : 1;
+  const have = locked ? inPuzzle : inPuzzle; // אחרי סיום מלא – כולל החלק החדש
+  const newIdx = locked || !inPuzzle ? null : PZ_ORDER[inPuzzle - 1];
+  const owned = new Set(PZ_ORDER.slice(0, have));
+  const [placed, setPlaced] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setPlaced(true), 700);
+    return () => clearTimeout(id);
+  }, []);
+  const full = have === total && !locked;
+  return (
+    <section style={st.pzBox}>
+      <div style={{ display: 'flex', alignItems: 'baseline', width: '100%' }}>
+        <b style={{ flex: 1, fontSize: 17 }}>הפאזל של העמק{puzzleNo > 1 ? ` #${puzzleNo}` : ''}</b>
+        <small style={st.small}>
+          <bdi dir="ltr">
+            {have}/{total}
+          </bdi>{' '}
+          חלקים
+        </small>
+      </div>
+      <svg viewBox={`-14 -14 ${PZ_W + 28} ${PZ_H + 28}`} width="100%" style={{ display: 'block', overflow: 'visible' }} aria-label={`פאזל: ${have} מתוך ${total} חלקים`}>
+        <defs>
+          {Array.from({ length: total }, (_, i) => (
+            <clipPath key={i} id={`pz${i}`}>
+              <path d={pzPath(i)} />
+            </clipPath>
+          ))}
+        </defs>
+        {/* החלקים שחסרים – צל */}
+        {Array.from({ length: total }, (_, i) =>
+          owned.has(i) ? null : <path key={`e${i}`} d={pzPath(i)} fill="#EFE6D8" stroke="#D9C8B4" strokeWidth="1.5" strokeDasharray="4 4" />,
+        )}
+        {/* החלקים שיש לי */}
+        {Array.from({ length: total }, (_, i) =>
+          owned.has(i) ? (
+            <g key={i} className={i === newIdx ? `thv-pzNew${placed ? ' in' : ''}` : undefined}>
+              <g clipPath={`url(#pz${i})`}>
+                <PuzzleArt />
+              </g>
+              <path d={pzPath(i)} fill="none" stroke={i === newIdx ? '#E8782A' : 'rgba(255,255,255,.75)'} strokeWidth={i === newIdx ? 3 : 1.4} />
             </g>
-          </svg>
-        </span>
-      </button>
-      {locked ? (
-        <p style={st.chestText}>
-          <b>התיבה נעולה</b>
-          <br />
-          מגיעים לכל התחנות – ופותחים את האוצר
-        </p>
-      ) : isOpen ? (
-        <p style={st.chestText}>
-          <b style={{ fontSize: 30, color: '#C77A0A' }}>
-            <bdi dir="ltr">
-              +<CountUp to={points} />
-            </bdi>
-          </b>
-          <br />
-          נקודות נכנסו לארנק!
-        </p>
-      ) : (
-        <p style={st.chestText}>
-          <b>{stage === 'shake' ? 'פותחים...' : 'לוחצים על התיבה!'}</b>
-        </p>
-      )}
+          ) : null,
+        )}
+      </svg>
+      <p style={st.pzText}>
+        {locked ? (
+          <>
+            <b>לא קיבלת חלק הפעם</b>
+            <br />
+            מגיעים לכל התחנות – ומקבלים חלק לפאזל
+          </>
+        ) : full ? (
+          <>
+            <b style={{ color: '#2F8F3E' }}>השלמת את הפאזל!</b>
+            <br />
+            בהרפתקה הבאה מתחיל פאזל חדש
+          </>
+        ) : (
+          <>
+            <b style={{ color: '#C9621A' }}>קיבלת חלק חדש!</b>
+            <br />
+            עוד {total - have} {total - have === 1 ? 'הרפתקה' : 'הרפתקאות'} והתמונה שלמה
+          </>
+        )}
+      </p>
       <style>{`
-        .thv-chest { position: relative; display: block; width: 190px; height: 160px; margin: 0 auto; }
-        .thv-chest .lid { transform-box: fill-box; transform-origin: 0% 100%; transition: transform .5s cubic-bezier(.3,1.6,.5,1); }
-        .thv-chest.open .lid { transform: translate(-8px, -14px) rotate(-24deg); }
-        .thv-chest.closed:not(.locked) svg { animation: thvChestWiggle 2.2s ease-in-out infinite; }
-        .thv-chest.shake svg { animation: thvChestShake .15s linear infinite; }
-        .thv-chest.locked svg { filter: grayscale(.7); opacity: .75; }
-        .thv-chest .glow { position: absolute; left: 50%; top: 46%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%,-50%); background: radial-gradient(circle, rgba(255,214,107,.95), rgba(255,214,107,0) 70%); transition: width .6s, height .6s; }
-        .thv-chest.open .glow { width: 260px; height: 260px; }
-        .thv-chest .coins img { position: absolute; left: 50%; top: 45%; width: 28px; height: 28px; margin: -14px; opacity: 0; animation: thvCoin 1s var(--d) cubic-bezier(.2,.8,.3,1) forwards; }
-        @keyframes thvCoin { 0% { opacity: 1; transform: translate(0,0) scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); } }
-        @keyframes thvChestWiggle { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(-4deg); } 88% { transform: rotate(4deg); } 92% { transform: rotate(-3deg); } 96% { transform: rotate(2deg); } }
-        @keyframes thvChestShake { 0% { transform: translate(-3px, 0) rotate(-2deg); } 50% { transform: translate(3px, -2px) rotate(2deg); } 100% { transform: translate(-3px, 0) rotate(-2deg); } }
-        @media (prefers-reduced-motion: reduce) { .thv-chest svg, .thv-chest .coins img { animation: none !important; } }
+        .thv-pzNew { transform-box: fill-box; transform-origin: center; transform: translate(0, 90px) scale(1.25) rotate(-10deg); opacity: 0; transition: transform .8s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
+        .thv-pzNew.in { transform: none; opacity: 1; animation: thvPzGlow 1.4s .8s ease-out; }
+        @keyframes thvPzGlow { 0% { filter: drop-shadow(0 0 0 rgba(232,120,42,0)); } 40% { filter: drop-shadow(0 0 10px rgba(232,120,42,.9)); } 100% { filter: drop-shadow(0 0 0 rgba(232,120,42,0)); } }
+        @media (prefers-reduced-motion: reduce) { .thv-pzNew { transition: none; transform: none; opacity: 1; } }
       `}</style>
     </section>
   );
@@ -1738,9 +1783,8 @@ const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
-  chestBox: { background: 'linear-gradient(#FFF6E3, #FFE9C4)', borderRadius: 24, border: '1.5px solid #F1D9A8', padding: '14px 12px 16px', display: 'grid', justifyItems: 'center', gap: 6, overflow: 'hidden' },
-  chestBtn: { background: 'none', border: 0, padding: 0, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' },
-  chestText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
+  pzBox: { background: '#fff', borderRadius: 24, border: '1.5px solid #E6DED2', padding: '14px 14px 16px', display: 'grid', justifyItems: 'center', gap: 10 },
+  pzText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
   cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
   cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
   recapStops: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x mandatory' },
