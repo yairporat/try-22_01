@@ -23,7 +23,7 @@ import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
 import ProfileButton from '../../../components/ProfileButton';
 import { loadLib } from '../../../components/VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../../../lib/cartoonMap';
-import { playFinish } from '../../../lib/sounds';
+import { playFinish, unlockAudio } from '../../../lib/sounds';
 import { levelFor } from '../../../lib/levels';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
@@ -1096,7 +1096,8 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       ) : null}
 
       {/* המסלול על המפה, ומתחתיו התחנות */}
-      <RouteReplay stops={stops} verified={trip.verified} origin={origin} back={!oneWay} />
+      {/* תיבת האוצר: נפתחת רק למי שסיים את כל התחנות */}
+      <TreasureChest points={points} locked={!complete} storageKey={`thv-chest-${trip.startedAt || ''}`} />
       <div style={st.recapStops} data-noswipe>
         {stops.map((s, i) => {
           const v = trip.verified[s.id];
@@ -1245,6 +1246,97 @@ function CheerScene({ n }) {
       </svg>
       <span className="thv-cheerBird" style={{ position: 'absolute', left: n === 4 ? '50%' : '71%', top: 18, marginLeft: -84, width: 168, height: 115, backgroundSize: '3360px 115px' }} />
     </div>
+  );
+}
+
+// תיבת אוצר בסיום: לוחצים, היא רועדת, נפתחת, ומטבעות עפים החוצה
+function TreasureChest({ points, locked, storageKey }) {
+  const [stage, setStage] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) ? 'open' : 'closed';
+    } catch {
+      return 'closed';
+    }
+  });
+  function open() {
+    if (locked || stage !== 'closed') return;
+    unlockAudio();
+    setStage('shake');
+    setTimeout(() => {
+      setStage('open');
+      playFinish();
+      try {
+        localStorage.setItem(storageKey, '1');
+      } catch {}
+    }, 900);
+  }
+  const isOpen = stage === 'open';
+  return (
+    <section style={st.chestBox}>
+      <button type="button" onClick={open} disabled={locked} style={st.chestBtn} aria-label={locked ? 'התיבה נעולה' : isOpen ? `התיבה נפתחה: ${points} נקודות` : 'לפתוח את תיבת האוצר'}>
+        <span className={`thv-chest ${stage}${locked ? ' locked' : ''}`}>
+          <span className="glow" />
+          {isOpen ? (
+            <span className="coins" aria-hidden="true">
+              {Array.from({ length: 14 }, (_, i) => (
+                <img key={i} src="/coin.png" alt="" style={{ '--x': `${((i * 47) % 200) - 100}px`, '--y': `${-120 - ((i * 31) % 70)}px`, '--d': `${(i % 7) * 0.06}s` }} />
+              ))}
+            </span>
+          ) : null}
+          <svg viewBox="0 0 200 170" width="190" height="160" aria-hidden="true">
+            <ellipse cx="100" cy="160" rx="78" ry="8" fill="rgba(0,0,0,.12)" />
+            <rect x="30" y="80" width="140" height="76" rx="10" fill="#9A5B2E" />
+            <path d="M30 104 h140 M30 134 h140" stroke="#E2A21A" strokeWidth="7" />
+            <rect x="52" y="80" width="10" height="76" fill="#7A4420" />
+            <rect x="138" y="80" width="10" height="76" fill="#7A4420" />
+            {isOpen ? <rect x="38" y="78" width="124" height="14" rx="5" fill="#F2C14E" /> : null}
+            <g className="lid">
+              <path d="M30 84 q0 -50 70 -50 q70 0 70 50 z" fill="#B46E3A" />
+              <path d="M30 84 h140" stroke="#E2A21A" strokeWidth="7" />
+              <path d="M52 84 q2 -40 30 -47 M148 84 q-2 -40 -30 -47" stroke="#7A4420" strokeWidth="9" fill="none" />
+              <rect x="88" y="70" width="24" height="28" rx="5" fill={locked ? '#9AA8B8' : '#E2A21A'} />
+              <circle cx="100" cy="82" r="4" fill="#7A4420" />
+            </g>
+          </svg>
+        </span>
+      </button>
+      {locked ? (
+        <p style={st.chestText}>
+          <b>התיבה נעולה</b>
+          <br />
+          מגיעים לכל התחנות – ופותחים את האוצר
+        </p>
+      ) : isOpen ? (
+        <p style={st.chestText}>
+          <b style={{ fontSize: 30, color: '#C77A0A' }}>
+            <bdi dir="ltr">
+              +<CountUp to={points} />
+            </bdi>
+          </b>
+          <br />
+          נקודות נכנסו לארנק!
+        </p>
+      ) : (
+        <p style={st.chestText}>
+          <b>{stage === 'shake' ? 'פותחים...' : 'לוחצים על התיבה!'}</b>
+        </p>
+      )}
+      <style>{`
+        .thv-chest { position: relative; display: block; width: 190px; height: 160px; margin: 0 auto; }
+        .thv-chest .lid { transform-box: fill-box; transform-origin: 0% 100%; transition: transform .5s cubic-bezier(.3,1.6,.5,1); }
+        .thv-chest.open .lid { transform: translate(-8px, -14px) rotate(-24deg); }
+        .thv-chest.closed:not(.locked) svg { animation: thvChestWiggle 2.2s ease-in-out infinite; }
+        .thv-chest.shake svg { animation: thvChestShake .15s linear infinite; }
+        .thv-chest.locked svg { filter: grayscale(.7); opacity: .75; }
+        .thv-chest .glow { position: absolute; left: 50%; top: 46%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%,-50%); background: radial-gradient(circle, rgba(255,214,107,.95), rgba(255,214,107,0) 70%); transition: width .6s, height .6s; }
+        .thv-chest.open .glow { width: 260px; height: 260px; }
+        .thv-chest .coins img { position: absolute; left: 50%; top: 45%; width: 28px; height: 28px; margin: -14px; opacity: 0; animation: thvCoin 1s var(--d) cubic-bezier(.2,.8,.3,1) forwards; }
+        @keyframes thvCoin { 0% { opacity: 1; transform: translate(0,0) scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); } }
+        @keyframes thvChestWiggle { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(-4deg); } 88% { transform: rotate(4deg); } 92% { transform: rotate(-3deg); } 96% { transform: rotate(2deg); } }
+        @keyframes thvChestShake { 0% { transform: translate(-3px, 0) rotate(-2deg); } 50% { transform: translate(3px, -2px) rotate(2deg); } 100% { transform: translate(-3px, 0) rotate(-2deg); } }
+        @media (prefers-reduced-motion: reduce) { .thv-chest svg, .thv-chest .coins img { animation: none !important; } }
+      `}</style>
+    </section>
   );
 }
 
@@ -1646,6 +1738,9 @@ const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
+  chestBox: { background: 'linear-gradient(#FFF6E3, #FFE9C4)', borderRadius: 24, border: '1.5px solid #F1D9A8', padding: '14px 12px 16px', display: 'grid', justifyItems: 'center', gap: 6, overflow: 'hidden' },
+  chestBtn: { background: 'none', border: 0, padding: 0, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' },
+  chestText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
   cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
   cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
   recapStops: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x mandatory' },
