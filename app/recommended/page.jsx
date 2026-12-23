@@ -18,11 +18,43 @@ import { formatMinutes } from '../../lib/travel';
 import PlaceInfo from '../../components/PlaceInfo';
 
 
+const score = (r) => (r?.count ? (r.avg * r.count + 3.6 * 3) / (r.count + 3) : 0);
+const rank = (ids, id) => {
+  const i = ids.indexOf(id);
+  return i < 0 ? 1e6 : i;
+};
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+
+// סדר המומלצים נקבע פעם ביום: באותו יום הסדר לא קופץ, ולמחרת הוא מתעדכן לפי הדירוגים החדשים
+function useDailyOrder(ready, adv, places) {
+  const [order, setOrder] = useState({ adv, places });
+  const key = adv.join(',') + '|' + places.join(',');
+  useEffect(() => {
+    if (!ready) return;
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem('thv-rec-order'));
+    } catch {}
+    if (saved?.day === today() && Array.isArray(saved.adv) && Array.isArray(saved.places)) {
+      // מקומות / הרפתקאות חדשים שנוספו היום – בסוף
+      setOrder({ adv: [...saved.adv, ...adv.filter((x) => !saved.adv.includes(x))], places: [...saved.places, ...places.filter((x) => !saved.places.includes(x))] });
+      return;
+    }
+    const next = { day: today(), adv, places };
+    try {
+      localStorage.setItem('thv-rec-order', JSON.stringify(next));
+    } catch {}
+    setOrder(next);
+  }, [ready, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return order;
+}
+
 export default function Home() {
   const router = useRouter();
   const { t, editMode } = useSite();
   const [curated, setCurated] = useState(null);
   const [ratings, setRatings] = useState({ places: {}, adventures: {} });
+  const [ratingsLoaded, setRatingsLoaded] = useState(false);
   const [trip, setTrip] = useState(null); // הרפתקה שעצרתי באמצע
   const [userName, setUserName] = useState('');
   const [coins, setCoins] = useState(START_COINS);
@@ -42,7 +74,11 @@ export default function Home() {
       .then((o) => (o ? fetch(`/api/curated?olat=${o.lat.toFixed(5)}&olng=${o.lng.toFixed(5)}`).then((r) => r.json()) : null))
       .then((d) => Array.isArray(d) && d.length && setCurated(d))
       .catch(() => {});
-    fetch('/api/ratings').then((r) => r.json()).then(setRatings).catch(() => {});
+    fetch('/api/ratings')
+      .then((r) => r.json())
+      .then(setRatings)
+      .catch(() => {})
+      .finally(() => setRatingsLoaded(true));
     fetch('/api/places').then((r) => r.json()).then((d) => setPlaces(Array.isArray(d) ? d : [])).catch(() => setPlaces([]));
     setTrip(activeTrip());
   }, [router]);
@@ -50,16 +86,20 @@ export default function Home() {
   const covers = [t('img.cover1'), t('img.cover2'), t('img.cover3')].filter(Boolean);
   const firstName = userName.trim().split(/\s+/)[0];
 
-  // שלושה מקומות מומלצים בלבד – לפי דירוגי המשתמשים (ממוצע מתוקן לפי מספר המדרגים, כדי שדירוג בודד לא יקפיץ מקום)
-  const topPlaces = (places || [])
-    .map((p) => {
-      const r = ratings.places?.[p.id];
-      const n = r?.count || 0;
-      return { p, score: n ? (r.avg * n + 3.6 * 3) / (n + 3) : 0, n };
-    })
-    .sort((a, b) => b.score - a.score || b.n - a.n)
-    .slice(0, 3)
-    .map((x) => x.p);
+  // הסדר מתעדכן פעם ביום לפי הדירוגים (ממוצע מתוקן לפי מספר המדרגים, כדי שדירוג בודד לא יקפיץ)
+  const ready = places !== null && Array.isArray(curated);
+  const rankedPlaces = (places || [])
+    .map((p, i) => ({ id: p.id, score: score(ratings.places?.[p.id]), n: ratings.places?.[p.id]?.count || 0, i }))
+    .sort((a, b) => b.score - a.score || b.n - a.n || a.i - b.i)
+    .map((x) => x.id);
+  const rankedAdv = (curated || [])
+    .map((c, i) => ({ id: c.id, score: score(ratings.adventures?.[c.id]), n: ratings.adventures?.[c.id]?.count || 0, i }))
+    .sort((a, b) => b.score - a.score || b.n - a.n || a.i - b.i)
+    .map((x) => x.id);
+  const order = useDailyOrder(ready && ratingsLoaded, rankedAdv, rankedPlaces);
+  const byOrder = (list, ids) => [...list].sort((a, b) => rank(ids, a.id) - rank(ids, b.id));
+  const topPlaces = byOrder(places || [], order.places).slice(0, 3);
+  const curatedSorted = byOrder(curated || [], order.adv);
 
   return (
     <div dir="rtl" className="app">
@@ -100,7 +140,7 @@ export default function Home() {
           </div>
         ) : curated.length ? (
           <div className="cards" aria-label="הרפתקאות מומלצות">
-            {curated.map((c, i) => {
+            {curatedSorted.map((c, i) => {
               const img = c.image || covers[i % covers.length];
               const r = ratings.adventures?.[c.id];
               return (
