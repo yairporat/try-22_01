@@ -1046,7 +1046,7 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   // שלב 2: סיכום – חגיגה (ציפור, כותרת, שלושה כרטיסים צבעוניים), המסלול על המפה והתחנות
   const earned = adventurePoints(stops.filter((s) => trip.verified[s.id]));
   const points = complete ? earned : 0;
-  const cheer = complete ? ['ההרפתקה הושלמה!', CHEERS[(trip.startedAt || 0) % CHEERS.length]] : ['ההרפתקה הסתיימה', 'גם חצי הרפתקה היא הרפתקה. נתראה בפעם הבאה!'];
+  const cheer = [complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה'];
   const tripsDone = (() => {
     try {
       return loadWallet().history.filter((h) => h.tripId).length;
@@ -1057,44 +1057,35 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   const lvl = levelFor(tripsDone);
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 14 }}>
-      {complete ? <Confetti /> : null}
       <header style={st.cheerHead}>
-        <span className="thv-cheerBird" aria-hidden="true" />
+        <CheerScene n={complete ? (trip.startedAt || 0) % 4 : 4} />
         <h1 style={st.cheerTitle}>{cheer[0]}</h1>
-        <p style={st.cheerLine}>{cheer[1]}</p>
         <p style={{ ...st.small, margin: 0 }}>{trip.adventure.title}</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
       </header>
 
-      {/* שלושה כרטיסים צבעוניים */}
-      <section style={st.chips}>
-        <div style={{ ...st.chip, borderColor: '#F2A93B', background: '#F2A93B' }}>
-          <span style={st.chipHead}>נקודות</span>
-          <span style={st.chipBody}>
-            <img src="/coin.png" alt="" style={{ width: 24, height: 24 }} />
-            <b style={{ ...st.chipNum, color: '#C77A0A' }}>
-              <CountUp to={points} />
-            </b>
-          </span>
-        </div>
-        <div style={{ ...st.chip, borderColor: '#62B94A', background: '#62B94A' }}>
-          <span style={st.chipHead}>{complete ? 'מושלם' : 'תחנות'}</span>
-          <span style={st.chipBody}>
-            <Icon name="flag" size={22} style={{ color: '#3E8E2A' }} />
-            <b style={{ ...st.chipNum, color: '#3E8E2A' }}>
-              <bdi dir="ltr">
-                {done}/{stops.length}
+      {/* הסיכום – באותו מבנה כמו במסך ההרפתקה: זמן, תחנות, נקודות */}
+      <section style={{ ...st.statsBox, margin: 0 }}>
+        <div style={st.statsRow}>
+          <span style={st.statCell}>
+            <b style={st.statVal}>
+              <bdi dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {fmtClock(elapsedMs(trip))}
               </bdi>
             </b>
+            <small style={st.statLbl}>זמן</small>
           </span>
-        </div>
-        <div style={{ ...st.chip, borderColor: '#4AA8E0', background: '#4AA8E0' }}>
-          <span style={st.chipHead}>זמן</span>
-          <span style={st.chipBody}>
-            <Icon name="clock" size={22} style={{ color: '#1F7DB8' }} />
-            <b style={{ ...st.chipNum, color: '#1F7DB8', fontSize: 19 }}>
-              <bdi dir="ltr">{fmtClock(elapsedMs(trip))}</bdi>
+          <span style={st.statCell}>
+            <b style={st.statVal}>
+              {done}/{stops.length}
             </b>
+            <small style={st.statLbl}>תחנות</small>
+          </span>
+          <span style={st.statCell}>
+            <b style={st.statVal}>
+              <img src="/coin.png" alt="" style={{ width: 18, height: 18, verticalAlign: '-3px' }} /> <CountUp to={points} />
+            </b>
+            <small style={st.statLbl}>נקודות</small>
           </span>
         </div>
       </section>
@@ -1105,7 +1096,8 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       ) : null}
 
       {/* המסלול על המפה, ומתחתיו התחנות */}
-      <RouteReplay stops={stops} verified={trip.verified} origin={origin} back={!oneWay} />
+      {/* הפאזל: כל הרפתקה שמסיימים עד הסוף נותנת עוד חלק */}
+      <PuzzleReward done={tripsDone} locked={!complete} />
       <div style={st.recapStops} data-noswipe>
         {stops.map((s, i) => {
           const v = trip.verified[s.id];
@@ -1157,14 +1149,13 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
         הרפתקה חדשה
       </button>
       <style>{`.thv-cheerBird { display: block; width: 240px; height: 164px; background: url(/bird/home-hover.webp) 0 0 / 4800px 164px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
-        @keyframes thvCheerFlap { to { background-position: -4800px 0; } }
+        @keyframes thvCheerFlap { to { background-position: -3360px 0; } }
         @keyframes thvCheerY { 0%, 100% { translate: 0 3px; } 50% { translate: 0 -7px; } }
         @media (prefers-reduced-motion: reduce) { .thv-cheerBird { animation: none; } }`}</style>
     </main>
   );
 }
 
-const CHEERS = ['עוד הרפתקה בכיס. העמק כבר מכיר אותך.', 'הציפור גאה בך – היא כמעט בכתה.', 'מגפיים מאובקות, לב מלא.', 'את זה לא תמצאו באף מדריך טיולים.', 'עוד כמה כאלה ואתם מכירים כל אבן בעמק.'];
 
 // מספר שעולה מ-0 (הנקודות)
 function CountUp({ to, ms = 1200 }) {
@@ -1187,37 +1178,210 @@ function CountUp({ to, ms = 1200 }) {
   return <bdi dir="ltr">{n}</bdi>;
 }
 
-// קונפטי שנופל פעם אחת
-function Confetti() {
-  const [on, setOn] = useState(true);
+// תמונת הסיום: הציפור בכל פעם בסצנה אחרת – פסגה עם דגל, מעיין, גביע, תיבת אוצר (ובסיום מוקדם – שקיעה)
+function CheerScene({ n }) {
+  const scenes = [
+    // פסגה עם דגל
+    <>
+      <circle cx="34" cy="34" r="18" fill="#FFD66B" />
+      <path d="M0 190 L40 130 L110 58 L170 128 L220 96 L300 150 L300 190Z" fill="#8CCB6A" />
+      <path d="M110 58 L90 88 L102 84 L110 96 L118 84 L130 88Z" fill="#fff" />
+      <path d="M0 190 L60 150 L130 176 L200 138 L300 172 L300 190Z" fill="#6DB553" />
+      <line x1="110" y1="58" x2="110" y2="18" stroke="#7A5A3A" strokeWidth="3" strokeLinecap="round" />
+      <path d="M111 19 L140 27 L111 36Z" fill="#E8782A" />
+    </>,
+    // מעיין עם מפל
+    <>
+      <circle cx="32" cy="34" r="18" fill="#FFD66B" />
+      <path d="M0 120 Q60 96 120 116 T300 108 L300 190 L0 190Z" fill="#8CCB6A" />
+      <path d="M70 58 h44 v66 h-44z" fill="#A08A72" />
+      <path d="M81 58 h22 v72 h-22z" fill="#8FD8E8" />
+      <ellipse cx="130" cy="156" rx="112" ry="26" fill="#5DC2CB" />
+      <ellipse cx="130" cy="152" rx="76" ry="14" fill="#8FD8E8" />
+      <path d="M86 152 q10 -6 20 0 M150 150 q10 -6 20 0" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <circle cx="40" cy="138" r="14" fill="#6DB553" />
+      <circle cx="262" cy="140" r="16" fill="#6DB553" />
+    </>,
+    // גביע
+    <>
+      {[...Array(10)].map((_, i) => (
+        <circle key={i} cx={30 + ((i * 67) % 250)} cy={20 + ((i * 41) % 90)} r={i % 3 ? 3 : 4.5} fill={['#F2A93B', '#62B94A', '#4AA8E0', '#D9577A'][i % 4]} />
+      ))}
+      <path d="M0 170 h300 v20 h-300z" fill="#E9DCC6" />
+      <g transform="translate(-50 0)">
+      <rect x="128" y="146" width="44" height="12" rx="3" fill="#B4561B" />
+      <rect x="138" y="128" width="24" height="20" fill="#E2A21A" />
+      <path d="M108 70 h84 q0 60 -42 62 q-42 -2 -42 -62z" fill="#F2B83B" />
+      <path d="M108 78 q-26 0 -22 22 q4 18 26 18 M192 78 q26 0 22 22 q-4 18 -26 18" stroke="#F2B83B" strokeWidth="7" fill="none" />
+      <path d="M150 84 l6 12 13 2 -9 9 2 13 -12 -6 -12 6 2 -13 -9 -9 13 -2z" fill="#fff" opacity=".9" />
+      <rect x="116" y="158" width="68" height="14" rx="4" fill="#7A3E12" />
+      </g>
+    </>,
+    // תיבת אוצר
+    <>
+      <path d="M0 150 Q80 130 150 146 T300 140 L300 190 L0 190Z" fill="#F3CB86" />
+      <g transform="translate(-50 0)">
+      <path d="M96 112 h108 v52 h-108z" fill="#9A5B2E" />
+      <path d="M96 112 q54 -50 108 0z" fill="#B46E3A" />
+      <path d="M96 124 h108 M96 150 h108" stroke="#E2A21A" strokeWidth="5" />
+      <rect x="142" y="118" width="16" height="20" rx="3" fill="#E2A21A" />
+      {[...Array(7)].map((_, i) => (
+        <circle key={i} cx={110 + i * 14} cy={106 - (i % 3) * 5} r="7" fill="#F2C14E" stroke="#C78C12" strokeWidth="1.5" />
+      ))}
+      </g>
+      <path d="M60 60 l4 8 8 1 -6 6 2 8 -8 -4 -8 4 2 -8 -6 -6 8 -1z M240 50 l3 6 6 1 -4 4 1 6 -6 -3 -6 3 1 -6 -4 -4 6 -1z" fill="#FFD66B" />
+    </>,
+    // שקיעה (סיום מוקדם)
+    <>
+      <circle cx="150" cy="150" r="54" fill="#F7A65A" />
+      <path d="M0 150 Q80 128 150 146 T300 138 L300 190 L0 190Z" fill="#8CCB6A" />
+      <path d="M0 170 Q100 150 200 168 T300 160 L300 190 L0 190Z" fill="#6DB553" />
+    </>,
+  ];
+  const bg = ['#DDF1FA', '#E3F5F2', '#FFF4DE', '#FFF1DD', '#FDE6D2'][n] || '#DDF1FA';
+  return (
+    <div style={{ position: 'relative', width: '100%', maxWidth: 360, height: 196, borderRadius: 24, overflow: 'hidden', background: bg, margin: '0 auto' }} aria-hidden="true">
+      <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style={{ position: 'absolute', inset: 0 }}>
+        {scenes[n] || scenes[0]}
+      </svg>
+      <span className="thv-cheerBird" style={{ position: 'absolute', left: n === 4 ? '50%' : '71%', top: 18, marginLeft: -84, width: 168, height: 115, backgroundSize: '3360px 115px' }} />
+    </div>
+  );
+}
+
+// ---- הפאזל של העמק: כל הרפתקה שהושלמה = עוד חלק. 12 חלקים משלימים תמונה ----
+const PZ_COLS = 4;
+const PZ_ROWS = 3;
+const PZ_W = 320;
+const PZ_H = 240;
+const PZ_ORDER = [5, 2, 9, 0, 7, 11, 3, 8, 1, 10, 4, 6]; // באיזה סדר החלקים מתגלים
+// כיוון הבליטה של כל קצה (קבוע, כדי שהחלקים יתאימו זה לזה)
+const pzTab = (a, b) => (((a * 7 + b * 13) % 5) % 2 ? 1 : -1);
+function pzEdge(x1, y1, x2, y2, dir) {
+  // קצה של חלק פאזל: קו עם בליטה עגולה באמצע
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const L = Math.hypot(dx, dy);
+  const ux = dx / L;
+  const uy = dy / L;
+  const nx = -uy * dir;
+  const ny = ux * dir;
+  const p = (t, n) => `${(x1 + ux * L * t + nx * L * n).toFixed(1)},${(y1 + uy * L * t + ny * L * n).toFixed(1)}`;
+  return ` L${p(0.36, 0)} C${p(0.4, 0.06)} ${p(0.3, 0.24)} ${p(0.5, 0.25)} C${p(0.7, 0.24)} ${p(0.6, 0.06)} ${p(0.64, 0)} L${p(1, 0)}`;
+}
+function pzPath(i) {
+  const c = i % PZ_COLS;
+  const r = Math.floor(i / PZ_COLS);
+  const w = PZ_W / PZ_COLS;
+  const h = PZ_H / PZ_ROWS;
+  const x = c * w;
+  const y = r * h;
+  let d = `M${x},${y}`;
+  d += r === 0 ? ` L${x + w},${y}` : pzEdge(x, y, x + w, y, pzTab(c, r * 2));
+  d += c === PZ_COLS - 1 ? ` L${x + w},${y + h}` : pzEdge(x + w, y, x + w, y + h, pzTab(c * 2 + 1, r));
+  d += r === PZ_ROWS - 1 ? ` L${x},${y + h}` : pzEdge(x + w, y + h, x, y + h, -pzTab(c, r * 2 + 2));
+  d += c === 0 ? ` L${x},${y}` : pzEdge(x, y + h, x, y, -pzTab(c * 2 - 1, r));
+  return d + ' Z';
+}
+// התמונה של הפאזל (נוף של העמק עם הציפור)
+function PuzzleArt() {
+  return (
+    <g>
+      <rect width={PZ_W} height={PZ_H} fill="#BFE3F2" />
+      <circle cx="262" cy="52" r="26" fill="#FFD66B" />
+      <path d="M0 120 L60 70 L110 108 L170 50 L230 104 L280 74 L320 98 L320 240 L0 240Z" fill="#9BBFD6" />
+      <path d="M170 50 L156 70 L166 67 L172 76 L178 66 L186 70Z" fill="#fff" />
+      <path d="M0 150 Q80 118 160 142 T320 132 L320 240 L0 240Z" fill="#8CCB6A" />
+      <path d="M0 186 Q90 160 180 182 T320 172 L320 240 L0 240Z" fill="#6DB553" />
+      <ellipse cx="150" cy="196" rx="70" ry="16" fill="#5DC2CB" />
+      <ellipse cx="150" cy="194" rx="46" ry="8" fill="#8FD8E8" />
+      {[30, 62, 260, 292].map((x, i) => (
+        <g key={x}>
+          <rect x={x - 3} y={i % 2 ? 170 : 162} width="6" height="18" fill="#7A5A3A" />
+          <circle cx={x} cy={i % 2 ? 162 : 154} r="15" fill="#4E9A3E" />
+        </g>
+      ))}
+      <path d="M210 214 q20 -16 40 0 q-20 6 -40 0z" fill="#E8782A" />
+      <image href="/phoenix-pin.png" x="200" y="96" width="62" height="70" />
+    </g>
+  );
+}
+function PuzzleReward({ done, locked }) {
+  const total = PZ_COLS * PZ_ROWS;
+  const inPuzzle = done > 0 ? ((done - 1) % total) + 1 : 0; // כמה חלקים בפאזל הנוכחי
+  const puzzleNo = done > 0 ? Math.floor((done - 1) / total) + 1 : 1;
+  const have = locked ? inPuzzle : inPuzzle; // אחרי סיום מלא – כולל החלק החדש
+  const newIdx = locked || !inPuzzle ? null : PZ_ORDER[inPuzzle - 1];
+  const owned = new Set(PZ_ORDER.slice(0, have));
+  const [placed, setPlaced] = useState(false);
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setOn(false);
-    const id = setTimeout(() => setOn(false), 4200);
+    const id = setTimeout(() => setPlaced(true), 700);
     return () => clearTimeout(id);
   }, []);
-  if (!on) return null;
-  const colors = ['#E8782A', '#F2A93B', '#62B94A', '#4AA8E0', '#D9577A', '#9B6BD3'];
+  const full = have === total && !locked;
   return (
-    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 3000 }}>
-      {Array.from({ length: 46 }, (_, i) => (
-        <span
-          key={i}
-          style={{
-            position: 'absolute',
-            top: -20,
-            left: `${(i * 37) % 100}%`,
-            width: 8 + (i % 3) * 3,
-            height: 12 + (i % 4) * 3,
-            borderRadius: i % 5 === 0 ? '50%' : 3,
-            background: colors[i % colors.length],
-            animation: `thvConf ${2.2 + (i % 7) * 0.25}s ${(i % 10) * 0.12}s cubic-bezier(.25,.6,.4,1) forwards`,
-            '--dx': `${((i * 53) % 120) - 60}px`,
-            '--rot': `${(i * 97) % 720}deg`,
-          }}
-        />
-      ))}
-      <style>{`@keyframes thvConf { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); } }`}</style>
-    </div>
+    <section style={st.pzBox}>
+      <div style={{ display: 'flex', alignItems: 'baseline', width: '100%' }}>
+        <b style={{ flex: 1, fontSize: 17 }}>הפאזל של העמק{puzzleNo > 1 ? ` #${puzzleNo}` : ''}</b>
+        <small style={st.small}>
+          <bdi dir="ltr">
+            {have}/{total}
+          </bdi>{' '}
+          חלקים
+        </small>
+      </div>
+      <svg viewBox={`-14 -14 ${PZ_W + 28} ${PZ_H + 28}`} width="100%" style={{ display: 'block', overflow: 'visible' }} aria-label={`פאזל: ${have} מתוך ${total} חלקים`}>
+        <defs>
+          {Array.from({ length: total }, (_, i) => (
+            <clipPath key={i} id={`pz${i}`}>
+              <path d={pzPath(i)} />
+            </clipPath>
+          ))}
+        </defs>
+        {/* החלקים שחסרים – צל */}
+        {Array.from({ length: total }, (_, i) =>
+          owned.has(i) ? null : <path key={`e${i}`} d={pzPath(i)} fill="#EFE6D8" stroke="#D9C8B4" strokeWidth="1.5" strokeDasharray="4 4" />,
+        )}
+        {/* החלקים שיש לי */}
+        {Array.from({ length: total }, (_, i) =>
+          owned.has(i) ? (
+            <g key={i} className={i === newIdx ? `thv-pzNew${placed ? ' in' : ''}` : undefined}>
+              <g clipPath={`url(#pz${i})`}>
+                <PuzzleArt />
+              </g>
+              <path d={pzPath(i)} fill="none" stroke={i === newIdx ? '#E8782A' : 'rgba(255,255,255,.75)'} strokeWidth={i === newIdx ? 3 : 1.4} />
+            </g>
+          ) : null,
+        )}
+      </svg>
+      <p style={st.pzText}>
+        {locked ? (
+          <>
+            <b>לא קיבלת חלק הפעם</b>
+            <br />
+            מגיעים לכל התחנות – ומקבלים חלק לפאזל
+          </>
+        ) : full ? (
+          <>
+            <b style={{ color: '#2F8F3E' }}>השלמת את הפאזל!</b>
+            <br />
+            בהרפתקה הבאה מתחיל פאזל חדש
+          </>
+        ) : (
+          <>
+            <b style={{ color: '#C9621A' }}>קיבלת חלק חדש!</b>
+            <br />
+            עוד {total - have} {total - have === 1 ? 'הרפתקה' : 'הרפתקאות'} והתמונה שלמה
+          </>
+        )}
+      </p>
+      <style>{`
+        .thv-pzNew { transform-box: fill-box; transform-origin: center; transform: translate(0, 90px) scale(1.25) rotate(-10deg); opacity: 0; transition: transform .8s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
+        .thv-pzNew.in { transform: none; opacity: 1; animation: thvPzGlow 1.4s .8s ease-out; }
+        @keyframes thvPzGlow { 0% { filter: drop-shadow(0 0 0 rgba(232,120,42,0)); } 40% { filter: drop-shadow(0 0 10px rgba(232,120,42,.9)); } 100% { filter: drop-shadow(0 0 0 rgba(232,120,42,0)); } }
+        @media (prefers-reduced-motion: reduce) { .thv-pzNew { transition: none; transform: none; opacity: 1; } }
+      `}</style>
+    </section>
   );
 }
 
@@ -1619,14 +1783,10 @@ const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
+  pzBox: { background: '#fff', borderRadius: 24, border: '1.5px solid #E6DED2', padding: '14px 14px 16px', display: 'grid', justifyItems: 'center', gap: 10 },
+  pzText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
   cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
   cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
-  cheerLine: { margin: 0, fontSize: 17, color: INK, fontWeight: 500 },
-  chips: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
-  chip: { borderRadius: 18, border: '3px solid', display: 'grid', overflow: 'hidden' },
-  chipHead: { textAlign: 'center', color: '#fff', fontWeight: 900, fontSize: 14, padding: '4px 0 3px' },
-  chipBody: { background: '#fff', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 58 },
-  chipNum: { fontSize: 22, fontWeight: 900, fontVariantNumeric: 'tabular-nums' },
   recapStops: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x mandatory' },
   recapStop: { flex: '0 0 116px', display: 'grid', gap: 3, scrollSnapAlign: 'start' },
   recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
