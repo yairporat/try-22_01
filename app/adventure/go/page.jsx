@@ -351,7 +351,15 @@ export default function GoPage() {
           onArrived={(by) => markArrived(detail, by)}
           onSkip={() => setSkipFor(detail)}
         />
-        {rateFor !== null && <RateModal stop={stops[rateFor]} onSave={(r) => finishStop(rateFor, r)} onSkip={() => finishStop(rateFor, null)} />}
+        {rateFor !== null && (
+          <RateModal
+            stop={stops[rateFor]}
+            rated={trip.verified[stops[rateFor].id]?.rating || null}
+            onClose={() => setRateFor(null)}
+            onSave={(r) => finishStop(rateFor, r)}
+            onSkip={() => (trip.verified[stops[rateFor].id]?.rating ? setRateFor(null) : finishStop(rateFor, null))}
+          />
+        )}
         {skipModal}
       </>
     );
@@ -430,7 +438,7 @@ export default function GoPage() {
                 </button>
                 {done ? (
                   <button type="button" style={st.cardBtn} onClick={() => setRateFor(i)}>
-                    {done.rating ? 'עוד תמונה / דירוג' : 'דירוג ותמונה'}
+                    {done.rating ? 'הוספת תמונות' : 'דירוג ותמונה'}
                   </button>
                 ) : null}
               </div>
@@ -480,7 +488,15 @@ export default function GoPage() {
         </div>
       </div>
 
-      {rateFor !== null && <RateModal stop={stops[rateFor]} onSave={(r) => finishStop(rateFor, r)} onSkip={() => finishStop(rateFor, null)} />}
+      {rateFor !== null && (
+          <RateModal
+            stop={stops[rateFor]}
+            rated={trip.verified[stops[rateFor].id]?.rating || null}
+            onClose={() => setRateFor(null)}
+            onSave={(r) => finishStop(rateFor, r)}
+            onSkip={() => (trip.verified[stops[rateFor].id]?.rating ? setRateFor(null) : finishStop(rateFor, null))}
+          />
+        )}
       {skipModal}
       {ending === 'confirm' && (
         <Modal onClose={() => setEnding(null)}>
@@ -910,7 +926,8 @@ function shrinkPhoto(file) {
   });
 }
 
-function RateModal({ stop, onSave, onSkip }) {
+// rated: הדירוג שכבר נתתי לתחנה. אחרי שדירגו פעם אחת – אפשר רק להוסיף תמונות, לא לדרג שוב
+function RateModal({ stop, onSave, onSkip, rated = null, onClose = null }) {
   const [photos, setPhotos] = useState([]); // קישורים לתמונות שהועלו
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState('');
@@ -933,14 +950,25 @@ function RateModal({ stop, onSave, onSkip }) {
   }
   return (
     <Modal>
-      <p style={st.arrived}>הגעת ל{stop.name}!</p>
-      <PhoenixRating
-        share
-        title="איך הייתה התחנה?"
-        onSubmit={(r) => onSave({ ...r, photos })}
-        submitLabel="שמירה והמשך"
-        busy={uploading}
-      />
+      {rated ? (
+        <>
+          <p style={st.arrived}>{stop.name}</p>
+          <p style={{ margin: 0, textAlign: 'center', color: MUTED, fontSize: 15 }}>
+            דירגת <b style={{ color: '#E2A21A' }}>{'★'.repeat(Math.round(rated))}</b> – אפשר להוסיף עוד תמונות מהמקום
+          </p>
+        </>
+      ) : (
+        <>
+          <p style={st.arrived}>הגעת ל{stop.name}!</p>
+          <PhoenixRating
+            share
+            title="איך הייתה התחנה?"
+            onSubmit={(r) => onSave({ ...r, photos })}
+            submitLabel="שמירה והמשך"
+            busy={uploading}
+          />
+        </>
+      )}
       <div style={st.photoRow}>
         {photos.map((u) => (
           <span key={u} style={{ ...st.photoThumb, backgroundImage: `url(${thumb(u, 384)})` }}>
@@ -955,6 +983,16 @@ function RateModal({ stop, onSave, onSkip }) {
         )}
       </div>
       {err ? <p style={{ margin: 0, color: '#C0392B', fontSize: 13, textAlign: 'center' }}>{err}</p> : null}
+      {rated ? (
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" style={{ ...st.primary, flex: 2 }} disabled={uploading || !photos.length} onClick={() => onSave({ photos })}>
+            {uploading ? 'מעלים...' : 'שמירת התמונות'}
+          </button>
+          <button type="button" style={{ ...st.skipBtn, flex: 1 }} onClick={onClose}>
+            סגירה
+          </button>
+        </div>
+      ) : null}
     </Modal>
   );
 }

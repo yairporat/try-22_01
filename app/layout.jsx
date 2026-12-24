@@ -45,6 +45,10 @@ export const viewport = {
 // התאמה למחשב (מסך רחב) – מוסיף על העיצוב של הטלפון, בלי לשנות אותו.
 // בטלפון: .thv-side / .thv-main "שקופים" (display: contents) והסדר נשמר עם order.
 const responsiveCss = `
+/* בלי סימון טקסט / תמונות בלחיצה ארוכה – כמו באפליקציה (בשדות כתיבה עדיין אפשר) */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable="true"], .thv-selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img, svg { -webkit-user-drag: none; user-drag: none; }
 #thv-splash { position: fixed; inset: 0; z-index: 9999; background: #FBF8F3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding-bottom: 16vh; transition: opacity .45s ease; }
 #thv-splash img { width: 50vw; max-width: 260px; height: auto; }
 #thv-splash span { font: 700 15px/1 Rubik, system-ui, sans-serif; letter-spacing: .34em; color: #7A6E60; margin-inline-start: .34em; }
