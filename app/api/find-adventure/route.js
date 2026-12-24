@@ -25,6 +25,14 @@ async function routeLine(origin, stops, end = null) {
 
 export const dynamic = 'force-dynamic';
 
+// כמה מקומות יש באזור, וכמה מהם עוד לא ביקרתי – כדי להסביר אם באמת הייתי בכולם,
+// או שיש עוד מקומות חדשים שפשוט לא מתאימים למה שבחרתי (סגנון / סוגים)
+function freshInfo(places, regions, exclude) {
+  const ex = new Set(exclude || []);
+  const inArea = places.filter((p) => regions.includes(p.region));
+  return { total: inArea.length, unvisited: inArea.filter((p) => !ex.has(p.id)).length };
+}
+
 export async function GET(request) {
   let places;
   try {
@@ -173,7 +181,7 @@ export async function GET(request) {
     };
     // "רק מקומות חדשים" ואין אף מקום חדש – גם באף אחד מתתי-האזורים (כשביקשו אזור שלם)
     const checkRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
-    if (exclude.length && checkRegions.some((r) => places.some((p) => p.region === r)) && checkRegions.every((r) => !places.some((p) => p.region === r) || findAdventure(places, { ...choice, region: r }).noFresh)) return Response.json({ noFresh: true, region: AREAS[asked] ? asked : regionParam });
+    if (exclude.length && checkRegions.some((r) => places.some((p) => p.region === r)) && checkRegions.every((r) => !places.some((p) => p.region === r) || findAdventure(places, { ...choice, region: r }).noFresh)) return Response.json({ noFresh: true, region: AREAS[asked] ? asked : regionParam, ...freshInfo(places, checkRegions, exclude) });
     const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
     // בונים כמה הרפתקאות שונות לפי הבחירה, ומשאירים את אלה ש-accept מאשר
     const collect = (ch, accept, tries = 20) => {
@@ -377,7 +385,7 @@ export async function GET(request) {
       }
     }
   }
-  if (adv.noFresh) return Response.json({ noFresh: true, region: adv.region || regionParam });
+  if (adv.noFresh) return Response.json({ noFresh: true, region: adv.region || regionParam, ...freshInfo(places, [adv.region || regionParam], exclude) });
   // טיול בכיוון אחד: בודקים בזמני נסיעה אמיתיים (TomTom) כמה כל תחנה מאריכה את הדרך הכי מהירה.
   // תחנה שמאריכה ביותר מ-25 דקות – מחליפים (עד פעמיים)
   if (end && fastest && hasLiveRoutes()) {

@@ -57,7 +57,7 @@ function Choose() {
       .then((d) => {
         if (!alive) return;
         if (d.error) return setError(d.error);
-        if (d.noFresh) return setData({ options: [], noFresh: true, region: d.region });
+        if (d.noFresh) return setData({ options: [], noFresh: true, region: d.region, unvisited: d.unvisited || 0 });
         // אין אפשרויות שנכנסות בזמן – ממשיכים כמו קודם (שם מוצעות חלופות)
         if (!d.noFresh && !d.options?.length) return router.replace(`/adventure?${query}`);
         setData(d);
@@ -89,7 +89,7 @@ function Choose() {
 
       {data?.notice ? <p style={st.notice}>{data.notice}</p> : null}
       {error ? <p style={st.status}>{error}</p> : null}
-      {data?.noFresh ? <NoFreshModal region={data.region} query={query} /> : null}
+      {data?.noFresh ? <NoFreshModal region={data.region} unvisited={data.unvisited} query={query} /> : null}
       {!data && !error ? <FlyingLoader text="מחפשים את ההרפתקאות הכי טובות..." /> : null}
 
       {data?.options.map((o, i) => (
