@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { canVibrate, haptic } from '../lib/haptics';
+import { canVibrate, haptic, hapticBig } from '../lib/haptics';
 import { unlockAudio } from '../lib/sounds';
 
 // לחיצה ארוכה לסיום: מחזיקים 1.5 שניות, הכפתור מתמלא ואז מאשר
@@ -18,7 +18,7 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
     if (v >= 1) {
       if (!done.current) {
         done.current = true;
-        if (canVibrate()) haptic(60); // אנדרואיד – רטט ברגע שהלחיצה הארוכה הושלמה
+        if (canVibrate()) hapticBig(); // אנדרואיד – רטט ארוך ברגע שהלחיצה הארוכה הושלמה
         try {
           sound?.();
         } catch {}
@@ -40,9 +40,9 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
   function stop(e) {
     cancelAnimationFrame(raf.current);
     // אייפון – רטט כשעוזבים אחרי שהלחיצה הארוכה הושלמה (חייב להיות בתוך הלחיצה עצמה)
-    if (done.current && !canVibrate() && e?.type === 'pointerup' && !buzzed.current) {
+    if (done.current && !canVibrate() && (e?.type === 'pointerup' || e?.type === 'touchend') && !buzzed.current) {
       buzzed.current = true;
-      haptic();
+      hapticBig();
     }
     if (!done.current) setP(0);
   }
@@ -53,6 +53,7 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
       style={{ ...st.hold, ...style, ...(disabled ? { opacity: 0.6 } : null) }}
       onPointerDown={start}
       onPointerUp={stop}
+      onTouchEnd={stop}
       onPointerLeave={stop}
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
