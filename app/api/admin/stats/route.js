@@ -3,7 +3,7 @@ import { requireAdmin } from '../../../../lib/admin';
 import { listUsers } from '../../../../lib/accounts';
 import { getAllReviews, getRunStats } from '../../../../lib/runs';
 import { loadPlaces } from '../../../../lib/places';
-import { areaOf } from '../../../../lib/regions';
+import { areaOf, misplacedRegion } from '../../../../lib/regions';
 import { safeError } from '../../../../lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -139,6 +139,8 @@ export async function GET(request) {
       regions: count(places, (p) => p.region).slice(0, 10),
       levels: count(places, (p) => p.difficulty),
       popular: visitsBy.slice(0, 6).map((x) => ({ name: placeName.get(x.label) || x.label, n: x.n })),
+      // מקומות שהמיקום שלהם לא באזור שנשמר להם – לא נכנסים להרפתקאות באזור עד שמתקנים
+      misplaced: places.map((p) => ({ p, at: misplacedRegion(p) })).filter((x) => x.at).map(({ p, at }) => ({ name: p.name, region: p.region, at })),
     };
 
     return Response.json({ users: usersOut, runs: runsOut, reviews: reviewsOut, places: placesOut, at: new Date().toISOString() });
