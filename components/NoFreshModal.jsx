@@ -25,7 +25,11 @@ export default function NoFreshModal({ region, query, unvisited = 0 }) {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="nofresh-title" style={st.back}>
       <div style={st.sheet}>
-        <div style={{ display: 'flex', justifyContent: 'center', color: '#B4561B' }} aria-hidden="true"><Icon name="map" size={44} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center' }} aria-hidden="true">
+          <span style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFF0DF', color: '#E8782A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="map" size={34} />
+          </span>
+        </div>
         <h2 id="nofresh-title" style={st.title}>
           {filtered ? `כבר הייתם בכל המקומות שמתאימים למה שבחרתם ${where}` : `כבר הייתם בכל המקומות ${where || 'שמתאימים'}!`}
         </h2>
@@ -45,9 +49,10 @@ export default function NoFreshModal({ region, query, unvisited = 0 }) {
   );
 }
 
+// באותו סגנון כמו שאר החלונות באפליקציה (כמו "יש לך כבר 3 הרפתקאות שמורות")
 const st = {
-  back: { position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 60, padding: 12 },
-  sheet: { background: '#fff', borderRadius: 24, padding: '20px 18px', width: '100%', maxWidth: 460, display: 'grid', gap: 12, direction: 'rtl', boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
-  title: { margin: 0, fontSize: 21, textAlign: 'center' },
-  text: { margin: 0, textAlign: 'center', color: '#5B6B7A' },
+  back: { position: 'fixed', inset: 0, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3000, padding: 18 },
+  sheet: { background: '#FBF8F3', borderRadius: 22, padding: '20px 16px 16px', width: '100%', maxWidth: 420, display: 'grid', gap: 12, direction: 'rtl', boxSizing: 'border-box', fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33' },
+  title: { margin: 0, fontSize: 20, fontWeight: 800, textAlign: 'center', lineHeight: 1.35, fontFamily: 'inherit', color: '#1F2A33' },
+  text: { margin: 0, textAlign: 'center', color: '#6B6157', lineHeight: 1.5, fontSize: 15 },
 };

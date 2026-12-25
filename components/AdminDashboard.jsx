@@ -116,6 +116,13 @@ export default function AdminDashboard() {
           <Fact n={p.noImage} label="בלי תמונה" />
         </div>
         {p.popular.length ? <List title="הכי הרבה ביקורים בהרפתקאות" items={p.popular.map((x) => [x.name, x.n])} good /> : null}
+        {p.misplaced?.length ? (
+          <div style={{ background: '#FFF4E5', border: '1.5px solid #F2C38B', borderRadius: 12, padding: '10px 12px', display: 'grid', gap: 4 }}>
+            <b style={{ color: '#B4470F' }}>⚠ מקומות שהמיקום שלהם לא באזור שלהם ({p.misplaced.length})</b>
+            <small style={{ color: MUTED }}>הם לא נכנסים להרפתקאות באזור עד שמתקנים את המיקום או את האזור בלשונית "מקומות".</small>
+            <List title="" items={p.misplaced.map((x) => [x.name, `שמור: ${x.region} · לפי המיקום: ${x.at}`])} />
+          </div>
+        ) : null}
       </Card>
 
       <Card title="מי המשתמשים">
