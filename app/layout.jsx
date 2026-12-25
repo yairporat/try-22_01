@@ -4,6 +4,7 @@ import SyncAgent from '../components/SyncAgent';
 import InviteAlerts from '../components/InviteAlerts';
 import AppInstall from '../components/AppInstall';
 import SplashHide from '../components/SplashHide';
+import PersonalInbox from '../components/PersonalInbox';
 import SlideStage from '../components/SlideStage';
 
 // תמונות פתיחה לאייפון (כשנכנסים מהאייקון במסך הבית): הציפור ומתחתיה THV קטן
@@ -89,6 +90,7 @@ export default function RootLayout({ children }) {
         <EdgeSwipeGuard />
         <SyncAgent />
         <InviteAlerts />
+        <PersonalInbox />
         <AppInstall />
         <SiteProvider>{children}</SiteProvider>
       </body>

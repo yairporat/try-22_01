@@ -15,7 +15,8 @@ export async function GET(request) {
     const a = await getAccount(u.email);
     if (!a) return Response.json({ account: null });
     if (a.blocked) return Response.json({ error: 'החשבון חסום', blocked: true }, { status: 403 });
-    return Response.json({ account: { name: a.name, email: a.email, username: a.username || '', profile: a.profile || {}, data: a.data, updatedAt: a.updatedAt } });
+    const { coinGifts, personal, ...profile } = a.profile || {}; // אלה נשלחים בנפרד (api/gifts, api/personal)
+    return Response.json({ account: { name: a.name, email: a.email, username: a.username || '', profile, data: a.data, updatedAt: a.updatedAt } });
   } catch (e) {
     return Response.json({ error: safeError(e) }, { status: 500 });
   }
