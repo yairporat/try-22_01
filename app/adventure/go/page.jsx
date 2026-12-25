@@ -824,7 +824,7 @@ function StopCarousel({ stops, trip, current, viewed, onViewed, userPos, group, 
                 <p style={st.sLabel}>
                   <span style={{ ...st.num, width: 20, height: 20, fontSize: 11, background: done ? '#3FAE5A' : wasSkipped ? '#9AA8B8' : isCur ? '#F26B1D' : '#C9B9A6' }}>{done ? '✓' : i + 1}</span>
                   {isCur ? <span style={st.here}>אתה כאן</span> : done ? <span style={st.doneTag}>הושלמה</span> : wasSkipped ? <span style={st.skipTag}>דילגת</span> : <span>תחנה {i + 1} מתוך {stops.length}</span>}
-                  {trip.invite ? <StopFaces group={group} stopId={s.id} /> : null}
+                  {trip.invite ? <StopFaces group={group} stop={s} index={i} /> : null}
                 </p>
                 <b style={st.sName}>{s.name}</b>
                 <small style={st.sMeta}>

@@ -1,12 +1,14 @@
 // למנהל: הרפתקאות אישיות למשתמש אחד.
 // GET                    – כל מה שנשלח לכולם, עם המצב (ראה / פתח / יצא / השלים)
+// GET ?to=id1,id2        – למי אפשר לשלוח הרפתקה עם התחנות האלה
 // GET ?email=            – המקומות, ההרפתקאות המוכנות, איפה המשתמש היה, מה כבר נשלח, והצעה שמתאימה לו
 // GET ?email=&suggest=1&avoid=a,b|c,d – רק הצעה אחרת
-// POST { email, title, stops, note } – שליחה.  DELETE ?email=&id= – ביטול
+// POST { email, title, stops, note } – שליחה. עם emails: [...] במקום email – לכמה אנשים.
+//  DELETE ?email=&id= – ביטול
 import { requireAdmin } from '../../../../lib/admin';
 import { getAccount } from '../../../../lib/accounts';
 import { loadCurated, loadPlaces } from '../../../../lib/places';
-import { allSent, cancelPersonal, personalOf, sendPersonal, sentWithStatus, suggestFor, visitedOf } from '../../../../lib/personalServer';
+import { allSent, cancelPersonal, personalOf, recipientsFor, sendPersonal, sendToMany, sentWithStatus, suggestFor, visitedOf } from '../../../../lib/personalServer';
 import { safeError } from '../../../../lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,7 @@ export async function GET(request) {
   if (denied) return denied;
   const q = request.nextUrl.searchParams;
   try {
+    if (q.get('to')) return Response.json({ users: await recipientsFor(q.get('to').split(',').slice(0, 6)) });
     if (!q.get('email')) return Response.json({ all: await allSent(await loadPlaces()) });
     const [account, places] = await Promise.all([getAccount(mail(q.get('email'))), loadPlaces()]);
     if (!account) return Response.json({ error: 'המשתמש לא נמצא' }, { status: 404 });
@@ -44,6 +47,7 @@ export async function POST(request) {
   if (denied) return denied;
   try {
     const b = await request.json();
+    if (Array.isArray(b.emails)) return Response.json(await sendToMany(b.emails.map(mail), b, await loadPlaces()));
     return Response.json({ sent: await sentWithStatus(mail(b.email), await sendPersonal(mail(b.email), b, await loadPlaces())) });
   } catch (e) {
     return Response.json({ error: safeError(e) }, { status: 400 });
