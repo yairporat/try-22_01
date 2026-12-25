@@ -5,7 +5,7 @@
 import { thumb } from '../../lib/img';
 import FlyingLoader from '../../components/FlyingLoader';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '../../components/SlideLink';
 import TabBar from '../../components/TabBar';
 
 export default function UsersPage() {
@@ -32,7 +32,7 @@ export default function UsersPage() {
     <div dir="rtl" style={st.app}>
       <main style={st.page} className="thv-page">
         <header>
-          <Link href="/map" style={st.back}>→ המפה שלי</Link>
+          <Link back href="/map" style={st.back}>→ המפה שלי</Link>
           <h1 style={st.title}>מפות של אחרים</h1>
           <p style={st.sub}>חפשו לפי שם או שם משתמש, וראו איפה הם כבר היו.</p>
         </header>

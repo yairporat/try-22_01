@@ -4,7 +4,7 @@
 // "בואו נתחיל" → הרשמה. "כבר יש לי חשבון" → התחברות לפי אימייל.
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import { restoreProfile } from '../../lib/profile';
 import { T } from '../../components/Site';
 

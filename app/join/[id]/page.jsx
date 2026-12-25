@@ -8,7 +8,7 @@
 import { thumb } from '../../../lib/img';
 import Face from '../../../components/Face';
 import { use, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../../lib/slideRouter';
 import { formatMinutes } from '../../../lib/travel';
 import { formatTripDate, groupAdventureLink, myPhoto, rememberGroup } from '../../../lib/invitesClient';
 import { BTN, BTN_SOFT } from '../../../lib/ui';

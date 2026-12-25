@@ -3,7 +3,7 @@
 // ההרפתקאות ששמרתי בלב
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import TabBar from '../../components/TabBar';
 import { loadFavorites, toggleFavorite } from '../../lib/favorites';
 

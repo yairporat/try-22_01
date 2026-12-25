@@ -2,7 +2,7 @@
 
 // "רק מקומות שלא הייתי בהם" – ואין מקומות חדשים שמתאימים: שואלים מה לעשות,
 // במקום לערבב בשקט מקומות שכבר ביקרו בהם
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../lib/slideRouter';
 import Icon from './Icon';
 import { BTN, BTN_SOFT } from '../lib/ui';
 import { resetNavTo } from '../lib/nav';

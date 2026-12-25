@@ -5,7 +5,7 @@
 // מתחת: רשימת המקומות שביקרתי בהם (לחיצה פותחת את כל הפרטים והניווט) והרפתקאות שסיימתי.
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import VisitedMap from '../../components/VisitedMap';
 import { REGIONS } from '../../lib/regions';
 import TabBar from '../../components/TabBar';

@@ -7,7 +7,7 @@ import { PuzzleBoard, PZ_TOTAL, puzzleState } from '../../components/Puzzle';
 import { thumb } from '../../lib/img';
 import Icon, { achIcon } from '../../components/Icon';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import TabBar from '../../components/TabBar';
 import {
   START_COINS,

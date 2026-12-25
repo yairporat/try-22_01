@@ -6,7 +6,7 @@
 import { thumb } from '../../lib/img';
 import Icon from '../../components/Icon';
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import { useSite } from '../../components/Site';
 
 const SLIDES = [
