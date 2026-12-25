@@ -18,6 +18,7 @@ import {
   loadWallet,
   logout,
   ageFrom,
+  googleLogin,
   passwordLogin,
   saveProfileInfo,
   startAuth,
@@ -35,12 +36,29 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [mode, setMode] = useState('signup'); // 'signup' | 'login'
   const [next, setNext] = useState(null); // לאן חוזרים אחרי ההרשמה (מגיעים ממסך הפתיחה)
+  const [googleError, setGoogleError] = useState('');
   const router = useRouter();
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.get('mode') === 'login') setMode('login');
-    if (q.get('next')?.startsWith('/')) setNext(q.get('next'));
+    const to = q.get('next')?.startsWith('/') ? q.get('next') : null;
+    if (to) setNext(to);
+    // חזרנו מהכניסה עם Google
+    const g = q.get('google');
+    if (g) window.history.replaceState(window.history.state, '', `/profile?mode=${q.get('mode') || 'signup'}${to ? `&next=${encodeURIComponent(to)}` : ''}`);
+    if (g === 'ok' || g === 'new') {
+      googleLogin(g === 'new').then((r) => {
+        if (r.error) {
+          setGoogleError(r.error);
+          return setReady(true);
+        }
+        signedIn(r.profile, r.isNew, to);
+        if (!to && !r.isNew) setReady(true);
+      });
+      return;
+    }
+    if (g === 'error') setGoogleError('הכניסה עם Google לא הצליחה. נסו שוב, או הירשמו עם אימייל.');
     restoreProfile().then((p) => {
       setProfile(p);
       setReady(true);
@@ -48,10 +66,10 @@ export default function ProfilePage() {
   }, []);
 
   // נרשמו עכשיו (חשבון חדש) – קודם 5 דפי הסבר על האפליקציה, ורק אז נכנסים
-  function signedIn(p, isNew = false) {
+  function signedIn(p, isNew = false, to = next) {
     setProfile(p);
-    if (isNew) return router.replace(`/intro${next ? `?next=${encodeURIComponent(next)}` : ''}`);
-    if (next) router.replace(next);
+    if (isNew) return router.replace(`/intro${to ? `?next=${encodeURIComponent(to)}` : ''}`);
+    if (to) router.replace(to);
   }
 
   return (
@@ -61,9 +79,9 @@ export default function ProfilePage() {
           (profile ? (
             <Profile profile={profile} onChange={setProfile} />
           ) : mode === 'login' ? (
-            <Login onDone={signedIn} onSignup={() => setMode('signup')} />
+            <Login google={{ next, error: googleError }} onDone={signedIn} onSignup={() => setMode('signup')} />
           ) : (
-            <SignUp onDone={signedIn} onLogin={() => setMode('login')} />
+            <SignUp google={{ next, error: googleError }} onDone={signedIn} onLogin={() => setMode('login')} />
           ))}
       </main>
       {/* בזמן הרשמה / כניסה – בלי הסרגל התחתון */}
@@ -268,7 +286,45 @@ function CodeStep({ email, codeSent, mailProblem, askPassword = false, note = ''
   );
 }
 
-function SignUp({ onDone, onLogin }) {
+// "המשך עם Google" – מוצג רק אם הכניסה עם Google הוגדרה בשרת (lib/google.js)
+function GoogleButton({ next, error }) {
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    fetch('/api/auth/google?check=1')
+      .then((r) => r.json())
+      .then((j) => setOn(!!j.enabled))
+      .catch(() => {});
+  }, []);
+  if (!on && !error) return null;
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      {error ? <p role="alert" style={{ ...st.error, textAlign: 'center' }}>{error}</p> : null}
+      {on ? (
+        <>
+          <button
+            type="button"
+            style={{ ...st.google, opacity: busy ? 0.6 : 1 }}
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              window.location.href = `/api/auth/google?next=${encodeURIComponent(next || '/')}`;
+            }}
+          >
+            {busy ? 'עוברים ל-Google...' : 'המשך עם Google'}
+          </button>
+          <div style={st.or}>
+            <span style={st.orLine} />
+            או עם אימייל
+            <span style={st.orLine} />
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function SignUp({ google, onDone, onLogin }) {
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -344,6 +400,7 @@ function SignUp({ onDone, onLogin }) {
         <h1 style={st.title}>הצטרפו ל-THV</h1>
         <p style={st.sub}>פרופיל אישי שמרכז את המטבעות, ההרפתקאות והמקומות שלכם – בכל מכשיר.</p>
       </section>
+      <GoogleButton {...google} />
       <form onSubmit={submit} noValidate style={st.card} autoComplete="on">
         <div style={st.avatarPick}>
           <label htmlFor="suAvatar" style={{ ...st.avatar, ...(avatar ? { backgroundImage: `url(${thumb(avatar, 384)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null), cursor: 'pointer' }}>
@@ -433,7 +490,7 @@ function SignUp({ onDone, onLogin }) {
   );
 }
 
-function Login({ onDone, onSignup }) {
+function Login({ google, onDone, onSignup }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -494,6 +551,7 @@ function Login({ onDone, onSignup }) {
         <h1 style={st.title}>שמחים לראות אתכם שוב</h1>
         <p style={st.sub}>היכנסו עם האימייל או שם המשתמש, והסיסמה.</p>
       </section>
+      <GoogleButton {...google} />
       <form onSubmit={submit} noValidate style={st.card}>
         <label htmlFor="liEmail" style={st.label}>אימייל או שם משתמש</label>
         <input
@@ -1031,6 +1089,9 @@ const st = {
   tabs: { display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0', scrollbarWidth: 'none' },
   tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', whiteSpace: 'nowrap' },
   tabOn: { background: '#FFF0DF', borderColor: '#E8782A', color: '#B3561A' },
+  google: { width: '100%', minHeight: 54, border: '1.5px solid #CFC6B8', borderRadius: 18, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
+  or: { display: 'flex', alignItems: 'center', gap: 10, color: MUTED, fontSize: 14 },
+  orLine: { flex: 1, height: 1, background: '#E6DED2' },
   switchLink: { background: 'none', border: 0, padding: 8, color: '#EE7A16', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
   bar: { height: 12, borderRadius: 999, background: '#F3E7D7', marginTop: 6, overflow: 'hidden' },

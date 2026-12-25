@@ -100,6 +100,16 @@ next-env.d.ts          קובץ ש-Next.js יוצר בעצמו
 - **מטבעות:** מתחילים עם 100, ומקבלים 25 על כל הרפתקה שמסתיימת (אפשר לשנות ב-`ADVENTURE_REWARD` בקובץ `lib/profile.js`).
 - הפרופיל והמטבעות נשמרים במכשיר. לחשבון אמיתי עם סיסמה, שעובר בין מכשירים, צריך לחבר שירות התחברות (למשל Supabase); כל הקוד של הפרופיל נמצא ב-`lib/profile.js` כדי שיהיה קל להחליף.
 
+## כניסה עם Google
+
+כפתור "המשך עם Google" מופיע בהרשמה ובכניסה רק אחרי שמגדירים אותו:
+
+1. ב-[Google Cloud Console](https://console.cloud.google.com): פרויקט חדש → **Google Auth Platform** → שם האפליקציה, אימייל, וקהל **External**. אחר כך **Publish app**, כדי שכל אחד יוכל להיכנס.
+2. **Clients → Create client → Web application**, וב-**Authorized redirect URIs**: `https://<הכתובת של האתר>/api/auth/google/callback`.
+3. ב-Vercel: **Settings → Environment Variables**: `GOOGLE_CLIENT_ID` ו-`GOOGLE_CLIENT_SECRET`, ואז **Redeploy**.
+
+מי שכבר רשום עם אותו אימייל נכנס לחשבון הקיים שלו. הקוד: `lib/google.js`, `app/api/auth/google`.
+
 ## נקודת יציאה וזמני נסיעה
 
 - במסך הבית בוחרים "יוצאים מ:": המיקום הנוכחי (GPS) או עיר מהרשימה (`lib/origin.js`).
