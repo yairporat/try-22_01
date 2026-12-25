@@ -40,6 +40,23 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
+// התראה מהשרת (api/lock-notice): ההרפתקה על מסך הנעילה. אם כבר חזרו לאפליקציה – היא נסגרת מיד
+self.addEventListener('push', (e) => {
+  let n = {};
+  try {
+    n = e.data.json();
+  } catch {}
+  e.waitUntil(
+    self.registration
+      .showNotification(n.title || 'ההרפתקה שלכם פעילה', { body: n.body || '', image: n.image, icon: '/icons/icon-192.png', tag: 'thv-trip', silent: true, requireInteraction: true, dir: 'rtl', lang: 'he', data: { url: '/adventure/go' } })
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then(async (list) => {
+        if (!list.some((c) => c.visibilityState === 'visible')) return;
+        (await self.registration.getNotifications({ tag: 'thv-trip' })).forEach((x) => x.close());
+      }),
+  );
+});
+
 // לחיצה על התראה (ההרפתקה על מסך הנעילה) – חוזרים להרפתקה
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
