@@ -31,6 +31,7 @@ import { useSite } from '../../../components/Site';
 import ShareCard from '../../../components/ShareCard';
 import { arrivalCheck, arrivalOf } from '../../../lib/arrival';
 import { askNotice, noticeState } from '../../../lib/lockNotice';
+import { onPlayer, playerState, playerSupported, startPlayer, stopPlayer, syncPlayer } from '../../../lib/lockPlayer';
 import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
@@ -56,6 +57,7 @@ function saveTrip(trip) {
     if (trip) localStorage.setItem(STORAGE_KEY, JSON.stringify(trip));
     else localStorage.removeItem(STORAGE_KEY);
   } catch {}
+  syncPlayer(); // הנגן של מסך הנעילה
 }
 async function post(url, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -100,6 +102,10 @@ export default function GoPage() {
     if (t && !t.verified) t.verified = {};
     if (t && !t.skipped) t.skipped = {};
     setTrip(t);
+    // עצירה / המשך ממסך הנעילה
+    const reload = () => setTrip(loadTrip());
+    window.addEventListener('thv-trip-changed', reload);
+    return () => window.removeEventListener('thv-trip-changed', reload);
   }, []);
 
   useEffect(() => {
@@ -497,7 +503,7 @@ export default function GoPage() {
               </button>
             )}
           </div>
-          {allHandled || paused ? null : <LockOffer />}
+          <LockOffer active={!allHandled && !paused} />
         </div>
       </div>
 
@@ -701,14 +707,33 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
 
 
 // "ההרפתקה על מסך הנעילה": הטלפון צריך אישור להתראות, ומבקשים אותו רק בלחיצה. מי שאישר או סירב – לא רואה את זה
-function LockOffer() {
-  const [state, setState] = useState('none');
-  useEffect(() => setState(noticeState()), []);
-  if (state !== 'default') return null;
+function LockOffer({ active }) {
+  const [notice, setNotice] = useState('none');
+  const [player, setPlayer] = useState('none'); // none = הדפדפן לא תומך
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setNotice(noticeState());
+    if (!playerSupported()) return undefined;
+    setPlayer(playerState());
+    return onPlayer(setPlayer);
+  }, []);
+  const on = player === 'on';
+  if (!active && !on) return null;
+  const link = { ...st.cardLink, justifySelf: 'center', minHeight: 36 };
   return (
-    <button type="button" style={{ ...st.cardLink, justifySelf: 'center', minHeight: 36 }} onClick={() => askNotice().then(setState)}>
-      להציג את ההרפתקה גם כשהטלפון נעול
-    </button>
+    <>
+      {player === 'none' ? null : (
+        <button type="button" aria-pressed={on} style={{ ...st.cardBtnSoft, width: '100%', minHeight: 48, display: 'grid', gap: 1, justifyItems: 'center', alignContent: 'center', ...(on ? { background: '#E9F7F0', borderColor: '#1F9D6B', color: '#14724C' } : {}) }} onClick={() => (on ? stopPlayer() : startPlayer().then((ok) => setFailed(!ok)))}>
+          <span>{on ? '✓ מוצג במסך הנעילה' : 'הצג במסך הנעילה'}</span>
+          <small style={{ fontWeight: 500, fontSize: 12, opacity: 0.8 }}>{failed && !on ? 'לא הצלחנו להפעיל. נסו שוב' : on ? 'לחיצה מכבה' : 'עוצר מוזיקה שמתנגנת עכשיו'}</small>
+        </button>
+      )}
+      {notice === 'default' && !on ? (
+        <button type="button" style={link} onClick={() => askNotice().then(setNotice)}>
+          או התראה שקטה, בלי לעצור מוזיקה
+        </button>
+      ) : null}
+    </>
   );
 }
 
