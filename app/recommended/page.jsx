@@ -7,7 +7,7 @@ import ProfileButton from '../../components/ProfileButton';
 import { thumb } from '../../lib/img';
 import Icon from '../../components/Icon';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import { restoreProfile, loadWallet, START_COINS } from '../../lib/profile';
 import TabBar from '../../components/TabBar';
 import { T, useSite } from '../../components/Site';

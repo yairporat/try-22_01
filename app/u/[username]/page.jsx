@@ -6,7 +6,7 @@ import { thumb } from '../../../lib/img';
 import FlyingLoader from '../../../components/FlyingLoader';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '../../../components/SlideLink';
 import VisitedMap from '../../../components/VisitedMap';
 import TabBar from '../../../components/TabBar';
 
@@ -32,7 +32,7 @@ export default function UserMapPage() {
   return (
     <div dir="rtl" style={st.app}>
       <main style={st.page} className="thv-page thv-wide">
-        <Link href="/users" style={st.back}>→ חיפוש משתמשים</Link>
+        <Link back href="/users" style={st.back}>→ חיפוש משתמשים</Link>
         {error ? (
           <p style={st.sub}>{error}</p>
         ) : !user ? (

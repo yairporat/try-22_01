@@ -4,7 +4,7 @@
 
 import { thumb } from '../lib/img';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../lib/slideRouter';
 import { formatDate, lastVisit } from '../lib/visited';
 import Birds from './Birds';
 import Reviews from './Reviews';

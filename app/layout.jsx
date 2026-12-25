@@ -4,6 +4,7 @@ import SyncAgent from '../components/SyncAgent';
 import InviteAlerts from '../components/InviteAlerts';
 import AppInstall from '../components/AppInstall';
 import SplashHide from '../components/SplashHide';
+import SlideStage from '../components/SlideStage';
 
 // תמונות פתיחה לאייפון (כשנכנסים מהאייקון במסך הבית): הציפור ומתחתיה THV קטן
 const SPLASH = [
@@ -84,6 +85,7 @@ export default function RootLayout({ children }) {
           <span dir="ltr">THV</span>
         </div>
         <SplashHide />
+        <SlideStage />
         <EdgeSwipeGuard />
         <SyncAgent />
         <InviteAlerts />

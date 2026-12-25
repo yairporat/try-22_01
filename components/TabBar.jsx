@@ -4,7 +4,7 @@
 // הכפתור העגול באמצע פותח את מסך "הרפתקאה חדשה".
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../lib/slideRouter';
 import { useSite } from './Site';
 import { activeTrip } from '../lib/history';
 
@@ -148,7 +148,7 @@ export default function TabBar({ active }) {
 
 const font = '"Rubik", system-ui, sans-serif';
 const s = {
-  wrap: { position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000, display: 'flex', justifyContent: 'center', pointerEvents: 'none' },
+  wrap: { viewTransitionName: 'thv-tabbar', position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000, display: 'flex', justifyContent: 'center', pointerEvents: 'none' },
   bar: {
     pointerEvents: 'auto', width: '100%', maxWidth: 520, height: 70, paddingBottom: 'env(safe-area-inset-bottom)', boxSizing: 'content-box',
     background: '#fff', borderRadius: '26px 26px 0 0', borderTop: '1.5px solid #E6DED2', boxShadow: '0 -6px 24px rgba(0,80,130,.07)',

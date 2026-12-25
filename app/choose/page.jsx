@@ -5,7 +5,8 @@
 import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
 import { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import { TeaserMap } from '../../components/AdventureTeaser';
 import { resolveOrigin } from '../../lib/origin';
 import { loadVisited } from '../../lib/visited';

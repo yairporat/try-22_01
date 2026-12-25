@@ -3,7 +3,8 @@
 // מסך הניהול: כניסה בסיסמה, ואז עריכה של המקומות, ההרפתקאות, הטקסטים והתמונות באתר, והמלצות המטיילים.
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '../../lib/slideRouter';
 import { REGIONS, LEVELS, TYPES } from '../../lib/adventure';
 import { TEXTS } from '../../lib/texts';
 import { useSite } from '../../components/Site';

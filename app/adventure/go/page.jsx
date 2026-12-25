@@ -8,7 +8,8 @@ import { thumb } from '../../../lib/img';
 import FlyingLoader from '../../../components/FlyingLoader';
 import Icon, { achIcon } from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../../../lib/slideRouter';
+import { slideState } from '../../../lib/slide';
 import AdventureRouteMap from '../../../components/AdventureRouteMap';
 import PhoenixRating from '../../../components/PhoenixRating';
 import TypeIcon from '../../../components/TypeIcon';
@@ -37,6 +38,7 @@ import { GroupStrip, StopFaces, useGroup } from '../../../components/GroupProgre
 import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
+const FAR_MESSAGE_MS = 10000; // כמה זמן מוצגת ההודעה שעוד לא הגעת לנקודה
 const DEFAULT_RADIUS = 400; // מטרים, כשלמקום לא הוגדר רדיוס
 const EARLY_REASONS = ['חסר לי זמן', 'הייתי צריך לחזור', 'לא מצאנו את המקומות', 'אחר'];
 // כשמסיימים בלי להגיע לאף תחנה: במקום דירוג, שואלים למה ההרפתקה לא יצאה לפועל
@@ -197,16 +199,19 @@ export default function GoPage() {
     } catch {}
     // עוברים אוטומטית לתחנה הבאה שעוד לא הושלמה (בסוף – מסך הסיום בלחיצה ארוכה)
     next.current = nextOpen(next, index);
-    setRateFor(null);
-    setDetail(null);
-    setViewed(null);
+    const close = () => {
+      setRateFor(null);
+      setDetail(null);
+      setViewed(null);
+    };
+    if (detail !== null) slideState('back', close);
+    else close();
     const runId = await ensureRun(next);
     next.runId = runId;
     if (runId) {
       post(`/api/runs/${runId}/stop`, { place_id: s.id, rating: v.rating, review: v.review, photos: v.photos, is_public: v.share, verified_by: v.by, verified_at: new Date(v.at).toISOString() }).catch(() => {});
     }
     update(next);
-    window.scrollTo(0, 0);
   }
 
   function nextOpen(t, index) {
@@ -222,10 +227,13 @@ export default function GoPage() {
     const s = stops[index];
     const next = { ...trip, skipped: { ...skipped, [s.id]: Date.now() } };
     next.current = nextOpen(next, index);
-    setSkipFor(null);
-    setDetail(null);
-    update(next);
-    window.scrollTo(0, 0);
+    const close = () => {
+      setSkipFor(null);
+      setDetail(null);
+      update(next);
+    };
+    if (detail !== null) slideState('back', close);
+    else close();
   }
 
   // מי שיצר הרפתקה קבוצתית ועוד יש משתתפים באמצע – שואלים לפני שמסיימים לכולם
@@ -235,10 +243,11 @@ export default function GoPage() {
       setEnding('groupFinish');
       return;
     }
-    setEnding(null);
-    update({ ...trip, ended: { status: 'completed', at: Date.now() } });
+    slideState('fwd', () => {
+      setEnding(null);
+      update({ ...trip, ended: { status: 'completed', at: Date.now() } });
+    });
     removeSaved(`stops:${stops.map((x) => x.id).join(',')}`); // סיימו – כבר לא צריך לשמור אותה ב"ההרפתקאות שלי"
-    window.scrollTo(0, 0);
   }
 
   function markArrived(index, by) {
@@ -296,7 +305,7 @@ export default function GoPage() {
           try {
             recordDoneAdventure(trip);
           } catch {}
-          update({ ...trip, runId, finishSent: true, final: final || null, coins, emailed, achievements });
+          slideState('fwd', () => update({ ...trip, runId, finishSent: true, final: final || null, coins, emailed, achievements }));
         }}
         onHome={() => {
           saveTrip(null);
@@ -348,7 +357,7 @@ export default function GoPage() {
           locStatus={locStatus}
           lastFix={lastFix}
           admin={admin}
-          onBack={() => setDetail(null)}
+          onBack={() => slideState('back', () => setDetail(null))}
           onArrived={(by) => markArrived(detail, by)}
           onSkip={() => setSkipFor(detail)}
         />
@@ -420,21 +429,21 @@ export default function GoPage() {
           group={group}
           renderActions={(s, i) => {
             const done = trip.verified[s.id];
-            // בתחנה הנוכחית: פרטים ודילוג. האימות עצמו – בכפתור "אימות נקודות" למטה
+            // בתחנה הנוכחית: פרטים ודילוג. האימות עצמו – בכפתור "אימות נקודה" למטה
             if (i === current && !done)
               return (
                 <div style={st.cardBtns}>
                   <button type="button" style={st.cardBtnSoft} onClick={() => setSkipFor(i)}>
                     דלג ←
                   </button>
-                  <button type="button" style={{ ...st.cardBtnSoft, flex: 2, color: '#C9621A' }} onClick={() => setDetail(i)}>
+                  <button type="button" style={{ ...st.cardBtnSoft, flex: 2, color: '#C9621A' }} onClick={() => slideState('fwd', () => setDetail(i))}>
                     פרטי התחנה וניווט
                   </button>
                 </div>
               );
             return (
               <div style={st.cardBtns}>
-                <button type="button" style={st.cardBtnSoft} onClick={() => setDetail(i)}>
+                <button type="button" style={st.cardBtnSoft} onClick={() => slideState('fwd', () => setDetail(i))}>
                   פרטים
                 </button>
                 {done ? (
@@ -511,9 +520,10 @@ export default function GoPage() {
               onClick={() => {
                 // בלי אף תחנה – שואלים למה במסך הסיום (ולא פעמיים)
                 if (verifiedCount === 0) {
-                  setEnding(null);
-                  update({ ...trip, ended: { status: 'ended_early', at: Date.now() } });
-                  window.scrollTo(0, 0);
+                  slideState('fwd', () => {
+                    setEnding(null);
+                    update({ ...trip, ended: { status: 'ended_early', at: Date.now() } });
+                  });
                 } else setEnding('reason');
               }}
             >
@@ -552,9 +562,10 @@ export default function GoPage() {
         <ReasonModal
           onCancel={() => setEnding(null)}
           onConfirm={(reason, other) => {
-            setEnding(null);
-            update({ ...trip, ended: { status: 'ended_early', reason, other, at: Date.now() } });
-            window.scrollTo(0, 0);
+            slideState('fwd', () => {
+              setEnding(null);
+              update({ ...trip, ended: { status: 'ended_early', reason, other, at: Date.now() } });
+            });
           }}
         />
       )}
@@ -585,6 +596,12 @@ function useVerify(stop, lastFix, onArrived) {
   const [verify, setVerify] = useState({ state: 'idle' });
   const radius = stop?.radius || DEFAULT_RADIUS;
   useEffect(() => setVerify({ state: 'idle' }), [stop?.id]);
+  // ההודעה "אתה עדיין לא בנקודה" נעלמת לבד אחרי 10 שניות (לחיצה נוספת מציגה אותה שוב)
+  useEffect(() => {
+    if (verify.state !== 'far') return undefined;
+    const id = setTimeout(() => setVerify({ state: 'idle' }), FAR_MESSAGE_MS);
+    return () => clearTimeout(id);
+  }, [verify]);
 
   function judge(me) {
     const meters = airKm(me, stop) * 1000;
@@ -635,7 +652,7 @@ function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrive
       )}
       <div style={st.actionRow}>
         <button type="button" style={compact ? { ...st.primary, minHeight: 44, padding: '9px 0', fontSize: 16 } : st.primary} onClick={check} disabled={verify.state === 'checking'}>
-          {verify.state === 'checking' ? 'בודקים מיקום...' : 'אמת הגעה'}
+          {verify.state === 'checking' ? 'בודקים מיקום...' : 'אימות נקודה'}
         </button>
         <button type="button" style={compact ? { ...st.skipBtn, minHeight: 44, padding: '9px 0', fontSize: 15 } : st.skipBtn} onClick={onSkip}>
           דלג ←
@@ -681,7 +698,7 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
 }
 
 
-// כפתור "אימות נקודות" בתחתית המסך – אימות הגעה לתחנה הנוכחית
+// כפתור "אימות נקודה" בתחתית המסך – אימות הגעה לתחנה הנוכחית
 function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
   const { verify, check, radius } = useVerify(stop, lastFix, onArrived);
   // הכפתור "חי" רק כשנמצאים ברדיוס של התחנה (לפי המיקום האחרון); אחרת הוא דהוי, ולחיצה מסבירה שלא בטווח
@@ -689,12 +706,12 @@ function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
   const me = fix && Date.now() - fix.at < 60000 ? fix : userPos;
   const meters = me && hasCoords(stop) ? airKm(me, stop) * 1000 : null;
   const inside = meters !== null && meters - Math.min(me.accuracy || 0, 1000) <= radius;
-  const [tried, setTried] = useState(false);
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      {verify.state === 'far' || (tried && !inside && meters !== null && verify.state !== 'checking') ? (
-        <p style={{ ...st.warn, fontSize: 13, padding: '8px 10px' }} role="status">
-          אתה לא ברדיוס של {stop.name}: עוד {(verify.meters ?? meters) < 1000 ? `${Math.round(verify.meters ?? meters)} מטר` : formatKm((verify.meters ?? meters) / 1000)} (צריך להיות עד {radius} מטר מהתחנה).
+      {verify.state === 'far' && !inside ? (
+        <p key={verify.meters} style={{ ...st.warn, fontSize: 14, padding: '10px 12px', textAlign: 'center', animation: 'thvFarPop .3s cubic-bezier(.3,1.4,.5,1) both' }} role="status">
+          <b>אתה עדיין לא בנקודה.</b> עוד {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)} ל{stop.name}.
+          <style>{'@keyframes thvFarPop { from { opacity: 0; transform: translateY(12px) scale(.94); } }'}</style>
         </p>
       ) : null}
       {verify.state === 'noLocation' ? (
@@ -708,14 +725,12 @@ function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
       <button
         type="button"
         style={{ ...st.primary, minHeight: 48, padding: '10px 0', ...(inside ? null : { background: '#E9DFD2', color: '#8A7D70', boxShadow: 'none' }) }}
-        aria-disabled={!inside}
         onClick={() => {
-          setTried(true);
-          check(); // בודקים שוב מיקום עדכני – אם בכל זאת ברדיוס, מאמתים
+          check(); // בודקים מיקום עדכני: ברדיוס – מאמתים, אחרת קופצת ההודעה שעוד לא הגעת
         }}
         disabled={verify.state === 'checking'}
       >
-        {verify.state === 'checking' ? 'בודקים מיקום...' : inside ? 'אימות נקודות' : 'אימות נקודות (מחוץ לרדיוס)'}
+        {verify.state === 'checking' ? 'בודקים מיקום...' : 'אימות נקודה'}
       </button>
       {admin ? (
         <button type="button" style={{ ...st.adminBtn, padding: '6px 0', fontSize: 13 }} onClick={() => onArrived('admin')}>

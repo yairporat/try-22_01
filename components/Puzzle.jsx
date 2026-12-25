@@ -1,7 +1,7 @@
 'use client';
 
 // הפאזלים של ספר ההרפתקאות: כל הרפתקה שהושלמה עד הסוף = עוד חלק. 12 חלקים משלימים תמונה,
-// ואז מתחיל פאזל חדש עם תמונה אחרת (בוקר, שקיעה, לילה, אביב...)
+// ואז מתחיל פאזל חדש עם תמונה אחרת ושם אחר (בוקר, שקיעה, לילה, אביב...)
 import { useEffect, useState } from 'react';
 
 // ---- הפאזל של העמק: כל הרפתקה שהושלמה = עוד חלק. 12 חלקים משלימים תמונה ----
@@ -40,38 +40,101 @@ export function pzPath(i) {
 }
 export const PZ_TOTAL = PZ_COLS * PZ_ROWS;
 
-// כל פאזל – אותו נוף בצבעים אחרים
+// כל פאזל – תמונה ושם משלו. הסדר חשוב: מי שכבר התחיל פאזל ממשיך את אותה תמונה, לכן מוסיפים רק בסוף
 const THEMES = [
   { name: 'בוקר בעמק', sky: '#BFE3F2', sun: '#FFD66B', far: '#9BBFD6', hill: '#8CCB6A', near: '#6DB553', water: '#5DC2CB', tree: '#4E9A3E' },
   { name: 'שקיעה בגלבוע', sky: '#FBC58E', sun: '#F7743B', far: '#C98C8C', hill: '#C9A65A', near: '#A9863F', water: '#E7A07A', tree: '#7C6A2F' },
-  { name: 'לילה בגולן', sky: '#2B3A67', sun: '#F4F1C9', far: '#45528A', hill: '#3E6B5A', near: '#2F5546', water: '#5A7BB0', tree: '#22443A' },
+  { name: 'לילה בגולן', night: true, sky: '#2B3A67', sun: '#F4F1C9', far: '#45528A', hill: '#3E6B5A', near: '#2F5546', water: '#5A7BB0', tree: '#22443A' },
   { name: 'אביב בגליל', sky: '#D7F0FF', sun: '#FFE07A', far: '#B6C9E8', hill: '#A6DB7A', near: '#F2A6C6', water: '#7FD3E0', tree: '#5FAF4A' },
+  { name: 'גלים בחוף הכרמל', scene: 'sea', sky: '#C9ECF7', sun: '#FFD66B', far: '#8FB98A', hill: '#3F9FC9', near: '#F3DDAE', water: '#6CC5DE', tree: '#4E9A3E' },
+  { name: 'דיונות בנגב', scene: 'dunes', sky: '#FCE3B8', sun: '#F79B3B', far: '#E0A670', hill: '#EDBE7C', near: '#D99B55', water: '#6CC5C2', tree: '#5F8F4A' },
+  { name: 'שלג בחרמון', scene: 'snow', sky: '#DCE9F5', sun: '#FFF1B8', far: '#8FA9C6', hill: '#F2F7FC', near: '#DDE9F4', water: '#A9D3EA', tree: '#3E7A62' },
+  { name: 'מפל בבניאס', scene: 'falls', sky: '#CFEFE6', sun: '#FFE07A', far: '#7FB59A', hill: '#5FA567', near: '#3F8A52', water: '#5CC6D6', tree: '#2F7142' },
+  { name: 'זריחה במצדה', scene: 'mesa', sky: '#FFD3C2', sun: '#FF8A4C', far: '#C98A72', hill: '#D9A06B', near: '#BF7F4E', water: '#7FC4D6', tree: '#7C8A3F' },
+  { name: 'כוכבים במכתש', scene: 'dunes', night: true, sky: '#1F2450', sun: '#FFF4C9', far: '#4A3F72', hill: '#6A4E70', near: '#4D3A5C', water: '#4F6CA6', tree: '#3A4F5E' },
+  { name: 'שקדיות בפריחה', scene: 'blossom', sky: '#E6F1FF', sun: '#FFE59A', far: '#C2C8EA', hill: '#BFE08F', near: '#9BCF72', water: '#8AD6E6', tree: '#F4AFCB' },
+  { name: 'סתיו ביער', scene: 'autumn', sky: '#F3E4CF', sun: '#F7B267', far: '#B49A8C', hill: '#C9A24E', near: '#A8793A', water: '#7DB6B8', tree: '#D9622B' },
 ];
-export const puzzleTheme = (n) => THEMES[(n - 1) % THEMES.length];
+export const PUZZLE_COUNT = THEMES.length;
+export const puzzleTheme = (n) => {
+  const t = THEMES[(n - 1) % THEMES.length];
+  const round = Math.floor((n - 1) / THEMES.length) + 1; // אחרי שכל התמונות הושלמו – סיבוב נוסף, ועדיין עם שם אחר
+  return round > 1 ? { ...t, name: `${t.name} ${round}` } : t;
+};
+
+const TREES = [30, 62, 260, 292];
 
 export function PuzzleArt({ n = 1 }) {
   const t = puzzleTheme(n);
-  const night = t.sky === '#2B3A67';
+  const dry = t.scene === 'dunes' || t.scene === 'mesa';
   return (
     <g>
       <rect width={PZ_W} height={PZ_H} fill={t.sky} />
-      {night
-        ? [...Array(14)].map((_, i) => <circle key={i} cx={(i * 73) % PZ_W} cy={8 + ((i * 37) % 80)} r={i % 3 ? 1.2 : 2} fill="#fff" />)
+      {t.night
+        ? [...Array(t.scene ? 26 : 14)].map((_, i) => <circle key={i} cx={(i * 73) % PZ_W} cy={8 + ((i * 37) % 80)} r={i % 3 ? 1.2 : 2} fill="#fff" />)
         : null}
       <circle cx="262" cy="52" r="26" fill={t.sun} />
-      <path d="M0 120 L60 70 L110 108 L170 50 L230 104 L280 74 L320 98 L320 240 L0 240Z" fill={t.far} />
-      <path d="M170 50 L156 70 L166 67 L172 76 L178 66 L186 70Z" fill="#fff" />
-      <path d="M0 150 Q80 118 160 142 T320 132 L320 240 L0 240Z" fill={t.hill} />
-      <path d="M0 186 Q90 160 180 182 T320 172 L320 240 L0 240Z" fill={t.near} />
-      <ellipse cx="150" cy="196" rx="70" ry="16" fill={t.water} />
-      <ellipse cx="150" cy="194" rx="46" ry="8" fill="#fff" opacity=".35" />
-      {[30, 62, 260, 292].map((x, i) => (
-        <g key={x}>
-          <rect x={x - 3} y={i % 2 ? 170 : 162} width="6" height="18" fill="#7A5A3A" />
-          <circle cx={x} cy={i % 2 ? 162 : 154} r="15" fill={t.tree} />
-        </g>
-      ))}
-      <image href="/phoenix-pin.png" x="200" y="96" width="62" height="70" />
+      {t.scene === 'sea' ? (
+        <>
+          <path d="M0 132 L0 78 Q60 60 110 96 Q140 116 170 132Z" fill={t.far} />
+          <rect y="130" width={PZ_W} height="110" fill={t.hill} />
+          <path d="M214 128 L214 88 L246 128Z M210 128 L210 98 L190 128Z" fill="#fff" />
+          <path d="M182 131 h70 l-10 12 h-50z" fill="#B4561B" />
+          {[150, 168].map((y) => (
+            <path key={y} d={`M0 ${y} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0`} stroke={t.water} strokeWidth="5" fill="none" />
+          ))}
+          <path d="M0 196 Q90 176 180 192 T320 184 L320 240 L0 240Z" fill="#fff" />
+          <path d="M0 202 Q90 182 180 198 T320 190 L320 240 L0 240Z" fill={t.near} />
+          <path d="M84 238 L84 196 M50 206 Q84 172 118 206Z" fill="#E8782A" stroke="#7A5A3A" strokeWidth="3" />
+        </>
+      ) : (
+        <>
+          {t.scene === 'mesa' ? (
+            <path d="M0 130 L60 112 L92 58 L212 58 L244 110 L320 126 L320 240 L0 240Z" fill={t.far} />
+          ) : t.scene === 'dunes' ? (
+            <path d="M0 120 Q70 60 140 108 Q210 62 320 112 L320 240 L0 240Z" fill={t.far} />
+          ) : (
+            <path d="M0 120 L60 70 L110 108 L170 50 L230 104 L280 74 L320 98 L320 240 L0 240Z" fill={t.far} />
+          )}
+          {dry ? null : <path d="M170 50 L156 70 L166 67 L172 76 L178 66 L186 70Z" fill="#fff" />}
+          {t.scene === 'snow' ? <path d="M60 70 L40 87 L54 84 L62 94 L72 82 L82 87Z M280 74 L262 86 L276 84 L284 94 L300 86Z" fill="#fff" /> : null}
+          <path d="M0 150 Q80 118 160 142 T320 132 L320 240 L0 240Z" fill={t.hill} />
+          {t.scene === 'falls' ? (
+            <>
+              <path d="M104 98 h92 l10 92 h-112z" fill="#8D7B66" />
+              <path d="M130 98 h40 v96 h-40z" fill={t.water} />
+              <path d="M138 98 v90 M150 102 v90 M162 98 v88" stroke="#fff" strokeWidth="3" opacity=".7" />
+            </>
+          ) : null}
+          <path d="M0 186 Q90 160 180 182 T320 172 L320 240 L0 240Z" fill={t.near} />
+          <ellipse cx="150" cy="196" rx="70" ry="16" fill={t.water} />
+          <ellipse cx="150" cy="194" rx="46" ry="8" fill="#fff" opacity=".35" />
+          {TREES.map((x, i) => {
+            const y = i % 2 ? 162 : 154;
+            if (dry)
+              return (
+                <path key={x} d={`M${x} ${y + 26} V${y - 6} M${x} ${y + 12} h-9 v-10 M${x} ${y + 6} h9 v-10`} stroke={t.tree} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              );
+            return (
+              <g key={x}>
+                <rect x={x - 3} y={y + 8} width="6" height="18" fill="#7A5A3A" />
+                {t.scene === 'snow' ? (
+                  <>
+                    <path d={`M${x} ${y - 24} l17 36 h-34z`} fill={t.tree} />
+                    <path d={`M${x} ${y - 24} l7 15 l-7 -3 l-7 3z`} fill="#fff" />
+                  </>
+                ) : (
+                  <circle cx={x} cy={y} r={t.scene === 'blossom' ? 18 : 15} fill={t.tree} />
+                )}
+              </g>
+            );
+          })}
+          {t.scene === 'snow' || t.scene === 'blossom' || t.scene === 'autumn'
+            ? [...Array(18)].map((_, i) => <circle key={i} cx={(i * 59 + 12) % PZ_W} cy={14 + ((i * 47) % 206)} r={i % 2 ? 2.4 : 3.2} fill={t.scene === 'snow' ? '#fff' : t.tree} />)
+            : null}
+        </>
+      )}
+      <image href="/phoenix-pin.png" x="200" y={t.scene === 'sea' ? 160 : 96} width="62" height="70" />
     </g>
   );
 }

@@ -2,7 +2,7 @@
 
 // כפתור הפרופיל – עיגול עם התמונה (או האות הראשונה של השם), בצד ימין למעלה בכל המסכים
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '../lib/slideRouter';
 import { loadProfile } from '../lib/profile';
 import { thumb } from '../lib/img';
 import Icon from './Icon';
