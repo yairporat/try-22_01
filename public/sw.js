@@ -48,7 +48,10 @@ self.addEventListener('push', (e) => {
   } catch {}
   e.waitUntil(
     self.registration
-      .showNotification(n.title || 'ההרפתקה שלכם פעילה', { body: n.body || '', image: n.image, icon: '/icons/icon-192.png', tag: 'thv-trip', silent: true, requireInteraction: true, dir: 'rtl', lang: 'he', data: { url: '/adventure/go' } })
+      .getNotifications({ tag: 'thv-trip' })
+      .then((old) => old.forEach((x) => x.close())) // לא משאירים התראה קודמת לידה
+      .catch(() => {})
+      .then(() => self.registration.showNotification(n.title || 'ההרפתקה שלכם פעילה', { body: n.body || '', image: n.image, icon: '/icons/icon-192.png', tag: 'thv-trip', silent: true, requireInteraction: true, dir: 'rtl', lang: 'he', data: { url: '/adventure/go' } }))
       .then(() => self.clients.matchAll({ type: 'window' }))
       .then(async (list) => {
         if (!list.some((c) => c.visibilityState === 'visible')) return;

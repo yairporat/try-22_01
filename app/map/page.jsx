@@ -196,7 +196,7 @@ export default function MapPage() {
                   }}
                 >
                   <span style={st.check} aria-hidden="true">✓</span>
-                  <img src="/phoenix-pin.png" alt="" style={st.itemBird} />
+                  <img src="/phoenix-pin-2.png" alt="" style={st.itemBird} />
                   <span style={st.itemText}>
                     <b style={st.itemName}>{p.name}</b>
                     <span style={st.itemMeta}>

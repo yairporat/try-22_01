@@ -284,7 +284,7 @@ export default function QuestPage() {
       {help ? (
         <div style={st.helpBack} role="dialog" aria-modal="true" aria-label="הסבר על המסע">
           <div style={st.helpCard}>
-            <img src="/phoenix-pin.png" alt="" style={{ width: 84, height: 94, objectFit: 'contain', justifySelf: 'center' }} />
+            <img src="/phoenix-pin-2.png" alt="" style={{ width: 84, height: 94, objectFit: 'contain', justifySelf: 'center' }} />
             <h2 style={{ margin: 0, fontSize: 22, textAlign: 'center' }}>איך זה עובד?</h2>
             <p style={st.helpP}>{t('quest.sub')}</p>
             <ul style={st.helpList}>

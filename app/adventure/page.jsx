@@ -642,7 +642,7 @@ savedFull ? (
             <button key={c.src} type="button" style={{ ...st.cTile, backgroundImage: `url(${thumb(c.src, 828)})`, ...(collageBig(collage.length, i) ? { gridRow: 'span 2' } : null) }} onClick={() => setGallery(Math.max(0, images.indexOf(c.src)))} aria-label={`תמונה: ${c.name}`} />
           ))
         ) : (
-          <img src="/phoenix-pin.png" alt="" style={{ height: 120, opacity: 0.9, alignSelf: 'center', justifySelf: 'center' }} />
+          <img src="/phoenix-pin-2.png" alt="" style={{ height: 120, opacity: 0.9, alignSelf: 'center', justifySelf: 'center' }} />
         )}
       </div>
 

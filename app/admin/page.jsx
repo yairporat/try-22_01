@@ -157,7 +157,7 @@ function Login({ enabled, me = {}, onDone }) {
   return (
     <main dir="rtl" style={{ ...st.page, justifyContent: 'center', minHeight: '100dvh' }}>
       <form onSubmit={submit} style={st.loginBox}>
-        <img src="/phoenix-pin.png" alt="" style={{ height: 80, justifySelf: 'center' }} />
+        <img src="/phoenix-pin-2.png" alt="" style={{ height: 80, justifySelf: 'center' }} />
         <h1 style={{ ...st.h1, textAlign: 'center' }}>כניסת מנהל</h1>
         {!enabled && (
           <div style={st.warn}>

@@ -40,7 +40,7 @@ export default function Reviews({ placeIds, names = {}, limit = 6, title = true 
               {showPlace && names[r.placeId] ? <span style={s.place}>על {names[r.placeId]}</span> : <span style={{ flex: 1 }} />}
               {r.rating ? (
                 <span style={s.rate} aria-label={`${r.rating} מתוך 5`}>
-                  <img src="/phoenix-pin.png" alt="" style={{ width: 15, height: 15, objectFit: 'contain' }} />
+                  <img src="/phoenix-pin-2.png" alt="" style={{ width: 15, height: 15, objectFit: 'contain' }} />
                   {r.rating}/5
                 </span>
               ) : null}

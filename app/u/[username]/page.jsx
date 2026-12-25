@@ -41,7 +41,7 @@ export default function UserMapPage() {
           <>
             <header style={st.head}>
               <span style={{ ...st.avatar, ...(user.avatar ? { backgroundImage: `url(${thumb(user.avatar, 384)})` } : null) }} aria-hidden="true">
-                {user.avatar ? null : <img src="/phoenix-pin.png" alt="" style={{ width: 52, height: 52, objectFit: 'contain' }} />}
+                {user.avatar ? null : <img src="/phoenix-pin-2.png" alt="" style={{ width: 52, height: 52, objectFit: 'contain' }} />}
               </span>
               <div style={{ minWidth: 0 }}>
                 <h1 style={st.title}>{user.name}</h1>
@@ -75,7 +75,7 @@ export default function UserMapPage() {
                             mapRef.current?.focus(p.id);
                           }}
                         >
-                          <img src="/phoenix-pin.png" alt="" style={{ width: 36, height: 36, objectFit: 'contain' }} />
+                          <img src="/phoenix-pin-2.png" alt="" style={{ width: 36, height: 36, objectFit: 'contain' }} />
                           <span style={{ display: 'grid', gap: 2, textAlign: 'right' }}>
                             <b>{p.name}</b>
                             <span style={st.meta}>

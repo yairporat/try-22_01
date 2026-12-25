@@ -15,10 +15,10 @@ export default function Birds({ value, size = 18, label = true }) {
         const fill = Math.max(0, Math.min(1, v - i));
         return (
           <span key={i} style={{ position: 'relative', width: size, height: size, display: 'inline-block' }}>
-            <img src="/phoenix-pin.png" alt="" style={{ width: size, height: size, objectFit: 'contain', filter: 'grayscale(1)', opacity: 0.28 }} />
+            <img src="/phoenix-pin-2.png" alt="" style={{ width: size, height: size, objectFit: 'contain', filter: 'grayscale(1)', opacity: 0.28 }} />
             {fill > 0 && (
               <span style={{ position: 'absolute', inset: 0, width: `${fill * 100}%`, overflow: 'hidden' }}>
-                <img src="/phoenix-pin.png" alt="" style={{ width: size, height: size, objectFit: 'contain', maxWidth: 'none' }} />
+                <img src="/phoenix-pin-2.png" alt="" style={{ width: size, height: size, objectFit: 'contain', maxWidth: 'none' }} />
               </span>
             )}
           </span>

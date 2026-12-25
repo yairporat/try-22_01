@@ -30,7 +30,7 @@ export default function WelcomePage() {
   return (
     <main dir="rtl" style={st.page}>
       <div style={st.brand}>
-        <img src="/phoenix-pin.png" alt="" style={st.bird} />
+        <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
         <span style={st.thv}>THV</span>
       </div>
 

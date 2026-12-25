@@ -42,7 +42,7 @@ export default function BookPage() {
   const cover = (
     <div style={st.cover}>
       <span style={st.coverFrame} aria-hidden="true" />
-      <img src="/phoenix-pin.png" alt="" style={{ width: 108, height: 'auto' }} />
+      <img src="/phoenix-pin-2.png" alt="" style={{ width: 108, height: 'auto' }} />
       <h2 style={{ margin: 0, fontSize: 30, fontWeight: 900, lineHeight: 1.15 }}>ספר ההרפתקאות</h2>
       <p style={{ margin: 0, fontSize: 15, opacity: 0.9 }}>
         {done} {done === 1 ? 'הרפתקה' : 'הרפתקאות'} · {finished} {finished === 1 ? 'פאזל שלם' : 'פאזלים שלמים'}

@@ -134,7 +134,7 @@ export function PuzzleArt({ n = 1 }) {
             : null}
         </>
       )}
-      <image href="/phoenix-pin.png" x="200" y={t.scene === 'sea' ? 160 : 96} width="62" height="70" />
+      <image href="/phoenix-pin-2.png" x="200" y={t.scene === 'sea' ? 160 : 96} width="62" height="70" />
     </g>
   );
 }

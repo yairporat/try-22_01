@@ -20,7 +20,7 @@ export default function PhoenixRating({ title, placeholder = 'מה אהבתם? �
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} מתוך 5`} onClick={() => setRating(n)} onMouseEnter={() => setHover(n)} style={s.bird}>
             <img
-              src="/phoenix-pin.png"
+              src="/phoenix-pin-2.png"
               alt=""
               style={{ width: 44, height: 44, objectFit: 'contain', display: 'block', filter: n <= shown ? 'none' : 'grayscale(1)', opacity: n <= shown ? 1 : 0.3, transform: n <= shown ? 'scale(1.08)' : 'scale(.92)', transition: 'transform .15s, opacity .15s' }}
             />
