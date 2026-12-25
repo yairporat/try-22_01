@@ -21,6 +21,7 @@ import Timeline from '../../components/Timeline';
 import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
 import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
+import { activeTrip } from '../../lib/history';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
 import { adventurePoints, loadProfile, stopPoints } from '../../lib/profile';
@@ -191,7 +192,17 @@ function AdventurePreview() {
   }, []);
 
   // "יוצאים להרפתקה": פותחים הרפתקה בשרת (adventure_runs) ושומרים אותה במכשיר
+  // באמצע הרפתקה אי אפשר לצאת לאחרת: היא הייתה דורסת את ההתקדמות
+  const [busy, setBusy] = useState(null); // ההרפתקה שבאמצע
+  const [busyOpen, setBusyOpen] = useState(false);
+  useEffect(() => setBusy(activeTrip()), []);
   const handleStart = async () => {
+    const mid = activeTrip();
+    if (mid) {
+      setBusy(mid);
+      setBusyOpen(true);
+      return;
+    }
     setStarting(true);
     const profile = loadProfile();
     let runId = null;
@@ -620,6 +631,19 @@ savedFull ? (
   return (
     <main dir="rtl" style={st.page} className="thv-page">
       {exitModal}
+      {busyOpen && busy ? (
+        <MessageBox
+          icon="route"
+          title="אתם כבר באמצע הרפתקה"
+          label="כבר באמצע הרפתקה"
+          actions={[
+            { label: 'חזרה להרפתקה הפעילה', onClick: () => router.push('/adventure/go') },
+            { label: 'סגירה', onClick: () => setBusyOpen(false), soft: true },
+          ]}
+        >
+          <p style={MSG_TEXT}>כדי לצאת להרפתקה חדשה, צריך קודם לסיים את &quot;{busy.adventure.title}&quot;.</p>
+        </MessageBox>
+      ) : null}
       <div style={st.topbar} className="thv-top">
         <button type="button" style={st.backPill} onClick={goBack} aria-label="חזרה אחורה">
           → חזרה
@@ -930,6 +954,10 @@ savedFull ? (
             <div style={st.waitOwner} role="status">
               מחכים ש{group?.owner || 'מי שיצר את ההרפתקה'} יתחיל/תתחיל את ההרפתקה
             </div>
+          ) : busy ? (
+            <button type="button" style={{ ...st.waitOwner, font: 'inherit', fontWeight: 700, cursor: 'pointer' }} onClick={handleStart}>
+              אתם באמצע הרפתקה אחרת
+            </button>
           ) : (
             <HoldButton onConfirm={handleStart} sound={playStart} disabled={starting} label={starting ? 'יוצאים...' : t('adventure.hold')} holdingLabel="ממשיכים להחזיק..." style={{ flex: 1 }} />
           )}
