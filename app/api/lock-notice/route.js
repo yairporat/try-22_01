@@ -6,13 +6,13 @@ import { pushEndpoint, pushPublicKey, sendPush } from '../../../lib/webPush';
 
 export const dynamic = 'force-dynamic';
 
-// הטלפון עלול לשלוח את אותה בקשה פעמיים (או משני חלונות פתוחים): לכל טלפון – התראה אחת בכל 4 שניות
+// הטלפון עלול לשלוח את אותה בקשה פעמיים (או משני חלונות פתוחים): לכל טלפון – התראה אחת בכל 2 שניות
 const recent = new Map();
 function again(...marks) {
   const now = Date.now();
   for (const [k, at] of recent) if (now - at > 60000) recent.delete(k);
   const [id, phone] = marks;
-  if ((id && recent.has(id)) || now - (recent.get(phone) || 0) < 4000) return true;
+  if ((id && recent.has(id)) || now - (recent.get(phone) || 0) < 2000) return true;
   if (id) recent.set(id, now);
   recent.set(phone, now);
   return false;

@@ -2,6 +2,7 @@
 
 // עד 3 אפשרויות להרפתקה (אחרי "בחר את ההרפתקה שלך"): הכי טובות לפי הדירוג – וואו, שווה את המאמץ, נסתרות.
 // לכל אחת: זמנים, כמה תחנות, מה מחכה, ומפה עם סימן שאלה. התחנות עצמן לא נחשפות עד שבוחרים.
+import OneAdventure from '../../components/OneAdventure';
 import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
 import { Suspense, useEffect, useState } from 'react';
@@ -23,7 +24,9 @@ const INDICES = [
 export default function ChoosePage() {
   return (
     <Suspense fallback={null}>
-      <Choose />
+      <OneAdventure redirect>
+        <Choose />
+      </OneAdventure>
     </Suspense>
   );
 }

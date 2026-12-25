@@ -4,6 +4,7 @@
 // בוחרים "הפתע אותי" או "התאמה אישית" (אזור, משך, סגנון ההרפתקה), מאיפה יוצאים ומתי – ומקבלים הרפתקה.
 // אפשר להגיע לכאן עם בחירות מוכנות: /new?region=גולן&duration=חצי יום&style=ברגוע&mode=custom
 
+import OneAdventure from '../../components/OneAdventure';
 import ProfileButton from '../../components/ProfileButton';
 import { chirp } from '../../lib/chirp';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -56,7 +57,9 @@ for (let m = 5 * 60; m <= 18 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 
 export default function NewAdventurePage() {
   return (
     <Suspense>
-      <NewAdventure />
+      <OneAdventure redirect>
+        <NewAdventure />
+      </OneAdventure>
     </Suspense>
   );
 }
