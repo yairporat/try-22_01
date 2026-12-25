@@ -28,6 +28,18 @@ export const metadata = {
   title: 'THE HIDDEN VALLEY',
   description: 'הרפתקאות בטבע',
   applicationName: 'Hidden Valley',
+  // איך הקישור נראה כששולחים אותו בווצאפ / פייסבוק / הודעות: תמונה, כותרת ומשפט.
+  // מחליפים תמונה? נותנים לקובץ שם חדש – ווצאפ זוכר את התמונה הישנה לפי הכתובת
+  metadataBase: new URL(process.env.SITE_URL || 'https://try-22-01-rho.vercel.app'),
+  openGraph: {
+    type: 'website',
+    siteName: 'THE HIDDEN VALLEY',
+    title: 'THE HIDDEN VALLEY – ההרפתקה הבאה מחכה לך',
+    description: 'מעיינות, תצפיות ומסלולים בכל הארץ. בוחרים כמה זמן יש, ומקבלים הרפתקה שמתאימה לכם.',
+    locale: 'he_IL',
+    images: [{ url: '/share/link-preview.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'הפניקס של THE HIDDEN VALLEY עף מעל מעיין' }],
+  },
+  twitter: { card: 'summary_large_image' },
   // כשמוסיפים למסך הבית באייפון – נפתח במסך מלא, עם השם והאייקון של הפניקס
   appleWebApp: { capable: true, title: 'Hidden Valley', statusBarStyle: 'default', startupImage: SPLASH },
   icons: {

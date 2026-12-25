@@ -12,7 +12,8 @@ import FlyingLoader from '../../components/FlyingLoader';
 import { cachedQuest, fetchQuest, questIds } from '../../lib/questPlaces';
 import TabBar from '../../components/TabBar';
 import { useSite } from '../../components/Site';
-import { airKm, estimateDrive, formatMinutes, hasCoords, osrmDrive } from '../../lib/travel';
+import { arrivalCheck, arrivalOf } from '../../lib/arrival';
+import { estimateDrive, formatMinutes, hasCoords, osrmDrive } from '../../lib/travel';
 import { recordVisit } from '../../lib/visited';
 import { loadProfile } from '../../lib/profile';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../lib/achievements';
@@ -485,7 +486,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
   const [msg, setMsg] = useState('');
   const [photo, setPhoto] = useState(doneInfo?.photo || '');
   const [here, setHere] = useState(false); // המיקום אומת
-  const target = hasCoords({ lat: place.spotLat, lng: place.spotLng }) ? { lat: place.spotLat, lng: place.spotLng } : place;
+  const base = useSite().t('arrival.radius'); // רדיוס האימות הכללי מהניהול
   const [drive, setDrive] = useState(null); // זמן נסיעה מהמקום שלך
 
   useEffect(() => {
@@ -509,17 +510,16 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
   }, [place, state]);
 
   function verify() {
-    if (!hasCoords(target)) return setMsg('למקום הזה עוד אין מיקום מדויק.');
+    if (!arrivalOf(place).point) return setMsg('למקום הזה עוד אין מיקום מדויק.');
     if (!navigator.geolocation) return setMsg('הטלפון לא מאפשר לבדוק מיקום.');
     setBusy(true);
     setMsg('בודקים איפה אתם...');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setBusy(false);
-        const me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const m = Math.round(airKm(me, target) * 1000);
-        const radius = Math.max(place.radius || 0, 500);
-        if (m <= radius) {
+        const r = arrivalCheck({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }, place, base); // במקום עצמו, לא בחניה
+        const m = Math.round(r.meters);
+        if (r.inside) {
           setHere(true);
           setMsg('אתם במקום! אפשר להוסיף תמונה, ואז להתקדם.');
         } else setMsg(`אתם עוד לא שם – בערך ${m >= 1000 ? `${(m / 1000).toFixed(1)} ק"מ` : `${m} מטר`} מהמקום.`);

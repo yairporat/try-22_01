@@ -4,6 +4,7 @@
 // נפתח עם הצעה אוטומטית שמתאימה למשתמש; אפשר לבקש אחרת, לקחת הרפתקה מוכנה, ולערוך את התחנות.
 import { useEffect, useState } from 'react';
 import { formatMinutes } from '../lib/travel';
+import { PERSONAL_STATE } from '../lib/personalStatus';
 
 const call = async (url, opts) => {
   const r = await fetch(url, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -170,7 +171,7 @@ export default function PersonalAdmin({ user, notify }) {
               <li key={x.id} style={s.stop}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b>{x.title}</b>
-                  <small style={s.muted}> · {date(x.date)} · {x.openedAt ? 'נפתחה' : x.seenAt ? 'ראה/תה את ההודעה' : 'עוד לא ראה/תה'}{x.hidden ? ' · הוסרה' : ''}</small>
+                  <small style={s.muted}> · {date(x.date)} · {(PERSONAL_STATE[x.state] || PERSONAL_STATE.new).text}{x.hidden ? ' · הוסרה' : ''}</small>
                 </span>
                 <button type="button" style={s.ghost} disabled={!!busy} onClick={() => run('cancel', async () => {
                   const j = await call(`${base}&id=${encodeURIComponent(x.id)}`, { method: 'DELETE' });
