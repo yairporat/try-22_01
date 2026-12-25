@@ -22,7 +22,7 @@ import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wa
 import { equipmentFor } from '../../../lib/equipment';
 import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
 import ProfileButton from '../../../components/ProfileButton';
-import { playFinish } from '../../../lib/sounds';
+import { playArrive, playFinish } from '../../../lib/sounds';
 import { haptic } from '../../../lib/haptics';
 import { PuzzleBoard, PZ_TOTAL, puzzleState, puzzleTheme } from '../../../components/Puzzle';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
@@ -30,6 +30,7 @@ import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../
 import { useSite } from '../../../components/Site';
 import ShareCard from '../../../components/ShareCard';
 import { arrivalCheck, arrivalOf } from '../../../lib/arrival';
+import { askNotice, noticeState } from '../../../lib/lockNotice';
 import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
@@ -251,6 +252,8 @@ export default function GoPage() {
 
   function markArrived(index, by) {
     const s = stops[index];
+    playArrive(); // צליל הצלחה
+    haptic(60);
     let fresh = [];
     try {
       recordVisit(s, trip.adventure.title);
@@ -432,11 +435,11 @@ export default function GoPage() {
             if (i === current && !done)
               return (
                 <div style={st.cardBtns}>
-                  <button type="button" style={st.cardBtnSoft} onClick={() => setSkipFor(i)}>
-                    דלג ←
-                  </button>
                   <button type="button" style={{ ...st.cardBtnSoft, flex: 2, color: '#C9621A' }} onClick={() => slideState('fwd', () => setDetail(i))}>
                     פרטי התחנה וניווט
+                  </button>
+                  <button type="button" style={st.cardBtnSoft} onClick={() => setSkipFor(i)}>
+                    דלג ←
                   </button>
                 </div>
               );
@@ -494,6 +497,7 @@ export default function GoPage() {
               </button>
             )}
           </div>
+          {allHandled || paused ? null : <LockOffer />}
         </div>
       </div>
 
@@ -695,6 +699,18 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
   );
 }
 
+
+// "ההרפתקה על מסך הנעילה": הטלפון צריך אישור להתראות, ומבקשים אותו רק בלחיצה. מי שאישר או סירב – לא רואה את זה
+function LockOffer() {
+  const [state, setState] = useState('none');
+  useEffect(() => setState(noticeState()), []);
+  if (state !== 'default') return null;
+  return (
+    <button type="button" style={{ ...st.cardLink, justifySelf: 'center', minHeight: 36 }} onClick={() => askNotice().then(setState)}>
+      להציג את ההרפתקה גם כשהטלפון נעול
+    </button>
+  );
+}
 
 // כפתור "אימות נקודה" בתחתית המסך – אימות הגעה לתחנה הנוכחית
 function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {

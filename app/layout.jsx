@@ -4,6 +4,7 @@ import SyncAgent from '../components/SyncAgent';
 import InviteAlerts from '../components/InviteAlerts';
 import AppInstall from '../components/AppInstall';
 import SplashHide from '../components/SplashHide';
+import LockNotice from '../components/LockNotice';
 import PersonalInbox from '../components/PersonalInbox';
 import SlideStage from '../components/SlideStage';
 
@@ -103,6 +104,7 @@ export default function RootLayout({ children }) {
         <SyncAgent />
         <InviteAlerts />
         <PersonalInbox />
+        <LockNotice />
         <AppInstall />
         <SiteProvider>{children}</SiteProvider>
       </body>
