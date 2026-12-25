@@ -4,6 +4,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import PersonalAdmin from '../../components/PersonalAdmin';
 import { useRouter } from '../../lib/slideRouter';
 import { REGIONS, LEVELS, TYPES } from '../../lib/adventure';
 import { TEXTS } from '../../lib/texts';
@@ -933,6 +934,7 @@ function UsersTab({ notify }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [coinAmt, setCoinAmt] = useState('');
   const [coinWhy, setCoinWhy] = useState('');
+  const [personal, setPersonal] = useState(null); // למי בונים עכשיו הרפתקה אישית
   async function giveCoins(u) {
     const n = Math.round(Number(coinAmt));
     if (!n) return notify('כתבו כמה מטבעות (אפשר גם מינוס)');
@@ -1006,6 +1008,12 @@ function UsersTab({ notify }) {
                     <input value={coinWhy} onChange={(e) => setCoinWhy(e.target.value)} placeholder="סיבה (לא חובה)" maxLength={80} style={{ ...st.input, flex: 1, minWidth: 120 }} aria-label="סיבה" />
                     <button type="button" style={st.saveSm} onClick={() => giveCoins(u)}>הוספה</button>
                   </div>
+                  {u.blocked ? null : (
+                    <button type="button" style={st.saveSm} aria-expanded={personal === u.email} onClick={() => setPersonal(personal === u.email ? null : u.email)}>
+                      {personal === u.email ? 'סגירה' : 'שליחת הרפתקה אישית'}
+                    </button>
+                  )}
+                  {personal === u.email && !u.blocked ? <PersonalAdmin key={u.email} user={u} notify={notify} /> : null}
                   <button type="button" style={u.blocked ? st.saveSm : { ...st.saveSm, background: '#C0392B' }} onClick={() => toggle(u)}>
                     {u.blocked ? 'לשחרר חסימה' : 'לחסום כניסה לאתר'}
                   </button>

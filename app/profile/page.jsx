@@ -9,6 +9,7 @@ import Icon, { achIcon } from '../../components/Icon';
 import { useEffect, useState } from 'react';
 import { useRouter } from '../../lib/slideRouter';
 import TabBar from '../../components/TabBar';
+import PersonalList from '../../components/PersonalList';
 import {
   START_COINS,
   isValidEmail,
@@ -722,6 +723,9 @@ function Profile({ profile, onChange }) {
           </b>
         </button>
       </section>
+
+      {/* הרפתקאות שהמנהל שלח במיוחד אליי */}
+      <PersonalList />
 
       {/* ההרפתקאות השמורות – 3 משבצות */}
       <section style={{ display: 'grid', gap: 8 }}>
