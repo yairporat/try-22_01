@@ -75,7 +75,7 @@ export default function JoinPage({ params }) {
   if (data.ended)
     return (
       <main dir="rtl" style={st.page}>
-        <img src="/phoenix-pin.png" alt="" style={st.bird} />
+        <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
         <h1 style={st.h1}>ההרפתקה הסתיימה</h1>
         <p style={{ ...st.muted, textAlign: 'center' }}>
           {data.owner || 'מי שיצר אותה'} סיים/ה את {a.title}, אז אי אפשר להצטרף אליה או להמשיך בה.
@@ -90,7 +90,7 @@ export default function JoinPage({ params }) {
   if (data.started && !data.joined)
     return (
       <main dir="rtl" style={st.page}>
-        <img src="/phoenix-pin.png" alt="" style={st.bird} />
+        <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
         <h1 style={st.h1}>נראה שההרפתקה כבר התחילה</h1>
         <p style={{ ...st.muted, textAlign: 'center' }}>
           {data.owner || 'הקבוצה'} כבר יצא/ה לדרך ל{a.title}, אז אי אפשר להצטרף אליה עכשיו.
@@ -107,7 +107,7 @@ export default function JoinPage({ params }) {
   const declined = data.myStatus === 'declined';
   return (
     <main dir="rtl" style={st.page}>
-      <img src="/phoenix-pin.png" alt="" style={st.bird} />
+      <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
       <p style={st.kicker}>{data.isOwner ? 'ההרפתקה שהזמנת אליה' : `${data.owner || 'חבר/ה'} מזמין/ה אותך להרפתקה`}</p>
       <h1 style={st.h1}>{a.title}</h1>
 

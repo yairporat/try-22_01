@@ -1387,7 +1387,7 @@ function RateAdventure({ busy, askWorth, title, onSubmit }) {
           <div style={{ display: 'flex', justifyContent: 'center', gap: 2 }} role="radiogroup" aria-label="דירוג">
             {[1, 2, 3, 4, 5].map((v) => (
               <button key={v} type="button" role="radio" aria-checked={rating === v} aria-label={`${v} מתוך 5`} onClick={() => setRating(v)} style={{ background: 'none', border: 0, padding: 2, cursor: 'pointer' }}>
-                <img src="/phoenix-pin.png" alt="" style={{ width: 46, height: 46, objectFit: 'contain', display: 'block', filter: v <= rating ? 'none' : 'grayscale(1)', opacity: v <= rating ? 1 : 0.3, transform: v <= rating ? 'scale(1.08)' : 'scale(.92)', transition: 'transform .15s, opacity .15s' }} />
+                <img src="/phoenix-pin-2.png" alt="" style={{ width: 46, height: 46, objectFit: 'contain', display: 'block', filter: v <= rating ? 'none' : 'grayscale(1)', opacity: v <= rating ? 1 : 0.3, transform: v <= rating ? 'scale(1.08)' : 'scale(.92)', transition: 'transform .15s, opacity .15s' }} />
               </button>
             ))}
           </div>

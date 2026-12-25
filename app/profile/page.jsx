@@ -399,7 +399,7 @@ function SignUp({ google, onDone, onLogin }) {
   return (
     <>
       <section style={st.hero}>
-        <img src="/phoenix-pin.png" alt="" style={st.heroBird} />
+        <img src="/phoenix-pin-2.png" alt="" style={st.heroBird} />
         <h1 style={st.title}>הצטרפו ל-THV</h1>
         <p style={st.sub}>פרופיל אישי שמרכז את המטבעות, ההרפתקאות והמקומות שלכם – בכל מכשיר.</p>
       </section>
@@ -550,7 +550,7 @@ function Login({ again, google, onDone, onSignup }) {
   return (
     <>
       <section style={st.hero}>
-        <img src="/phoenix-pin.png" alt="" style={st.heroBird} />
+        <img src="/phoenix-pin-2.png" alt="" style={st.heroBird} />
         <h1 style={st.title}>שמחים לראות אתכם שוב</h1>
         <p style={st.sub}>{again ? 'שדרגנו את האבטחה, אז צריך להתחבר שוב פעם אחת. המטבעות וההרפתקאות שלך שמורים.' : 'היכנסו עם האימייל או שם המשתמש, והסיסמה.'}</p>
       </section>

@@ -42,7 +42,7 @@ export default function FavoritesPage() {
         </ul>
       ) : (
         <div style={st.empty}>
-          <img src="/phoenix-pin.png" alt="" style={{ height: 90 }} />
+          <img src="/phoenix-pin-2.png" alt="" style={{ height: 90 }} />
           <p style={{ margin: 0 }}>עוד לא שמרתם הרפתקאות. לחצו על בעמוד של הרפתקה כדי לשמור אותה כאן.</p>
           <button type="button" style={st.cta} onClick={() => router.push('/new')}>
             למציאת הרפתקה

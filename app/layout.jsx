@@ -21,7 +21,7 @@ const SPLASH = [
   [828, 1792, 414, 896, 2],
   [750, 1334, 375, 667, 2],
 ].map(([w, h, cw, ch, r]) => ({
-  url: `/splash/splash-${w}x${h}.png`,
+  url: `/splash/splash2-${w}x${h}.png`,
   media: `(device-width: ${cw}px) and (device-height: ${ch}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
 }));
 
@@ -95,7 +95,7 @@ export default function RootLayout({ children }) {
       <body style={{ margin: 0 }}>
         {/* מסך פתיחה: מופיע מיד, ונעלם כשהאפליקציה מוכנה */}
         <div id="thv-splash" aria-hidden="true">
-          <img src="/bird/splash.webp" alt="" />
+          <img src="/bird/splash-2.webp" alt="" />
           <span dir="ltr">THV</span>
         </div>
         <SplashHide />

@@ -69,7 +69,7 @@ export default function WalkMap({ stop, onClose }) {
         new lib.Marker({ element: pin('P', '#2E86DE') }).setLngLat(line[0]).addTo(map);
         // היעד: הציפור, מעל הנקודה
         const bird = document.createElement('img');
-        bird.src = '/phoenix-pin.png';
+        bird.src = '/phoenix-pin-2.png';
         bird.alt = '';
         bird.style.cssText = 'width:64px;height:auto;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))';
         new lib.Marker({ element: bird, anchor: 'bottom' }).setLngLat(line[line.length - 1]).addTo(map);

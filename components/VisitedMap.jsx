@@ -279,7 +279,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   function addPlace(lib, map, p) {
     const el = document.createElement('div');
     el.className = 'thv-pin';
-    el.innerHTML = '<div class="thv-bird"><img src="/phoenix-pin.png" alt=""></div>';
+    el.innerHTML = '<div class="thv-bird"><img src="/phoenix-pin-2.png" alt=""></div>';
     el.title = p.name;
     const box = document.createElement('div');
     const b = document.createElement('b');
@@ -297,7 +297,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   function addGroup(lib, map, g) {
     const el = document.createElement('div');
     el.className = 'thv-pin';
-    el.innerHTML = `<div class="thv-bird thv-group"><img src="/phoenix-pin.png" alt=""><b>${g.items.length}</b></div>`;
+    el.innerHTML = `<div class="thv-bird thv-group"><img src="/phoenix-pin-2.png" alt=""><b>${g.items.length}</b></div>`;
     el.title = `${g.items.length} מקומות`;
     const at = map.unproject([g.x, g.y]);
     const marker = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).addTo(map);
