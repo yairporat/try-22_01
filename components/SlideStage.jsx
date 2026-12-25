@@ -18,10 +18,10 @@ html[data-slide="back"]::view-transition-new(root) { animation-name: thvInRight;
 ::view-transition-old(thv-tabbar), ::view-transition-new(thv-tabbar) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(thv-tabbar):only-child { animation: thvBarOut .2s ease both; }
 ::view-transition-new(thv-tabbar):only-child { animation: thvBarIn .3s ease both; }
-@keyframes thvOutRight { to { transform: translateX(100%); } }
-@keyframes thvInLeft { from { transform: translateX(-100%); } }
-@keyframes thvOutLeft { to { transform: translateX(-100%); } }
-@keyframes thvInRight { from { transform: translateX(100%); } }
+@keyframes thvOutRight { to { transform: translateX(calc(100% - var(--slide-x, 0px))); } }
+@keyframes thvInLeft { from { transform: translateX(calc(-100% + var(--slide-x, 0px))); } }
+@keyframes thvOutLeft { to { transform: translateX(calc(-100% - var(--slide-x, 0px))); } }
+@keyframes thvInRight { from { transform: translateX(calc(100% + var(--slide-x, 0px))); } }
 @keyframes thvBarOut { to { opacity: 0; } }
 @keyframes thvBarIn { from { opacity: 0; } }
 `;

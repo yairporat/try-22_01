@@ -88,9 +88,8 @@ export default function FlipBook({ count, index, onIndex, renderPage, label }) {
     if (!d.on) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       const to = index + (dx > 0 ? 1 : -1);
-      if (Math.abs(dy) > Math.abs(dx) || to < 0 || to >= count || calm()) {
-        // גלילה למעלה / למטה, או שאין עוד עמודים (בלי אנימציות – החלפה בהרמת האצבע)
-        if (!calm() || Math.abs(dy) > Math.abs(dx)) drag.current = null;
+      if (Math.abs(dy) > Math.abs(dx) || to < 0 || to >= count) {
+        drag.current = null; // גלילה למעלה / למטה, או שאין עוד עמודים
         return;
       }
       d.on = true;
@@ -112,11 +111,7 @@ export default function FlipBook({ count, index, onIndex, renderPage, label }) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    const dx = e.clientX - d.x;
-    if (!d.on) {
-      if (calm() && e.type === 'pointerup' && Math.abs(dx) > 50) go(index + (dx > 0 ? 1 : -1));
-      return;
-    }
+    if (!d.on) return;
     const flick = Date.now() - d.at < 350 && d.part > 0.06;
     settle(d.turn, e.type === 'pointerup' && (flick || d.part > 0.35));
   }

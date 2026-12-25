@@ -22,11 +22,9 @@ import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wa
 import { equipmentFor } from '../../../lib/equipment';
 import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
 import ProfileButton from '../../../components/ProfileButton';
-import { loadLib } from '../../../components/VisitedMap';
-import { addCartoonImages, cartoonStyle } from '../../../lib/cartoonMap';
 import { playFinish } from '../../../lib/sounds';
-import { levelFor } from '../../../lib/levels';
-import { PuzzleBoard, PZ_TOTAL, puzzleState } from '../../../components/Puzzle';
+import { haptic } from '../../../lib/haptics';
+import { PuzzleBoard, PZ_TOTAL, puzzleState, puzzleTheme } from '../../../components/Puzzle';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
@@ -1088,22 +1086,6 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
-  // השורות בסיכום מופיעות אחת אחרי השנייה
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    if (!trip.finishSent) return undefined;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setShown(9);
-      return undefined;
-    }
-    let k = 0;
-    const id = setInterval(() => {
-      k += 1;
-      setShown(k);
-      if (k >= 6) clearInterval(id);
-    }, 650);
-    return () => clearInterval(id);
-  }, [trip.finishSent]);
   const stops = trip.adventure.stops;
   const done = stops.filter((s) => trip.verified[s.id]).length;
   const complete = trip.ended.status === 'completed' && done === stops.length;
@@ -1129,150 +1111,179 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
     return <RateAdventure busy={busy} askWorth={complete && !oneWay} title={trip.adventure.title} onSubmit={finish} />;
   }
 
-  // שלב 2: סיכום – חגיגה (ציפור, כותרת, שלושה כרטיסים צבעוניים), המסלול על המפה והתחנות
-  const earned = adventurePoints(stops.filter((s) => trip.verified[s.id]));
-  const points = complete ? earned : 0;
-  const cheer = [complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה'];
-  const tripsDone = (() => {
+  return <Recap trip={trip} group={group} complete={complete} userPos={userPos} oneWay={oneWay} origin={origin} onNew={onNew} />;
+}
+
+// שלב 2: הסיכום, דבר אחרי דבר: כיתוב → חלק לפאזל → התחנות (הייתי / דילגת) → זמן, מטבעות והצלחה → הרפתקה חדשה.
+// על כל דבר שמופיע – רטט קטן (באייפון רטט אפשרי רק בתוך לחיצה, ולכן שם זה בלי רטט)
+function Recap({ trip, group, complete, userPos, oneWay, origin, onNew }) {
+  const router = useRouter();
+  const stops = trip.adventure.stops;
+  const points = complete ? adventurePoints(stops) : 0;
+  const rating = trip.final?.rating || 0;
+  const [tripsDone, setTripsDone] = useState(0);
+  // הסדר: 0 כיתוב, 1 פאזל (רק בהרפתקה שהושלמה), אחר כך תחנה-תחנה, שלושת המלבנים, והכפתור
+  const first = complete ? 2 : 1;
+  const tilesAt = first + stops.length;
+  const endAt = tilesAt + 3;
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
     try {
-      return loadWallet().history.filter((h) => h.tripId).length;
-    } catch {
-      return 0;
+      setTripsDone(loadWallet().history.filter((h) => h.tripId).length);
+    } catch {}
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setBeat(endAt);
+      return undefined;
     }
-  })();
-  const lvl = levelFor(tripsDone);
+    let id;
+    const step = (k) => {
+      // כמה מחכים לפני הדבר הבא: אחרי הכיתוב ואחרי הפאזל – יותר
+      const wait = k === 1 ? 1300 : complete && k === 2 ? 1900 : k === tilesAt ? 800 : k > tilesAt ? 900 : 550;
+      id = setTimeout(() => {
+        setBeat(k);
+        haptic(k === endAt ? 60 : 30);
+        // במסך קטן: גוללים בעדינות אל מה שהופיע עכשיו
+        document.querySelector(`[data-beat="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (k < endAt) step(k + 1);
+      }, wait);
+    };
+    step(1);
+    return () => clearTimeout(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const on = (k) => beat >= k;
+  const pop = (k) => (on(k) ? { animation: 'thvPop .5s cubic-bezier(.3,1.5,.5,1) both' } : { visibility: 'hidden' });
   const pz = puzzleState(tripsDone);
-  const pzHave = pz.inPuzzle;
+  const title = complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה';
+  let letter = 0;
   return (
-    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 14 }}>
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))', paddingBottom: 30, gap: 14 }}>
       <header style={st.cheerHead}>
-        <CheerScene n={complete ? (trip.startedAt || 0) % 4 : 4} />
-        <h1 style={st.cheerTitle}>{cheer[0]}</h1>
+        <span className="thv-cheerBird" aria-hidden="true" />
+        <h1 style={st.cheerTitle} aria-label={title}>
+          {title.split(' ').map((w, i) => (
+            <span key={i} aria-hidden="true" style={{ display: 'inline-block', whiteSpace: 'nowrap', marginInlineStart: i ? '.28em' : 0 }}>
+              {[...w].map((c, j) => (
+                <span key={j} className="thv-letter" style={{ animationDelay: `${250 + letter++ * 55}ms` }}>
+                  {c}
+                </span>
+              ))}
+            </span>
+          ))}
+        </h1>
+        {complete
+          ? [...Array(18)].map((_, i) => (
+              <i key={i} className="thv-conf" aria-hidden="true" style={{ background: ['#F2A93B', '#62B94A', '#4AA8E0', '#D9577A'][i % 4], '--x': `${((i * 67) % 320) - 160}px`, '--y': `${50 + ((i * 41) % 110)}px`, '--r': `${(i * 97) % 360}deg`, animationDelay: `${950 + (i % 5) * 50}ms` }} />
+            ))
+          : null}
+        <p style={{ margin: 0, color: MUTED, fontSize: 15 }}>{trip.adventure.title}</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
       </header>
 
-      {/* הפרטים – שורה אחרי שורה */}
-      {shown >= 1 ? (
-        <section style={{ ...st.rowCard, ...st.rowIn }}>
-          <b style={{ fontSize: 17 }}>{trip.adventure.title}</b>
-          <span style={st.rowLine}>
-            <span style={{ ...st.rowCheck, background: done ? '#3FAE5A' : '#9AA8B8' }}>✓</span>
-            עברת ב-
+      {complete ? (
+        <button type="button" style={{ ...st.rowCard, ...pop(1), justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', color: INK }} onClick={() => router.push('/book')}>
+          <b style={{ color: '#C9621A', fontSize: 17 }}>חלק חדש לפאזל!</b>
+          <span style={{ width: '100%', maxWidth: 'min(240px, 25dvh)' }}>
+            {/* קודם הפאזל בלי החלק, ואז החלק עף למקום */}
+            <PuzzleBoard key={on(1) ? 'new' : 'old'} have={Math.max(0, pz.inPuzzle - (on(1) ? 0 : 1))} n={pz.n} newIdx={on(1) ? pz.newIdx : null} idPrefix="rc" />
+          </span>
+          <small style={st.small}>
+            {puzzleTheme(pz.n).name} ·{' '}
             <bdi dir="ltr">
-              {done}/{stops.length}
+              {pz.inPuzzle}/{PZ_TOTAL}
             </bdi>{' '}
-            תחנות
-          </span>
-          <div style={st.rowPhotos} data-noswipe>
-            {stops.map((s, i) => {
-              const v = trip.verified[s.id];
-              const img = v?.photos?.[0] || s.image;
-              return (
-                <span key={s.id} title={s.name} style={{ ...st.rowPhoto, ...(img ? { backgroundImage: `url(${thumb(img, 256)})` } : null), ...(v ? null : { filter: 'grayscale(1)', opacity: 0.55 }) }}>
-                  {img ? null : <TypeIcon type={s.type} size={22} />}
-                  <span style={{ ...st.recapBadge, top: 4, right: 4, width: 20, height: 20, fontSize: 11, background: v ? '#3FAE5A' : '#9AA8B8' }}>{v ? '✓' : i + 1}</span>
-                </span>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-      {shown >= 2 ? (
-        <section style={{ ...st.rowCard, ...st.rowFlex, ...st.rowIn }}>
-          <span style={{ ...st.rowIcon, background: '#DCEFF8', color: '#1F7DB8' }}>
-            <Icon name="clock" size={24} />
-          </span>
-          <span style={{ flex: 1 }}>זמן ההרפתקה</span>
-          <b style={st.rowVal}>
-            <bdi dir="ltr">{fmtClock(elapsedMs(trip))}</bdi>
-          </b>
-        </section>
-      ) : null}
-      {shown >= 3 ? (
-        <section style={{ ...st.rowCard, ...st.rowFlex, ...st.rowIn }}>
-          <span style={{ ...st.rowIcon, background: '#FFF0DF' }}>
-            <img src="/coin.png" alt="" style={{ width: 28, height: 28 }} />
-          </span>
-          <span style={{ flex: 1 }}>מטבעות שהשגת</span>
-          <b style={{ ...st.rowVal, color: '#C77A0A' }}>
-            <CountUp to={points} />
-          </b>
-        </section>
-      ) : null}
-      {shown >= 3 && !complete ? (
-        <p style={{ ...st.small, textAlign: 'center', margin: 0 }}>
-          מטבעות מקבלים רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.{done ? ' המקומות שהיית בהם נשמרו במפה שלך.' : ''}
-        </p>
-      ) : null}
-      {shown >= 4 && complete ? (
-        <button type="button" style={{ ...st.rowCard, ...st.rowFlex, ...st.rowIn, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'right', color: INK }} onClick={() => router.push('/book')}>
-          <span style={{ width: 84, flex: '0 0 auto' }}>
-            <PuzzleBoard have={pzHave} n={pz.n} newIdx={pz.newIdx} idPrefix="rc" />
-          </span>
-          <span style={{ flex: 1, display: 'grid', gap: 2 }}>
-            <b style={{ color: '#C9621A' }}>חלק חדש לפאזל!</b>
-            <small style={st.small}>
-              <bdi dir="ltr">
-                {pzHave}/{PZ_TOTAL}
-              </bdi>{' '}
-              בספר ההרפתקאות ›
-            </small>
-          </span>
+            · לספר ההרפתקאות ›
+          </small>
         </button>
       ) : null}
 
-      {/* התחנות שביקרת בהן נוספות למפה */}
-      {shown >= 5 ? (
-        <div style={st.rowIn}>
-          <RouteReplay stops={stops} verified={trip.verified} origin={origin} back={!oneWay} />
-        </div>
-      ) : null}
-
-      {/* הרמה שלי */}
-      {complete ? (
-        <section style={st.lvlCard}>
-          <span style={{ ...st.lvlRing, background: `conic-gradient(#E8782A 0 ${lvl.pct}%, #EADFD0 ${lvl.pct}% 100%)` }}>
-            <b style={st.lvlNum}>{lvl.n}</b>
-          </span>
-          <span style={{ flex: 1, display: 'grid', gap: 2 }}>
-            <b style={{ fontSize: 16 }}>רמה {lvl.n} · {lvl.name}</b>
-            <small style={st.small}>{lvl.next ? `עוד ${lvl.toNext} ${lvl.toNext === 1 ? 'הרפתקה' : 'הרפתקאות'} לרמה ${lvl.n + 1}` : 'הגעת לרמה הכי גבוהה!'}</small>
-          </span>
-        </section>
-      ) : null}
-      {trip.achievements?.length ? (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }} aria-label="הישגים חדשים">
-          {trip.achievements.map((a) => (
-            <li key={a.id} style={{ background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
-              <span aria-hidden="true" style={{ color: '#B4561B', display: 'flex' }}>
-                <Icon name={achIcon(a.icon)} size={22} />
+      {/* התחנות: וי = הייתי, איקס = דילגתי */}
+      <ul style={{ ...st.recapStops, gridTemplateColumns: `repeat(${Math.min(4, stops.length)}, minmax(0, 1fr))` }} aria-label="התחנות">
+        {stops.map((s, i) => {
+          const v = trip.verified[s.id];
+          const img = v?.photos?.[0] || s.image;
+          return (
+            <li key={s.id} data-beat={first + i} style={{ ...st.recapStop, ...pop(first + i) }}>
+              <span style={{ ...st.recapPic, borderColor: v ? '#3FAE5A' : '#C9485B' }}>
+                <span style={{ ...st.recapPicIn, ...(img ? { backgroundImage: `url(${thumb(img, 256)})` } : null), ...(v ? null : { filter: 'grayscale(1)', opacity: 0.6 }) }}>{img ? null : <TypeIcon type={s.type} size={26} />}</span>
+                <span style={{ ...st.recapMark, background: v ? '#3FAE5A' : '#C9485B' }} aria-hidden="true">{v ? '✓' : '✕'}</span>
               </span>
-              <span style={{ flex: 1 }}>הישג חדש: {a.title}</span>
-              <bdi dir="ltr" style={{ color: '#B4470F' }}>+{ACHIEVEMENT_REWARD}</bdi>
+              <b style={st.recapName}>{s.name}</b>
+              <small style={{ color: v ? '#17784F' : '#A8324A', fontWeight: 700, fontSize: 13 }}>{v ? 'היית' : trip.skipped?.[s.id] ? 'דילגת' : 'לא היית'}</small>
             </li>
-          ))}
-        </ul>
-      ) : null}
-      {group && !group.allFinished ? <p style={{ ...st.small, textAlign: 'center' }}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס.</p> : null}
+          );
+        })}
+      </ul>
 
-      {/* בטיול בכיוון אחד אין חזרה לנקודת היציאה */}
-      {oneWay ? null : <GoBack wazeOnly noExtra origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
+      {/* זמן · מטבעות · הצלחה */}
+      <section style={st.tiles}>
+        <div data-beat={tilesAt} style={{ ...st.tile, ...pop(tilesAt) }}>
+          <svg viewBox="0 0 48 48" width="50" height="50" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="#DCEFF8" stroke="#2B8CC4" strokeWidth="4" />
+            <line className={on(tilesAt) ? 'thv-hand' : undefined} x1="24" y1="24" x2="24" y2="11" stroke="#1F5F87" strokeWidth="4" strokeLinecap="round" />
+            <line x1="24" y1="24" x2="32" y2="24" stroke="#1F5F87" strokeWidth="4" strokeLinecap="round" />
+          </svg>
+          <b style={{ ...st.tileVal, color: '#1F6E9C' }}>{on(tilesAt) ? <CountUp to={Math.floor(elapsedMs(trip) / 1000)} format={(n) => fmtClock(n * 1000)} /> : 0}</b>
+          <small style={st.tileLbl}>זמן</small>
+        </div>
+        <div style={{ ...st.tile, ...pop(tilesAt + 1) }}>
+          <img className={on(tilesAt + 1) ? 'thv-coin' : undefined} src="/coin.png" alt="" width="50" height="50" />
+          <b style={{ ...st.tileVal, color: '#B06A05' }}>{on(tilesAt + 1) ? <CountUp to={points} /> : 0}</b>
+          <small style={st.tileLbl}>מטבעות</small>
+        </div>
+        <div style={{ ...st.tile, ...pop(tilesAt + 2) }}>
+          {/* גלגל ההצלחה: הדירוג שנתת, מתוך 5 */}
+          <svg viewBox="0 0 48 48" width="50" height="50" aria-hidden="true">
+            <circle cx="24" cy="24" r="19" fill="none" stroke="#E9E2D7" strokeWidth="7" />
+            {rating ? <circle className={on(tilesAt + 2) ? 'thv-wheel' : undefined} cx="24" cy="24" r="19" fill="none" stroke="#3FAE5A" strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray={`${rating * 20} 100`} transform="rotate(-90 24 24)" /> : null}
+          </svg>
+          <b style={{ ...st.tileVal, color: '#17784F' }}>{rating ? on(tilesAt + 2) ? <CountUp to={rating * 20} format={(n) => `${n}%`} /> : 0 : '–'}</b>
+          <small style={st.tileLbl}>{rating ? 'הצלחה' : 'לא דירגת'}</small>
+        </div>
+      </section>
 
-      <button type="button" style={st.bigBtn} onClick={onNew}>
-        הרפתקה חדשה
-      </button>
-      <style>{`.thv-cheerBird { display: block; width: 240px; height: 164px; background: url(/bird/home-hover.webp) 0 0 / 4800px 164px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
+      <div style={{ display: 'grid', gap: 12, ...pop(endAt) }}>
+        {!complete ? <p style={{ ...st.small, textAlign: 'center', margin: 0 }}>מטבעות מקבלים רק כשמגיעים לכל התחנות.</p> : null}
+        {trip.achievements?.length ? (
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }} aria-label="הישגים חדשים">
+            {trip.achievements.map((a) => (
+              <li key={a.id} style={{ background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+                <span aria-hidden="true" style={{ color: '#B4561B', display: 'flex' }}>
+                  <Icon name={achIcon(a.icon)} size={22} />
+                </span>
+                <span style={{ flex: 1 }}>הישג חדש: {a.title}</span>
+                <bdi dir="ltr" style={{ color: '#B4470F' }}>+{ACHIEVEMENT_REWARD}</bdi>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {group && !group.allFinished ? <p style={{ ...st.small, textAlign: 'center' }}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס.</p> : null}
+        <button type="button" data-beat={endAt} style={{ ...st.bigBtn, scrollMarginBottom: 16 }} onClick={onNew}>
+          הרפתקה חדשה
+        </button>
+        {/* בטיול בכיוון אחד אין חזרה לנקודת היציאה */}
+        {oneWay ? null : <GoBack wazeOnly noExtra origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
+      </div>
+      <style>{`.thv-cheerBird { display: block; width: 168px; height: 115px; background: url(/bird/home-hover.webp) 0 0 / 3360px 115px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
+        .thv-letter { display: inline-block; animation: thvLetter .55s cubic-bezier(.3,1.6,.5,1) both; }
+        .thv-conf { position: absolute; top: 110px; left: 50%; width: 9px; height: 9px; border-radius: 2px; opacity: 0; pointer-events: none; animation: thvConf 1.3s cubic-bezier(.15,.7,.4,1) both; }
+        .thv-hand { transform-origin: 24px 24px; animation: thvHand 1.2s cubic-bezier(.3,.6,.3,1) both; }
+        .thv-coin { animation: thvCoin 1.1s cubic-bezier(.3,.6,.3,1) both; }
+        .thv-wheel { animation: thvWheel 1.2s cubic-bezier(.3,.6,.3,1) both; }
         @keyframes thvCheerFlap { to { background-position: -3360px 0; } }
         @keyframes thvCheerY { 0%, 100% { translate: 0 3px; } 50% { translate: 0 -7px; } }
-        @keyframes thvRowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .thv-cheerBird { animation: none; } }`}</style>
+        @keyframes thvLetter { from { opacity: 0; transform: translateY(26px) scale(.3) rotate(-14deg); } to { opacity: 1; transform: none; } }
+        @keyframes thvConf { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+        @keyframes thvPop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+        @keyframes thvHand { from { transform: rotate(0); } to { transform: rotate(720deg); } }
+        @keyframes thvCoin { from { transform: rotateY(0); } to { transform: rotateY(1080deg); } }
+        @keyframes thvWheel { from { stroke-dasharray: 0 100; } }
+        @media (prefers-reduced-motion: reduce) { .thv-cheerBird, .thv-letter, .thv-conf, .thv-hand, .thv-coin, .thv-wheel { animation: none; } }`}</style>
     </main>
   );
 }
 
-
 // מספר שעולה מ-0 (הנקודות)
-function CountUp({ to, ms = 1200 }) {
+function CountUp({ to, ms = 1200, format = (n) => n }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!to || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -1289,78 +1300,7 @@ function CountUp({ to, ms = 1200 }) {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [to, ms]);
-  return <bdi dir="ltr">{n}</bdi>;
-}
-
-// תמונת הסיום: הציפור בכל פעם בסצנה אחרת – פסגה עם דגל, מעיין, גביע, תיבת אוצר (ובסיום מוקדם – שקיעה)
-function CheerScene({ n }) {
-  const scenes = [
-    // פסגה עם דגל
-    <>
-      <circle cx="34" cy="34" r="18" fill="#FFD66B" />
-      <path d="M0 190 L40 130 L110 58 L170 128 L220 96 L300 150 L300 190Z" fill="#8CCB6A" />
-      <path d="M110 58 L90 88 L102 84 L110 96 L118 84 L130 88Z" fill="#fff" />
-      <path d="M0 190 L60 150 L130 176 L200 138 L300 172 L300 190Z" fill="#6DB553" />
-      <line x1="110" y1="58" x2="110" y2="18" stroke="#7A5A3A" strokeWidth="3" strokeLinecap="round" />
-      <path d="M111 19 L140 27 L111 36Z" fill="#E8782A" />
-    </>,
-    // מעיין עם מפל
-    <>
-      <circle cx="32" cy="34" r="18" fill="#FFD66B" />
-      <path d="M0 120 Q60 96 120 116 T300 108 L300 190 L0 190Z" fill="#8CCB6A" />
-      <path d="M70 58 h44 v66 h-44z" fill="#A08A72" />
-      <path d="M81 58 h22 v72 h-22z" fill="#8FD8E8" />
-      <ellipse cx="130" cy="156" rx="112" ry="26" fill="#5DC2CB" />
-      <ellipse cx="130" cy="152" rx="76" ry="14" fill="#8FD8E8" />
-      <path d="M86 152 q10 -6 20 0 M150 150 q10 -6 20 0" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      <circle cx="40" cy="138" r="14" fill="#6DB553" />
-      <circle cx="262" cy="140" r="16" fill="#6DB553" />
-    </>,
-    // גביע
-    <>
-      {[...Array(10)].map((_, i) => (
-        <circle key={i} cx={30 + ((i * 67) % 250)} cy={20 + ((i * 41) % 90)} r={i % 3 ? 3 : 4.5} fill={['#F2A93B', '#62B94A', '#4AA8E0', '#D9577A'][i % 4]} />
-      ))}
-      <path d="M0 170 h300 v20 h-300z" fill="#E9DCC6" />
-      <g transform="translate(-50 0)">
-      <rect x="128" y="146" width="44" height="12" rx="3" fill="#B4561B" />
-      <rect x="138" y="128" width="24" height="20" fill="#E2A21A" />
-      <path d="M108 70 h84 q0 60 -42 62 q-42 -2 -42 -62z" fill="#F2B83B" />
-      <path d="M108 78 q-26 0 -22 22 q4 18 26 18 M192 78 q26 0 22 22 q-4 18 -26 18" stroke="#F2B83B" strokeWidth="7" fill="none" />
-      <path d="M150 84 l6 12 13 2 -9 9 2 13 -12 -6 -12 6 2 -13 -9 -9 13 -2z" fill="#fff" opacity=".9" />
-      <rect x="116" y="158" width="68" height="14" rx="4" fill="#7A3E12" />
-      </g>
-    </>,
-    // תיבת אוצר
-    <>
-      <path d="M0 150 Q80 130 150 146 T300 140 L300 190 L0 190Z" fill="#F3CB86" />
-      <g transform="translate(-50 0)">
-      <path d="M96 112 h108 v52 h-108z" fill="#9A5B2E" />
-      <path d="M96 112 q54 -50 108 0z" fill="#B46E3A" />
-      <path d="M96 124 h108 M96 150 h108" stroke="#E2A21A" strokeWidth="5" />
-      <rect x="142" y="118" width="16" height="20" rx="3" fill="#E2A21A" />
-      {[...Array(7)].map((_, i) => (
-        <circle key={i} cx={110 + i * 14} cy={106 - (i % 3) * 5} r="7" fill="#F2C14E" stroke="#C78C12" strokeWidth="1.5" />
-      ))}
-      </g>
-      <path d="M60 60 l4 8 8 1 -6 6 2 8 -8 -4 -8 4 2 -8 -6 -6 8 -1z M240 50 l3 6 6 1 -4 4 1 6 -6 -3 -6 3 1 -6 -4 -4 6 -1z" fill="#FFD66B" />
-    </>,
-    // שקיעה (סיום מוקדם)
-    <>
-      <circle cx="150" cy="150" r="54" fill="#F7A65A" />
-      <path d="M0 150 Q80 128 150 146 T300 138 L300 190 L0 190Z" fill="#8CCB6A" />
-      <path d="M0 170 Q100 150 200 168 T300 160 L300 190 L0 190Z" fill="#6DB553" />
-    </>,
-  ];
-  const bg = ['#DDF1FA', '#E3F5F2', '#FFF4DE', '#FFF1DD', '#FDE6D2'][n] || '#DDF1FA';
-  return (
-    <div style={{ position: 'relative', width: '100%', maxWidth: 360, height: 196, borderRadius: 24, overflow: 'hidden', background: bg, margin: '0 auto' }} aria-hidden="true">
-      <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMax slice" width="100%" height="100%" style={{ position: 'absolute', inset: 0 }}>
-        {scenes[n] || scenes[0]}
-      </svg>
-      <span className="thv-cheerBird" style={{ position: 'absolute', left: n === 4 ? '50%' : '71%', top: 18, marginLeft: -84, width: 168, height: 115, backgroundSize: '3360px 115px' }} />
-    </div>
-  );
+  return <bdi dir="ltr">{format(n)}</bdi>;
 }
 
 // דירוג ההרפתקה: שורה אחרי שורה, ולמעלה סרגל התקדמות
@@ -1436,150 +1376,6 @@ function RateAdventure({ busy, askWorth, title, onSubmit }) {
       </button>
       <style>{`@keyframes thvRowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }`}</style>
     </main>
-  );
-}
-
-// המסלול שעשיתם: הקו מצטייר, והציפור עפה מנקודת היציאה דרך כל התחנות (וחוזרת)
-function RouteReplay({ stops, verified, origin, back }) {
-  const pts = [];
-  if (hasCoords(origin)) pts.push({ ...origin, kind: 'home' });
-  stops.forEach((s, i) => hasCoords(s) && pts.push({ lat: s.lat, lng: s.lng, kind: verified[s.id] ? 'done' : 'miss', n: i + 1 }));
-  if (back && hasCoords(origin) && pts.length > 1) pts.push({ ...origin, kind: 'end' });
-  // המפה המאוירת ברקע; הקו והציפור מצוירים מעליה, לפי המיקום של כל תחנה על המפה
-  const wrapRef = useRef(null);
-  const mapBox = useRef(null);
-  const [size, setSize] = useState({ W: 340, H: 250 });
-  const [mproj, setMproj] = useState(null);
-  const W = size.W;
-  const H = size.H;
-  const pad = 34;
-  const ptsKey = JSON.stringify(pts.map((p) => [p.lat, p.lng]));
-  useEffect(() => {
-    if (pts.length < 2) return undefined;
-    let map = null;
-    let gone = false;
-    const w = wrapRef.current?.clientWidth || 340;
-    setSize({ W: w, H: 250 });
-    const lngs = pts.map((p) => p.lng);
-    const lats = pts.map((p) => p.lat);
-    const measure = () => {
-      if (!map) return;
-      const c = map.getContainer();
-      setSize({ W: c.clientWidth, H: c.clientHeight });
-      setMproj(pts.map((p) => map.project([p.lng, p.lat])).map((q) => ({ x: q.x, y: q.y })));
-    };
-    loadLib()
-      .then((lib) => {
-        if (gone || !mapBox.current) return;
-        map = new lib.Map({
-          container: mapBox.current,
-          style: cartoonStyle(),
-          bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-          fitBoundsOptions: { padding: { top: 46, bottom: 34, left: 40, right: 40 }, maxZoom: 13 },
-          interactive: false,
-          attributionControl: { compact: true },
-        });
-        map.on('styleimagemissing', () => addCartoonImages(map));
-        map.on('load', () => addCartoonImages(map));
-        map.on('resize', measure);
-        measure();
-      })
-      .catch(() => {});
-    return () => {
-      gone = true;
-      map?.remove();
-    };
-  }, [ptsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const proj = useMemo(() => {
-    if (pts.length < 2) return [];
-    if (mproj && mproj.length === pts.length) return pts.map((p, i) => ({ ...p, x: mproj[i].x, y: mproj[i].y }));
-    const lats = pts.map((p) => p.lat);
-    const lngs = pts.map((p) => p.lng * Math.cos((31.5 * Math.PI) / 180));
-    const [x0, x1, y0, y1] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
-    const sc = Math.min((W - pad * 2) / (x1 - x0 || 1e-6), (H - pad * 2) / (y1 - y0 || 1e-6));
-    const ox = (W - (x1 - x0) * sc) / 2;
-    const oy = (H - (y1 - y0) * sc) / 2;
-    // מזרח בצד ימין, צפון למעלה
-    return pts.map((p, i) => ({ ...p, x: ox + (lngs[i] - x0) * sc, y: H - (oy + (lats[i] - y0) * sc) }));
-  }, [ptsKey, mproj, W, H]); // eslint-disable-line react-hooks/exhaustive-deps
-  // קו מעוגל בין הנקודות
-  const d = proj.map((p, i) => (i === 0 ? `M${p.x.toFixed(1)},${p.y.toFixed(1)}` : (() => {
-    const a = proj[i - 1];
-    const mx = (a.x + p.x) / 2;
-    const my = (a.y + p.y) / 2;
-    const dx = p.x - a.x;
-    const dy = p.y - a.y;
-    const bend = i % 2 ? 0.18 : -0.18;
-    return ` Q${(mx - dy * bend).toFixed(1)},${(my + dx * bend).toFixed(1)} ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-  })())).join('');
-  const pathRef = useRef(null);
-  const birdRef = useRef(null);
-  const [len, setLen] = useState(0);
-  const [t, setT] = useState(0); // 0..1
-  useEffect(() => {
-    const path = pathRef.current;
-    if (!path) return undefined;
-    const L = path.getTotalLength();
-    setLen(L);
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const dur = reduce ? 1 : Math.min(9000, 2200 + proj.length * 900);
-    let raf;
-    let start = null;
-    let lastX = null;
-    function frame(now) {
-      if (start === null) start = now;
-      const k = Math.min(1, (now - start) / dur);
-      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      setT(e);
-      const p = path.getPointAtLength(L * e);
-      const b = birdRef.current;
-      if (b) {
-        const face = lastX === null || Math.abs(p.x - lastX) < 0.05 ? b.dataset.face || '1' : p.x >= lastX ? '1' : '-1';
-        b.dataset.face = face;
-        b.style.left = `${((p.x / W) * 100).toFixed(2)}%`;
-        b.style.top = `${(((p.y - 14) / H) * 100).toFixed(2)}%`;
-        b.firstChild.style.transform = `scaleX(${face})`;
-      }
-      lastX = p.x;
-      if (k < 1) raf = requestAnimationFrame(frame);
-    }
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (proj.length < 2) return null;
-  return (
-    <div style={st.replay} ref={wrapRef}>
-      <div ref={mapBox} style={{ position: 'absolute', inset: 0 }} aria-hidden="true" />
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block', position: 'relative', pointerEvents: 'none' }} aria-label="המסלול שעשיתם">
-        <defs>
-          <pattern id="thvDots" width="14" height="14" patternUnits="userSpaceOnUse">
-            <circle cx="2" cy="2" r="1.2" fill="#D9E8DE" />
-          </pattern>
-        </defs>
-        {mproj ? null : <rect width={W} height={H} fill="url(#thvDots)" />}
-        <path d={d} fill="none" stroke="#F3DCC4" strokeWidth="7" strokeLinecap="round" />
-        <path ref={pathRef} d={d} fill="none" stroke="#E8782A" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={len || 1} strokeDashoffset={len ? len * (1 - t) : 1} />
-        {proj.map((p, i) =>
-          p.kind === 'end' ? null : p.kind === 'home' ? (
-            <g key={i} transform={`translate(${p.x},${p.y})`}>
-              <circle r="12" fill="#1F2A33" stroke="#fff" strokeWidth="3" />
-              <path d="M-5 1 0 -4 5 1M-3.5 0v5h7v-5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </g>
-          ) : t + 0.001 < i / (proj.length - 1) ? null : (
-            // התחנה "נוחתת" על המפה כשהקו מגיע אליה
-            <g key={i} transform={`translate(${p.x},${p.y})`}>
-              <g className="thv-pinPop">
-              <circle r="12" fill={p.kind === 'done' ? '#3FAE5A' : '#B9C3CF'} stroke="#fff" strokeWidth="3" />
-              <text y="4.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" fontFamily="Rubik, system-ui, sans-serif">
-                {p.kind === 'done' ? '✓' : p.n}
-              </text>
-              </g>
-            </g>
-          ),
-        )}
-      </svg>
-      <style>{`.thv-pinPop { transform-box: fill-box; transform-origin: center bottom; animation: thvPinPop .55s cubic-bezier(.3,1.7,.5,1) both; } @keyframes thvPinPop { 0% { transform: translateY(-26px) scale(.3); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .thv-pinPop { animation: none; } }`}</style>
-    </div>
   );
 }
 
@@ -1761,27 +1557,22 @@ const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, curso
 
 const st = {
   rowCard: { background: '#fff', borderRadius: 18, border: '1.5px solid #E6DED2', padding: '12px 14px', display: 'grid', gap: 8, width: '100%', boxSizing: 'border-box' },
-  rowFlex: { display: 'flex', alignItems: 'center', gap: 12, fontSize: 16 },
-  rowIn: { animation: 'thvRowIn .45s cubic-bezier(.2,.9,.3,1.2) both' },
-  rowLine: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, color: '#3B4652' },
-  rowCheck: { width: 22, height: 22, borderRadius: '50%', color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
-  rowPhotos: { display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' },
-  rowPhoto: { position: 'relative', flex: '0 0 72px', height: 72, borderRadius: 14, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  rowIcon: { width: 46, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
-  rowVal: { fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums' },
   pzBox: { background: '#fff', borderRadius: 24, border: '1.5px solid #E6DED2', padding: '14px 14px 16px', display: 'grid', justifyItems: 'center', gap: 10 },
   pzText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
-  cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
+  recapStops: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
+  recapStop: { display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 3, textAlign: 'center', minWidth: 0 },
+  recapPic: { position: 'relative', width: 66, height: 66, borderRadius: '50%', border: '3px solid', boxSizing: 'border-box', padding: 2 },
+  recapPicIn: { width: '100%', height: '100%', borderRadius: '50%', background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  recapMark: { position: 'absolute', bottom: -4, insetInlineEnd: -4, width: 26, height: 26, borderRadius: '50%', border: '2.5px solid #FBF8F3', boxSizing: 'border-box', color: '#fff', fontSize: 14, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  recapName: { fontSize: 14, lineHeight: 1.2, maxWidth: '100%', overflowWrap: 'anywhere' },
+  tiles: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
+  tile: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 20, padding: '14px 4px 12px', display: 'grid', justifyItems: 'center', gap: 5 },
+  tileVal: { fontSize: 20, fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 },
+  tileLbl: { color: MUTED, fontSize: 13, fontWeight: 600 },
+  cheerHead: { position: 'relative', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
   cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
-  recapStops: { display: 'flex', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px 2px', scrollSnapType: 'x mandatory' },
-  recapStop: { flex: '0 0 116px', display: 'grid', gap: 3, scrollSnapAlign: 'start' },
   recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  recapBadge: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: '50%', color: '#fff', fontSize: 12, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fff' },
-  recapName: { fontSize: 13, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
   recapMeta: { fontSize: 12, color: '#E2A21A' },
-  lvlCard: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', borderRadius: 18, border: '1.5px solid #E6DED2', padding: '10px 14px' },
-  lvlRing: { width: 52, height: 52, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
-  lvlNum: { width: 40, height: 40, borderRadius: '50%', background: '#FFF0DF', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 },
   bigBtn: { minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 900, fontSize: 19, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #B4561B', marginBottom: 6 },
   rateBar: { display: 'flex', gap: 6, position: 'sticky', top: 'calc(8px + env(safe-area-inset-top, 0px))', zIndex: 5 },
   rateSeg: { flex: 1, height: 9, borderRadius: 99, transition: 'background .3s' },
@@ -1789,7 +1580,6 @@ const st = {
   rateQ: { fontSize: 17, textAlign: 'center' },
   worthBtn: { flex: 1, padding: '12px 4px', borderRadius: 16, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, border: '1.5px solid #E6DED2', background: '#fff', color: INK },
   worthOn: { border: '2px solid #E8782A', background: '#FFF4EA' },
-  replay: { position: 'relative', height: 250, background: '#CDEA9A', borderRadius: 22, border: '1.5px solid #D9E8DE', overflow: 'hidden' },
   recapStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', textAlign: 'center', background: '#fff', borderRadius: 20, padding: '12px 6px', border: '1.5px solid #E6DED2' },
   modePage: { position: 'fixed', inset: 0, background: '#EAF4F0', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', overflow: 'hidden' },
   modeHead: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 500, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 14px 10px', background: 'linear-gradient(to bottom, rgba(251,248,243,.97) 70%, rgba(251,248,243,0))', display: 'grid', gap: 8, maxWidth: 520, margin: '0 auto' },

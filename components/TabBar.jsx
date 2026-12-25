@@ -3,7 +3,9 @@
 // הסרגל התחתון לכל העמודים: מומלצים (⭐) · מפה · [+ הרפתקאה חדשה] · מסע (התיבה) · פרופיל. המועדפים – דרך הפרופיל
 // הכפתור העגול באמצע פותח את מסך "הרפתקאה חדשה".
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter as usePlainRouter } from 'next/navigation';
+import { installTabSwipe } from '../lib/swipeTabs';
 import { useRouter } from '../lib/slideRouter';
 import { useSite } from './Site';
 import { activeTrip } from '../lib/history';
@@ -54,6 +56,7 @@ function blocksSwipe(el) {
 
 export default function TabBar({ active }) {
   const router = useRouter();
+  const plainRouter = usePlainRouter(); // להחלקה באצבע – ההחלקה עצמה ב-lib/swipeTabs.js
   // טוענים מראש את המסכים של הלשוניות – כדי שהמעבר ביניהם יהיה מיידי
   useEffect(() => {
     ['/new', '/recommended', '/map', '/quest', '/profile', '/adventure', '/adventure/go'].forEach((h) => {
@@ -67,40 +70,29 @@ export default function TabBar({ active }) {
   const [trip, setTrip] = useState(false);
   useEffect(() => setTrip(!!activeTrip()), [active]);
 
+  const nav = useRef(null);
   useEffect(() => {
     const i = ORDER.findIndex((x) => x.id === active);
     if (i < 0) return undefined;
-    let start = null;
-    const down = (e) => {
-      const p = e.touches[0];
-      // שתי אצבעות (הגדלה) או התחלה על מפה – לא מחליקים בין דפים
-      start = e.touches.length > 1 || blocksSwipe(e.target) ? null : { x: p.clientX, y: p.clientY, t: Date.now() };
-    };
-    const up = (e) => {
-      if (!start) return;
-      const p = e.changedTouches[0];
-      const dx = p.clientX - start.x;
-      const dy = p.clientY - start.y;
-      const quick = Date.now() - start.t < 700;
-      start = null;
-      if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-      // אצבע ימינה → הדף הבא (בעברית הסרגל נקרא מימין לשמאל)
-      const next = ORDER[i + (dx > 0 ? 1 : -1)];
-      if (next) router.push(next.href);
-    };
-    window.addEventListener('touchstart', down, { passive: true });
-    window.addEventListener('touchend', up, { passive: true });
-    return () => {
-      window.removeEventListener('touchstart', down);
-      window.removeEventListener('touchend', up);
-    };
-  }, [active, router]);
+    return installTabSwipe({
+      nav: nav.current,
+      router: plainRouter,
+      blocked: blocksSwipe,
+      neighbor: (dir) => {
+        const x = ORDER[i + dir];
+        if (!x) return null;
+        const btn = nav.current?.querySelector(`[data-tab="${x.id}"]`);
+        return { href: x.href, label: t(`tabs.${x.id}`), icon: btn?.querySelector('svg') };
+      },
+    });
+  }, [active, plainRouter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tab = (x) => {
     const on = x.id === active;
     return (
       <button
         key={x.id}
+        data-tab={x.id}
         type="button"
         style={{ ...s.tab, ...(on ? s.on : null) }}
         aria-current={on ? 'page' : undefined}
@@ -115,7 +107,7 @@ export default function TabBar({ active }) {
   };
 
   return (
-    <nav style={s.wrap} aria-label="ניווט ראשי">
+    <nav ref={nav} style={s.wrap} aria-label="ניווט ראשי">
       <style>{'@keyframes thvTripPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,160,107,.45)}50%{box-shadow:0 0 0 10px rgba(34,160,107,0)}}@media (prefers-reduced-motion: reduce){button{animation:none!important}}'}</style>
       <div style={s.bar}>
         {SIDE_A.map(tab)}
@@ -131,7 +123,7 @@ export default function TabBar({ active }) {
             </>
           ) : (
             <>
-              <button type="button" style={{ ...s.fab, ...(active === 'new' ? s.fabOn : null) }} onClick={() => router.push('/new')} aria-label={t('tabs.new')}>
+              <button type="button" data-tab="new" style={{ ...s.fab, ...(active === 'new' ? s.fabOn : null) }} onClick={() => router.push('/new')} aria-label={t('tabs.new')}>
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
                   <path d="M12 5v14M5 12h14" />
                 </svg>
