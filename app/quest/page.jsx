@@ -7,7 +7,9 @@
 import ProfileButton from '../../components/ProfileButton';
 import { thumb } from '../../lib/img';
 import Icon, { typeIcon, achIcon } from '../../components/Icon';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import FlyingLoader from '../../components/FlyingLoader';
+import { cachedQuest, fetchQuest, questIds } from '../../lib/questPlaces';
 import TabBar from '../../components/TabBar';
 import { useSite } from '../../components/Site';
 import { airKm, estimateDrive, formatMinutes, hasCoords, osrmDrive } from '../../lib/travel';
@@ -154,7 +156,7 @@ const loadQuest = () => {
 };
 
 export default function QuestPage() {
-  const { t, admin } = useSite();
+  const { t, admin, ready } = useSite();
   const [places, setPlaces] = useState(null);
   const [quest, setQuest] = useState({ done: {} });
   const [open, setOpen] = useState(null); // התחנה שנפתחה
@@ -186,13 +188,7 @@ export default function QuestPage() {
     anim.current = requestAnimationFrame(step);
   }
 
-  const ids = useMemo(() => {
-    try {
-      return JSON.parse(t('quest.places') || '[]');
-    } catch {
-      return [];
-    }
-  }, [t]);
+  const ids = useMemo(() => questIds(t('quest.places')), [t]);
 
   useEffect(() => setQuest(loadQuest()), []);
   // הגובה הפנוי ללוח: מהמקום שבו הוא מתחיל ועד סרגל הלשוניות
@@ -234,13 +230,22 @@ export default function QuestPage() {
     return () => window.removeEventListener('resize', w);
   }, [places]);
 
+  // קודם מה ששמור במכשיר (מיד, בלי לחכות לרשת), ואז בודקים ברקע אם המנהל שינה משהו
+  useLayoutEffect(() => {
+    const c = cachedQuest();
+    if (c) setPlaces(c.places);
+  }, []);
   useEffect(() => {
+    if (!ready) return undefined;
     if (!ids.length) return setPlaces([]);
-    fetch(`/api/places?ids=${ids.join(',')}`)
-      .then((r) => r.json())
-      .then(setPlaces)
-      .catch(() => setPlaces([]));
-  }, [ids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+    let alive = true;
+    fetchQuest(ids)
+      .then((fresh) => alive && setPlaces((old) => (JSON.stringify(old) === JSON.stringify(fresh) ? old : fresh)))
+      .catch(() => alive && setPlaces((old) => old || [])); // אין רשת – נשארים עם מה ששמור
+    return () => {
+      alive = false;
+    };
+  }, [ready, ids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = (q) => {
     setQuest(q);
@@ -249,7 +254,7 @@ export default function QuestPage() {
     } catch {}
   };
 
-  if (places === null) return <main dir="rtl" style={st.page} />;
+  if (places === null) return <FlyingLoader text="טוענים את המסע..." />;
 
   const n = places.length;
   const current = places.findIndex((p) => !quest.done[p.id]); // -1 = הכל הושלם

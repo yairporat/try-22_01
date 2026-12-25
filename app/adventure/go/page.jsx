@@ -28,6 +28,7 @@ import { PuzzleBoard, PZ_TOTAL, puzzleState, puzzleTheme } from '../../../compon
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
+import ShareCard from '../../../components/ShareCard';
 import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
@@ -1122,6 +1123,7 @@ function Recap({ trip, group, complete, userPos, oneWay, origin, onNew }) {
   const points = complete ? adventurePoints(stops) : 0;
   const rating = trip.final?.rating || 0;
   const [tripsDone, setTripsDone] = useState(0);
+  const [sharing, setSharing] = useState(false); // מסך השיתוף עם תמונת הסיכום
   // הסדר: 0 כיתוב, 1 פאזל (רק בהרפתקה שהושלמה), אחר כך תחנה-תחנה, שלושת המלבנים, והכפתור
   const first = complete ? 2 : 1;
   const tilesAt = first + stops.length;
@@ -1155,6 +1157,18 @@ function Recap({ trip, group, complete, userPos, oneWay, origin, onNew }) {
   const pz = puzzleState(tripsDone);
   const title = complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה';
   let letter = 0;
+  if (sharing)
+    return (
+      <ShareCard
+        title={trip.adventure.title}
+        complete={complete}
+        stops={stops.filter((s) => trip.verified[s.id]).map((s) => ({ name: s.name, type: s.type, image: trip.verified[s.id].photos?.[0] || s.image || '' }))}
+        time={fmtClock(elapsedMs(trip))}
+        points={points}
+        rating={rating}
+        onBack={() => slideState('back', () => setSharing(false))}
+      />
+    );
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))', paddingBottom: 30, gap: 14 }}>
       <header style={st.cheerHead}>
@@ -1260,6 +1274,11 @@ function Recap({ trip, group, complete, userPos, oneWay, origin, onNew }) {
         <button type="button" data-beat={endAt} style={{ ...st.bigBtn, scrollMarginBottom: 16 }} onClick={onNew}>
           הרפתקה חדשה
         </button>
+        {stops.some((s) => trip.verified[s.id]) ? (
+          <button type="button" style={BTN_SOFT} onClick={() => slideState('fwd', () => setSharing(true))}>
+            שיתוף ההרפתקה
+          </button>
+        ) : null}
         {/* בטיול בכיוון אחד אין חזרה לנקודת היציאה */}
         {oneWay ? null : <GoBack wazeOnly noExtra origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
       </div>

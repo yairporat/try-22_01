@@ -37,6 +37,7 @@ export default function ProfilePage() {
   const [mode, setMode] = useState('signup'); // 'signup' | 'login'
   const [next, setNext] = useState(null); // לאן חוזרים אחרי ההרשמה (מגיעים ממסך הפתיחה)
   const [googleError, setGoogleError] = useState('');
+  const [again, setAgain] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export default function ProfilePage() {
       });
       return;
     }
+    if (q.get('again')) setAgain(true); // צריך להתחבר שוב פעם אחת
     if (g === 'error') setGoogleError('הכניסה עם Google לא הצליחה. נסו שוב, או הירשמו עם אימייל.');
     restoreProfile().then((p) => {
       setProfile(p);
@@ -79,7 +81,7 @@ export default function ProfilePage() {
           (profile ? (
             <Profile profile={profile} onChange={setProfile} />
           ) : mode === 'login' ? (
-            <Login google={{ next, error: googleError }} onDone={signedIn} onSignup={() => setMode('signup')} />
+            <Login again={again} google={{ next, error: googleError }} onDone={signedIn} onSignup={() => setMode('signup')} />
           ) : (
             <SignUp google={{ next, error: googleError }} onDone={signedIn} onLogin={() => setMode('login')} />
           ))}
@@ -490,7 +492,7 @@ function SignUp({ google, onDone, onLogin }) {
   );
 }
 
-function Login({ google, onDone, onSignup }) {
+function Login({ again, google, onDone, onSignup }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -549,7 +551,7 @@ function Login({ google, onDone, onSignup }) {
       <section style={st.hero}>
         <img src="/phoenix-pin.png" alt="" style={st.heroBird} />
         <h1 style={st.title}>שמחים לראות אתכם שוב</h1>
-        <p style={st.sub}>היכנסו עם האימייל או שם המשתמש, והסיסמה.</p>
+        <p style={st.sub}>{again ? 'שדרגנו את האבטחה, אז צריך להתחבר שוב פעם אחת. המטבעות וההרפתקאות שלך שמורים.' : 'היכנסו עם האימייל או שם המשתמש, והסיסמה.'}</p>
       </section>
       <GoogleButton {...google} />
       <form onSubmit={submit} noValidate style={st.card}>

@@ -7,7 +7,9 @@ export const dynamic = 'force-dynamic';
 // רשימת ההרפתקאות המומלצות למסך הבית. עם ?all=1 – כל המקומות (למפה)
 export async function GET(request) {
   try {
-    const places = await loadPlaces();
+    // שתי הקריאות למסד הנתונים במקביל, ולא אחת אחרי השנייה
+    const forQuest = request.nextUrl.searchParams.get('ids');
+    const [places, texts] = await Promise.all([loadPlaces(), forQuest ? loadTextOverrides().catch(() => ({})) : null]);
     // פרטים מלאים על מקום אחד (?id=...), למשל כשחוזרים למקום שביקרתי בו
     const id = request.nextUrl.searchParams.get('id');
     if (id) {
@@ -16,12 +18,12 @@ export async function GET(request) {
       return Response.json({ ...p, mapsLink: mapsLinkFor(p) });
     }
     // ?ids=a,b,c – פרטים מלאים של מקומות המסע. כולל מקומות מוסתרים – אבל רק אם הם במסע
-    const ids = request.nextUrl.searchParams.get('ids');
+    const ids = forQuest;
     if (ids) {
       const want = ids.split(',').slice(0, 30);
       let questIds = [];
       try {
-        questIds = JSON.parse((await loadTextOverrides())['quest.places'] || '[]');
+        questIds = JSON.parse(texts['quest.places'] || '[]');
       } catch {}
       const all = await loadPlaces({ includeHidden: true });
       return Response.json(

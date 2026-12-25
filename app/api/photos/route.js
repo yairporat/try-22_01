@@ -2,14 +2,12 @@
 import { saveImage } from '../../../lib/content';
 import { getAccount } from '../../../lib/accounts';
 import { safeError } from '../../../lib/db';
+import { cookieUser } from '../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
-  let user = null;
-  try {
-    user = JSON.parse(Buffer.from(request.cookies.get('thv_user')?.value || '', 'base64url').toString('utf8'));
-  } catch {}
+  const user = cookieUser(request);
   if (!user?.email) return Response.json({ error: 'צריך להתחבר כדי להעלות תמונה' }, { status: 401 });
   try {
     if ((await getAccount(user.email))?.blocked) return Response.json({ error: 'החשבון חסום' }, { status: 403 });
