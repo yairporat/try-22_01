@@ -5,6 +5,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { TEXT_DEFAULTS, TEXTS } from '../lib/texts';
+import { cachedQuest, fetchQuest, questIds } from '../lib/questPlaces';
 
 const SiteContext = createContext({ t: (k) => TEXT_DEFAULTS[k] ?? k, admin: false, editMode: false });
 export const useSite = () => useContext(SiteContext);
@@ -13,6 +14,7 @@ const EDIT_KEY = 'thv-edit-mode';
 
 export function SiteProvider({ children }) {
   const [overrides, setOverrides] = useState({});
+  const [ready, setReady] = useState(false); // הטקסטים מהשרת כבר הגיעו
   const [admin, setAdmin] = useState(false);
   const [editMode, setEditModeState] = useState(false);
   const [editing, setEditing] = useState(null); // המפתח שנערך עכשיו
@@ -22,10 +24,14 @@ export function SiteProvider({ children }) {
       .then((r) => r.json())
       .then((d) => {
         setOverrides(d.texts || {});
+        setReady(true);
+        // המסע נטען מראש ברקע – כדי שהלשונית תיפתח מיד גם בפעם הראשונה
+        const ids = questIds(d.texts?.['quest.places']);
+        if (ids.length && cachedQuest()?.key !== ids.join(',')) setTimeout(() => fetchQuest(ids).catch(() => {}), 1200);
         setAdmin(!!d.admin);
         if (!d.admin) setEditModeState(false);
       })
-      .catch(() => {});
+      .catch(() => setReady(true));
   }, []);
 
   useEffect(() => {
@@ -76,7 +82,7 @@ export function SiteProvider({ children }) {
     });
   }
 
-  const value = { t, admin, editMode: admin && editMode, setEditMode, refresh, overrides, saveText, editText: setEditing };
+  const value = { t, ready, admin, editMode: admin && editMode, setEditMode, refresh, overrides, saveText, editText: setEditing };
 
   return (
     <SiteContext.Provider value={value}>

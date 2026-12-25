@@ -20,6 +20,7 @@ const MAX_SAVED = 3; // אפשר לשמור עד 3 הרפתקאות
 import Timeline from '../../components/Timeline';
 import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
+import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
 import { adventurePoints, loadProfile, stopPoints } from '../../lib/profile';
@@ -460,17 +461,19 @@ function AdventurePreview() {
       />
     ) : adventure?.styleFallback && !fallbackOk ? (
       // לא נמצאה הרפתקה בסגנון שבחרו – מציעים רמה אחת פחות, ושואלים אם רוצים אותה
-      <div role="dialog" aria-modal="true" aria-label="הרפתקה ברמה אחת פחות" style={st.exitBack}>
-        <div style={st.exitBox}>
-          <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name="boot" size={40} stroke={1.8} /></div>
-          <h2 style={{ margin: 0, fontSize: 21 }}>לא מצאנו הרפתקה בסגנון &quot;{adventure.styleFallback.from}&quot;</h2>
-          <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>
-            {adventure.styleFallback.why || 'אין הרפתקה בסגנון הזה שמתאימה לזמן ולאזור שבחרתם.'} מצאנו הרפתקה ברמה אחת פחות – &quot;{adventure.styleFallback.to}&quot;. רוצים לצאת אליה?
-          </p>
-          <button type="button" style={st.exitYes} onClick={() => setFallbackOk(true)}>כן, אני רוצה</button>
-          <button type="button" style={st.exitNo} onClick={chooseOther}>לבחור משהו אחר</button>
-        </div>
-      </div>
+      <MessageBox
+        icon="boot"
+        title={`לא מצאנו הרפתקה בסגנון "${adventure.styleFallback.from}"`}
+        label="הרפתקה ברמה אחת פחות"
+        actions={[
+          { label: 'כן, אני רוצה', onClick: () => setFallbackOk(true) },
+          { label: 'לבחור משהו אחר', onClick: chooseOther, soft: true },
+        ]}
+      >
+        <p style={MSG_TEXT}>
+          {adventure.styleFallback.why || 'אין הרפתקה בסגנון הזה שמתאימה לזמן ולאזור שבחרתם.'} מצאנו הרפתקה ברמה אחת פחות – &quot;{adventure.styleFallback.to}&quot;. רוצים לצאת אליה?
+        </p>
+      </MessageBox>
     ) : null;
 
   if (noFresh) return <NoFreshModal region={noFresh.region} unvisited={noFresh.unvisited} query={query} />;
@@ -978,7 +981,7 @@ const st = {
   groupFace: { width: 34, height: 34, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
   beenHere: { display: 'block', color: '#0E7A5C', fontSize: 12, fontWeight: 600, marginTop: 2 },
   recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
-  exitBack: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  exitBack: { fontFamily: '"Rubik", system-ui, sans-serif', color: INK, position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
   exitBox: { background: '#fff', borderRadius: 26, padding: '22px 20px', maxWidth: 380, width: '100%', display: 'grid', gap: 12, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)' },
   exitYes: { border: 0, borderRadius: 18, background: '#E8782A', boxShadow: 'none', color: '#fff', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
   exitNo: { border: '2px solid #D5DBE5', borderRadius: 999, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 16, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },

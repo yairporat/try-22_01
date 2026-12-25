@@ -1,15 +1,10 @@
 // מתנות מטבעות מהמנהל שמחכות למשתמש המחובר. GET – הרשימה. POST { ids } – "קיבלתי" (נמחקות מהשרת)
 import { ackGifts, getAccount } from '../../../lib/accounts';
+import { cookieUser } from '../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 
-function cookieEmail(request) {
-  try {
-    return JSON.parse(Buffer.from(request.cookies.get('thv_user')?.value || '', 'base64url').toString('utf8'))?.email || null;
-  } catch {
-    return null;
-  }
-}
+const cookieEmail = (request) => cookieUser(request)?.email || null;
 
 export async function GET(request) {
   const email = cookieEmail(request);

@@ -4,19 +4,9 @@
 
 import { cleanProfile, getAccount, saveAccountData, updateAccountInfo, usernameTaken, USERNAME_RE } from '../../../lib/accounts';
 import { safeError } from '../../../lib/db';
+import { cookieUser } from '../../../lib/session';
 
 export const dynamic = 'force-dynamic';
-
-function cookieUser(request) {
-  const raw = request.cookies.get('thv_user')?.value;
-  if (!raw) return null;
-  try {
-    const u = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
-    return u?.email ? u : null;
-  } catch {
-    return null;
-  }
-}
 
 export async function GET(request) {
   const u = cookieUser(request);
