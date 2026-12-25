@@ -480,7 +480,7 @@ function NewAdventure() {
             <div className="findBar">
               <button
                 type="button"
-                className={`find${showFind && ready ? ' ready' : ''}`}
+                className={`find main${showFind && ready ? ' ready' : ''}`}
                 disabled={!(showFind && ready)}
                 onClick={find}
                 aria-label={showFind && ready ? t('new.find') : `${t('new.find')} – עוד ${left} ${left === 1 ? 'שלב' : 'שלבים'}`}
@@ -542,9 +542,11 @@ function NewAdventure() {
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }
-        .seg { display: flex; gap: 4px; background: #EFE9E0; border-radius: 16px; padding: 5px; }
-        .segBtn { flex: 1; border: 0; background: none; border-radius: 12px; padding: 16px 0; font-weight: 800; font-size: 17px; color: #5E5347; cursor: pointer; }
+        .seg { display: flex; gap: 10px; }
+        /* שני כפתורים עם מסגרת כתומה; הנבחר מלא בכתום */
+        .segBtn { flex: 1; border: 2.5px solid var(--or); background: #fff; border-radius: 16px; padding: 16px 0; font-weight: 800; font-size: 17px; color: var(--or-ink); cursor: pointer; }
         .segBtn.on { background: var(--or); color: #fff; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
+        .segBtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         .whenCard { display: grid; gap: 6px; }
         .whenCard > .label { font-size: 13px; font-weight: 600; }
         /* הבחירות בתוך "הפתע אותי" / "התאמה אישית" (משך, סגנון...) – פחות בולטות מהמתג */
@@ -602,6 +604,12 @@ function NewAdventure() {
         .find.ready { cursor: pointer; background: #E8782A; color: #fff; box-shadow: none; }
         .find.ready .findText { color: #fff; }
         .find.ready:active { transform: scale(.99); }
+        /* "מצאו לי מסלול" – הכפתור הראשי של המסך: גדול, עם עומק, ופועם כשאפשר ללחוץ */
+        .find.main { min-height: 66px; border-radius: 18px; font-size: 21px; font-weight: 900; border: 2.5px solid #F0C49F; }
+        .find.main.ready { border-color: var(--or); background: linear-gradient(180deg, #F28C3E, #E06D1C); box-shadow: 0 5px 0 var(--or-dark), 0 10px 22px rgba(232,120,42,.45); animation: okPulse 1.8s ease-in-out infinite; }
+        .find.main.ready .findFill { display: none; }
+        .find.main.ready:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--or-dark); animation: none; }
+        @media (prefers-reduced-motion: reduce) { .find.main.ready { animation: none; } }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }
         .tile:focus-visible, .chip:focus-visible, .find:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }

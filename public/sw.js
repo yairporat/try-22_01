@@ -39,3 +39,17 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
   }
 });
+
+// לחיצה על התראה (ההרפתקה על מסך הנעילה) – חוזרים להרפתקה
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+      const open = list.find((c) => c.url.startsWith(self.location.origin));
+      if (!open) return self.clients.openWindow(url);
+      await open.focus().catch(() => {});
+      if (!open.url.startsWith(url)) await open.navigate(url).catch(() => self.clients.openWindow(url));
+    }),
+  );
+});

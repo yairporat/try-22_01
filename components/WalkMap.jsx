@@ -1,6 +1,6 @@
 'use client';
 
-// מסלול ההליכה של תחנה, על מפה מלאה: השביל מהחניה (🅿️) אל המקום עצמו (🏁),
+// מסלול ההליכה של תחנה, על מפה מלאה: השביל מהחניה (🅿️) אל המקום עצמו (הציפור),
 // והמיקום שלי בזמן אמת (נקודה כחולה). "אליי" – מרכז את המפה עליי. השביל: מהמנהל (GPX) או מחושב לבד
 import { useEffect, useRef, useState } from 'react';
 import LocateButton from './LocateButton';
@@ -67,7 +67,12 @@ export default function WalkMap({ stop, onClose }) {
           return el;
         };
         new lib.Marker({ element: pin('P', '#2E86DE') }).setLngLat(line[0]).addTo(map);
-        new lib.Marker({ element: pin('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>', '#E8782A') }).setLngLat(line[line.length - 1]).addTo(map);
+        // היעד: הציפור, מעל הנקודה
+        const bird = document.createElement('img');
+        bird.src = '/phoenix-pin.png';
+        bird.alt = '';
+        bird.style.cssText = 'width:64px;height:auto;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))';
+        new lib.Marker({ element: bird, anchor: 'bottom' }).setLngLat(line[line.length - 1]).addTo(map);
         const dot = document.createElement('div');
         dot.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#1E88FF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(30,136,255,.25)';
         meRef.current = new lib.Marker({ element: dot });
@@ -112,7 +117,7 @@ export default function WalkMap({ stop, onClose }) {
       ) : null}
       {walk?.points?.length ? (
         <div style={s.bottom}>
-          {geoErr ? <small style={{ color: '#B42318', flex: 1 }}>אין גישה למיקום – אפשר לאשר אותה בהגדרות הדפדפן</small> : <small style={{ flex: 1 }}>הנקודה הכחולה – אתם. P – החניה · דגל – היעד</small>}
+          {geoErr ? <small style={{ color: '#B42318', flex: 1 }}>אין גישה למיקום – אפשר לאשר אותה בהגדרות הדפדפן</small> : <small style={{ flex: 1 }}>הנקודה הכחולה – אתם. P – החניה · הציפור – היעד</small>}
           <LocateButton onClick={toMe} label="מרכוז עליי" style={{ opacity: me ? 1 : 0.5 }} />
         </div>
       ) : null}

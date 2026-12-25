@@ -12,6 +12,7 @@ import FlyingLoader from '../../components/FlyingLoader';
 import { cachedQuest, fetchQuest, questIds } from '../../lib/questPlaces';
 import TabBar from '../../components/TabBar';
 import { useSite } from '../../components/Site';
+import { playArrive } from '../../lib/sounds';
 import { arrivalCheck, arrivalOf } from '../../lib/arrival';
 import { estimateDrive, formatMinutes, hasCoords, osrmDrive } from '../../lib/travel';
 import { recordVisit } from '../../lib/visited';
@@ -521,6 +522,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
         const m = Math.round(r.meters);
         if (r.inside) {
           setHere(true);
+          playArrive(); // צליל הצלחה
           setMsg('אתם במקום! אפשר להוסיף תמונה, ואז להתקדם.');
         } else setMsg(`אתם עוד לא שם – בערך ${m >= 1000 ? `${(m / 1000).toFixed(1)} ק"מ` : `${m} מטר`} מהמקום.`);
       },
@@ -590,6 +592,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                         disabled={busy}
                         onClick={() => {
                           setHere(true);
+          playArrive(); // צליל הצלחה
                           setMsg('אומת על ידי מנהל');
                         }}
                       >
