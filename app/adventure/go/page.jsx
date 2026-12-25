@@ -25,6 +25,7 @@ import { loadLib } from '../../../components/VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../../../lib/cartoonMap';
 import { playFinish } from '../../../lib/sounds';
 import { levelFor } from '../../../lib/levels';
+import { PuzzleBoard, PZ_TOTAL, puzzleState } from '../../../components/Puzzle';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
@@ -469,7 +470,7 @@ export default function GoPage() {
             </span>
           </div>
           {/* אימות נקודות: בודקים ב-GPS שהגעת לתחנה הנוכחית (ולמנהל – גם בלי להיות במקום) */}
-          {current >= 0 ? <PointsVerify key={stops[current].id} stop={stops[current]} lastFix={lastFix} locStatus={locStatus} admin={admin} onArrived={(by) => markArrived(current, by)} /> : null}
+          {current >= 0 ? <PointsVerify key={stops[current].id} stop={stops[current]} userPos={userPos} lastFix={lastFix} locStatus={locStatus} admin={admin} onArrived={(by) => markArrived(current, by)} /> : null}
           <div style={st.statsBtns}>
             {/* כשכל התחנות הושלמו – כפתור העצירה נעלם, וכפתור הסיום גדל לכל הרוחב */}
             {allHandled ? null : (
@@ -681,13 +682,19 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
 
 
 // כפתור "אימות נקודות" בתחתית המסך – אימות הגעה לתחנה הנוכחית
-function PointsVerify({ stop, lastFix, locStatus, admin, onArrived }) {
+function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
   const { verify, check, radius } = useVerify(stop, lastFix, onArrived);
+  // הכפתור "חי" רק כשנמצאים ברדיוס של התחנה (לפי המיקום האחרון); אחרת הוא דהוי, ולחיצה מסבירה שלא בטווח
+  const fix = lastFix.current;
+  const me = fix && Date.now() - fix.at < 60000 ? fix : userPos;
+  const meters = me && hasCoords(stop) ? airKm(me, stop) * 1000 : null;
+  const inside = meters !== null && meters - Math.min(me.accuracy || 0, 1000) <= radius;
+  const [tried, setTried] = useState(false);
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      {verify.state === 'far' ? (
-        <p style={{ ...st.warn, fontSize: 13, padding: '8px 10px' }}>
-          עוד לא הגעת ל{stop.name}: {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)} ממך (צריך עד {radius} מטר).
+      {verify.state === 'far' || (tried && !inside && meters !== null && verify.state !== 'checking') ? (
+        <p style={{ ...st.warn, fontSize: 13, padding: '8px 10px' }} role="status">
+          אתה לא ברדיוס של {stop.name}: עוד {(verify.meters ?? meters) < 1000 ? `${Math.round(verify.meters ?? meters)} מטר` : formatKm((verify.meters ?? meters) / 1000)} (צריך להיות עד {radius} מטר מהתחנה).
         </p>
       ) : null}
       {verify.state === 'noLocation' ? (
@@ -698,8 +705,17 @@ function PointsVerify({ stop, lastFix, locStatus, admin, onArrived }) {
           </button>
         </div>
       ) : null}
-      <button type="button" style={{ ...st.primary, minHeight: 48, padding: '10px 0' }} onClick={check} disabled={verify.state === 'checking'}>
-        {verify.state === 'checking' ? 'בודקים מיקום...' : 'אימות נקודות'}
+      <button
+        type="button"
+        style={{ ...st.primary, minHeight: 48, padding: '10px 0', ...(inside ? null : { background: '#E9DFD2', color: '#8A7D70', boxShadow: 'none' }) }}
+        aria-disabled={!inside}
+        onClick={() => {
+          setTried(true);
+          check(); // בודקים שוב מיקום עדכני – אם בכל זאת ברדיוס, מאמתים
+        }}
+        disabled={verify.state === 'checking'}
+      >
+        {verify.state === 'checking' ? 'בודקים מיקום...' : inside ? 'אימות נקודות' : 'אימות נקודות (מחוץ לרדיוס)'}
       </button>
       {admin ? (
         <button type="button" style={{ ...st.adminBtn, padding: '6px 0', fontSize: 13 }} onClick={() => onArrived('admin')}>
@@ -1056,6 +1072,23 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 // ---------- מסך סיום ----------
 function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  // השורות בסיכום מופיעות אחת אחרי השנייה
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!trip.finishSent) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setShown(9);
+      return undefined;
+    }
+    let k = 0;
+    const id = setInterval(() => {
+      k += 1;
+      setShown(k);
+      if (k >= 6) clearInterval(id);
+    }, 650);
+    return () => clearInterval(id);
+  }, [trip.finishSent]);
   const stops = trip.adventure.stops;
   const done = stops.filter((s) => trip.verified[s.id]).length;
   const complete = trip.ended.status === 'completed' && done === stops.length;
@@ -1093,65 +1126,92 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
     }
   })();
   const lvl = levelFor(tripsDone);
+  const pz = puzzleState(tripsDone);
+  const pzHave = pz.inPuzzle;
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: 30, gap: 14 }}>
       <header style={st.cheerHead}>
         <CheerScene n={complete ? (trip.startedAt || 0) % 4 : 4} />
         <h1 style={st.cheerTitle}>{cheer[0]}</h1>
-        <p style={{ ...st.small, margin: 0 }}>{trip.adventure.title}</p>
         {trip.ended.reason === 'group_ended' ? <p style={{ ...st.small, fontWeight: 700 }}>{trip.ended.by || 'מי שיצר את ההרפתקה'} סיים/ה את ההרפתקה הקבוצתית, אז היא הסתיימה לכולם.</p> : null}
       </header>
 
-      {/* הסיכום – באותו מבנה כמו במסך ההרפתקה: זמן, תחנות, נקודות */}
-      <section style={{ ...st.statsBox, margin: 0 }}>
-        <div style={st.statsRow}>
-          <span style={st.statCell}>
-            <b style={st.statVal}>
-              <bdi dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                {fmtClock(elapsedMs(trip))}
-              </bdi>
-            </b>
-            <small style={st.statLbl}>זמן</small>
-          </span>
-          <span style={st.statCell}>
-            <b style={st.statVal}>
+      {/* הפרטים – שורה אחרי שורה */}
+      {shown >= 1 ? (
+        <section style={{ ...st.rowCard, ...st.rowIn }}>
+          <b style={{ fontSize: 17 }}>{trip.adventure.title}</b>
+          <span style={st.rowLine}>
+            <span style={{ ...st.rowCheck, background: done ? '#3FAE5A' : '#9AA8B8' }}>✓</span>
+            עברת ב-
+            <bdi dir="ltr">
               {done}/{stops.length}
-            </b>
-            <small style={st.statLbl}>תחנות</small>
+            </bdi>{' '}
+            תחנות
           </span>
-          <span style={st.statCell}>
-            <b style={st.statVal}>
-              <img src="/coin.png" alt="" style={{ width: 18, height: 18, verticalAlign: '-3px' }} /> <CountUp to={points} />
-            </b>
-            <small style={st.statLbl}>נקודות</small>
+          <div style={st.rowPhotos} data-noswipe>
+            {stops.map((s, i) => {
+              const v = trip.verified[s.id];
+              const img = v?.photos?.[0] || s.image;
+              return (
+                <span key={s.id} title={s.name} style={{ ...st.rowPhoto, ...(img ? { backgroundImage: `url(${thumb(img, 256)})` } : null), ...(v ? null : { filter: 'grayscale(1)', opacity: 0.55 }) }}>
+                  {img ? null : <TypeIcon type={s.type} size={22} />}
+                  <span style={{ ...st.recapBadge, top: 4, right: 4, width: 20, height: 20, fontSize: 11, background: v ? '#3FAE5A' : '#9AA8B8' }}>{v ? '✓' : i + 1}</span>
+                </span>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+      {shown >= 2 ? (
+        <section style={{ ...st.rowCard, ...st.rowFlex, ...st.rowIn }}>
+          <span style={{ ...st.rowIcon, background: '#DCEFF8', color: '#1F7DB8' }}>
+            <Icon name="clock" size={24} />
           </span>
-        </div>
-      </section>
-      {!complete ? (
-        <p style={{ ...st.small, textAlign: 'center' }}>
-          נקודות מקבלים רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.{done ? ' המקומות שהיית בהם נשמרו במפה שלך.' : ''}
+          <span style={{ flex: 1 }}>זמן ההרפתקה</span>
+          <b style={st.rowVal}>
+            <bdi dir="ltr">{fmtClock(elapsedMs(trip))}</bdi>
+          </b>
+        </section>
+      ) : null}
+      {shown >= 3 ? (
+        <section style={{ ...st.rowCard, ...st.rowFlex, ...st.rowIn }}>
+          <span style={{ ...st.rowIcon, background: '#FFF0DF' }}>
+            <img src="/coin.png" alt="" style={{ width: 28, height: 28 }} />
+          </span>
+          <span style={{ flex: 1 }}>מטבעות שהשגת</span>
+          <b style={{ ...st.rowVal, color: '#C77A0A' }}>
+            <CountUp to={points} />
+          </b>
+        </section>
+      ) : null}
+      {shown >= 3 && !complete ? (
+        <p style={{ ...st.small, textAlign: 'center', margin: 0 }}>
+          מטבעות מקבלים רק כשמגיעים לכל התחנות{stops.some((s) => trip.skipped?.[s.id]) ? ' – דילגת על חלק מהן' : ''}.{done ? ' המקומות שהיית בהם נשמרו במפה שלך.' : ''}
         </p>
       ) : null}
+      {shown >= 4 && complete ? (
+        <button type="button" style={{ ...st.rowCard, ...st.rowFlex, ...st.rowIn, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'right', color: INK }} onClick={() => router.push('/book')}>
+          <span style={{ width: 84, flex: '0 0 auto' }}>
+            <PuzzleBoard have={pzHave} n={pz.n} newIdx={pz.newIdx} idPrefix="rc" />
+          </span>
+          <span style={{ flex: 1, display: 'grid', gap: 2 }}>
+            <b style={{ color: '#C9621A' }}>חלק חדש לפאזל!</b>
+            <small style={st.small}>
+              <bdi dir="ltr">
+                {pzHave}/{PZ_TOTAL}
+              </bdi>{' '}
+              בספר ההרפתקאות ›
+            </small>
+          </span>
+        </button>
+      ) : null}
 
-      {/* המסלול על המפה, ומתחתיו התחנות */}
-      {/* הפאזל: כל הרפתקה שמסיימים עד הסוף נותנת עוד חלק */}
-      <PuzzleReward done={tripsDone} locked={!complete} />
-      <div style={st.recapStops} data-noswipe>
-        {stops.map((s, i) => {
-          const v = trip.verified[s.id];
-          const img = v?.photos?.[0] || s.image;
-          return (
-            <div key={s.id} style={{ ...st.recapStop, ...(v ? null : { opacity: 0.6 }) }}>
-              <span style={{ ...st.recapImg, ...(img ? { backgroundImage: `url(${thumb(img, 384)})` } : null) }}>
-                {img ? null : <TypeIcon type={s.type} size={26} />}
-                <span style={{ ...st.recapBadge, background: v ? '#3FAE5A' : '#9AA8B8' }}>{v ? '✓' : i + 1}</span>
-              </span>
-              <b style={st.recapName}>{s.name}</b>
-              <small style={st.recapMeta}>{v ? (v.rating ? `${'★'.repeat(Math.round(v.rating))}` : 'ביקרת') : trip.skipped?.[s.id] ? 'דילגת' : 'לא הגעת'}</small>
-            </div>
-          );
-        })}
-      </div>
+      {/* התחנות שביקרת בהן נוספות למפה */}
+      {shown >= 5 ? (
+        <div style={st.rowIn}>
+          <RouteReplay stops={stops} verified={trip.verified} origin={origin} back={!oneWay} />
+        </div>
+      ) : null}
 
       {/* הרמה שלי */}
       {complete ? (
@@ -1189,6 +1249,7 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
       <style>{`.thv-cheerBird { display: block; width: 240px; height: 164px; background: url(/bird/home-hover.webp) 0 0 / 4800px 164px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
         @keyframes thvCheerFlap { to { background-position: -3360px 0; } }
         @keyframes thvCheerY { 0%, 100% { translate: 0 3px; } 50% { translate: 0 -7px; } }
+        @keyframes thvRowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .thv-cheerBird { animation: none; } }`}</style>
     </main>
   );
@@ -1284,142 +1345,6 @@ function CheerScene({ n }) {
       </svg>
       <span className="thv-cheerBird" style={{ position: 'absolute', left: n === 4 ? '50%' : '71%', top: 18, marginLeft: -84, width: 168, height: 115, backgroundSize: '3360px 115px' }} />
     </div>
-  );
-}
-
-// ---- הפאזל של העמק: כל הרפתקה שהושלמה = עוד חלק. 12 חלקים משלימים תמונה ----
-const PZ_COLS = 4;
-const PZ_ROWS = 3;
-const PZ_W = 320;
-const PZ_H = 240;
-const PZ_ORDER = [5, 2, 9, 0, 7, 11, 3, 8, 1, 10, 4, 6]; // באיזה סדר החלקים מתגלים
-// כיוון הבליטה של כל קצה (קבוע, כדי שהחלקים יתאימו זה לזה)
-const pzTab = (a, b) => (((a * 7 + b * 13) % 5) % 2 ? 1 : -1);
-function pzEdge(x1, y1, x2, y2, dir) {
-  // קצה של חלק פאזל: קו עם בליטה עגולה באמצע
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const L = Math.hypot(dx, dy);
-  const ux = dx / L;
-  const uy = dy / L;
-  const nx = -uy * dir;
-  const ny = ux * dir;
-  const p = (t, n) => `${(x1 + ux * L * t + nx * L * n).toFixed(1)},${(y1 + uy * L * t + ny * L * n).toFixed(1)}`;
-  return ` L${p(0.36, 0)} C${p(0.4, 0.06)} ${p(0.3, 0.24)} ${p(0.5, 0.25)} C${p(0.7, 0.24)} ${p(0.6, 0.06)} ${p(0.64, 0)} L${p(1, 0)}`;
-}
-function pzPath(i) {
-  const c = i % PZ_COLS;
-  const r = Math.floor(i / PZ_COLS);
-  const w = PZ_W / PZ_COLS;
-  const h = PZ_H / PZ_ROWS;
-  const x = c * w;
-  const y = r * h;
-  let d = `M${x},${y}`;
-  d += r === 0 ? ` L${x + w},${y}` : pzEdge(x, y, x + w, y, pzTab(c, r * 2));
-  d += c === PZ_COLS - 1 ? ` L${x + w},${y + h}` : pzEdge(x + w, y, x + w, y + h, pzTab(c * 2 + 1, r));
-  d += r === PZ_ROWS - 1 ? ` L${x},${y + h}` : pzEdge(x + w, y + h, x, y + h, -pzTab(c, r * 2 + 2));
-  d += c === 0 ? ` L${x},${y}` : pzEdge(x, y + h, x, y, -pzTab(c * 2 - 1, r));
-  return d + ' Z';
-}
-// התמונה של הפאזל (נוף של העמק עם הציפור)
-function PuzzleArt() {
-  return (
-    <g>
-      <rect width={PZ_W} height={PZ_H} fill="#BFE3F2" />
-      <circle cx="262" cy="52" r="26" fill="#FFD66B" />
-      <path d="M0 120 L60 70 L110 108 L170 50 L230 104 L280 74 L320 98 L320 240 L0 240Z" fill="#9BBFD6" />
-      <path d="M170 50 L156 70 L166 67 L172 76 L178 66 L186 70Z" fill="#fff" />
-      <path d="M0 150 Q80 118 160 142 T320 132 L320 240 L0 240Z" fill="#8CCB6A" />
-      <path d="M0 186 Q90 160 180 182 T320 172 L320 240 L0 240Z" fill="#6DB553" />
-      <ellipse cx="150" cy="196" rx="70" ry="16" fill="#5DC2CB" />
-      <ellipse cx="150" cy="194" rx="46" ry="8" fill="#8FD8E8" />
-      {[30, 62, 260, 292].map((x, i) => (
-        <g key={x}>
-          <rect x={x - 3} y={i % 2 ? 170 : 162} width="6" height="18" fill="#7A5A3A" />
-          <circle cx={x} cy={i % 2 ? 162 : 154} r="15" fill="#4E9A3E" />
-        </g>
-      ))}
-      <path d="M210 214 q20 -16 40 0 q-20 6 -40 0z" fill="#E8782A" />
-      <image href="/phoenix-pin.png" x="200" y="96" width="62" height="70" />
-    </g>
-  );
-}
-function PuzzleReward({ done, locked }) {
-  const total = PZ_COLS * PZ_ROWS;
-  const inPuzzle = done > 0 ? ((done - 1) % total) + 1 : 0; // כמה חלקים בפאזל הנוכחי
-  const puzzleNo = done > 0 ? Math.floor((done - 1) / total) + 1 : 1;
-  const have = locked ? inPuzzle : inPuzzle; // אחרי סיום מלא – כולל החלק החדש
-  const newIdx = locked || !inPuzzle ? null : PZ_ORDER[inPuzzle - 1];
-  const owned = new Set(PZ_ORDER.slice(0, have));
-  const [placed, setPlaced] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => setPlaced(true), 700);
-    return () => clearTimeout(id);
-  }, []);
-  const full = have === total && !locked;
-  return (
-    <section style={st.pzBox}>
-      <div style={{ display: 'flex', alignItems: 'baseline', width: '100%' }}>
-        <b style={{ flex: 1, fontSize: 17 }}>הפאזל של העמק{puzzleNo > 1 ? ` #${puzzleNo}` : ''}</b>
-        <small style={st.small}>
-          <bdi dir="ltr">
-            {have}/{total}
-          </bdi>{' '}
-          חלקים
-        </small>
-      </div>
-      <svg viewBox={`-14 -14 ${PZ_W + 28} ${PZ_H + 28}`} width="100%" style={{ display: 'block', overflow: 'visible' }} aria-label={`פאזל: ${have} מתוך ${total} חלקים`}>
-        <defs>
-          {Array.from({ length: total }, (_, i) => (
-            <clipPath key={i} id={`pz${i}`}>
-              <path d={pzPath(i)} />
-            </clipPath>
-          ))}
-        </defs>
-        {/* החלקים שחסרים – צל */}
-        {Array.from({ length: total }, (_, i) =>
-          owned.has(i) ? null : <path key={`e${i}`} d={pzPath(i)} fill="#EFE6D8" stroke="#D9C8B4" strokeWidth="1.5" strokeDasharray="4 4" />,
-        )}
-        {/* החלקים שיש לי */}
-        {Array.from({ length: total }, (_, i) =>
-          owned.has(i) ? (
-            <g key={i} className={i === newIdx ? `thv-pzNew${placed ? ' in' : ''}` : undefined}>
-              <g clipPath={`url(#pz${i})`}>
-                <PuzzleArt />
-              </g>
-              <path d={pzPath(i)} fill="none" stroke={i === newIdx ? '#E8782A' : 'rgba(255,255,255,.75)'} strokeWidth={i === newIdx ? 3 : 1.4} />
-            </g>
-          ) : null,
-        )}
-      </svg>
-      <p style={st.pzText}>
-        {locked ? (
-          <>
-            <b>לא קיבלת חלק הפעם</b>
-            <br />
-            מגיעים לכל התחנות – ומקבלים חלק לפאזל
-          </>
-        ) : full ? (
-          <>
-            <b style={{ color: '#2F8F3E' }}>השלמת את הפאזל!</b>
-            <br />
-            בהרפתקה הבאה מתחיל פאזל חדש
-          </>
-        ) : (
-          <>
-            <b style={{ color: '#C9621A' }}>קיבלת חלק חדש!</b>
-            <br />
-            עוד {total - have} {total - have === 1 ? 'הרפתקה' : 'הרפתקאות'} והתמונה שלמה
-          </>
-        )}
-      </p>
-      <style>{`
-        .thv-pzNew { transform-box: fill-box; transform-origin: center; transform: translate(0, 90px) scale(1.25) rotate(-10deg); opacity: 0; transition: transform .8s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
-        .thv-pzNew.in { transform: none; opacity: 1; animation: thvPzGlow 1.4s .8s ease-out; }
-        @keyframes thvPzGlow { 0% { filter: drop-shadow(0 0 0 rgba(232,120,42,0)); } 40% { filter: drop-shadow(0 0 10px rgba(232,120,42,.9)); } 100% { filter: drop-shadow(0 0 0 rgba(232,120,42,0)); } }
-        @media (prefers-reduced-motion: reduce) { .thv-pzNew { transition: none; transform: none; opacity: 1; } }
-      `}</style>
-    </section>
   );
 }
 
@@ -1625,21 +1550,20 @@ function RouteReplay({ stops, verified, origin, back }) {
               <circle r="12" fill="#1F2A33" stroke="#fff" strokeWidth="3" />
               <path d="M-5 1 0 -4 5 1M-3.5 0v5h7v-5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </g>
-          ) : (
+          ) : t + 0.001 < i / (proj.length - 1) ? null : (
+            // התחנה "נוחתת" על המפה כשהקו מגיע אליה
             <g key={i} transform={`translate(${p.x},${p.y})`}>
+              <g className="thv-pinPop">
               <circle r="12" fill={p.kind === 'done' ? '#3FAE5A' : '#B9C3CF'} stroke="#fff" strokeWidth="3" />
               <text y="4.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" fontFamily="Rubik, system-ui, sans-serif">
                 {p.kind === 'done' ? '✓' : p.n}
               </text>
+              </g>
             </g>
           ),
         )}
       </svg>
-      {/* הציפור – מעל ה-SVG, במיקום שמחושב מהקו */}
-      <div ref={birdRef} style={{ position: 'absolute', left: `${(proj[0].x / W) * 100}%`, top: `${((proj[0].y - 14) / H) * 100}%`, width: 66, height: 58, marginLeft: -33, marginTop: -29, pointerEvents: 'none' }} aria-hidden="true">
-        <span className="thv-rflap" />
-      </div>
-      <style>{`.thv-rflap { display: block; width: 66px; height: 58px; background: url(/bird/fly-loader.webp) 0 0 / 924px 58px no-repeat; animation: thvRFlap .62s steps(14) infinite; } @keyframes thvRFlap { to { background-position: -924px 0; } }`}</style>
+      <style>{`.thv-pinPop { transform-box: fill-box; transform-origin: center bottom; animation: thvPinPop .55s cubic-bezier(.3,1.7,.5,1) both; } @keyframes thvPinPop { 0% { transform: translateY(-26px) scale(.3); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .thv-pinPop { animation: none; } }`}</style>
     </div>
   );
 }
@@ -1821,6 +1745,15 @@ const LINE = '#E3EAF3';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
+  rowCard: { background: '#fff', borderRadius: 18, border: '1.5px solid #E6DED2', padding: '12px 14px', display: 'grid', gap: 8, width: '100%', boxSizing: 'border-box' },
+  rowFlex: { display: 'flex', alignItems: 'center', gap: 12, fontSize: 16 },
+  rowIn: { animation: 'thvRowIn .45s cubic-bezier(.2,.9,.3,1.2) both' },
+  rowLine: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, color: '#3B4652' },
+  rowCheck: { width: 22, height: 22, borderRadius: '50%', color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
+  rowPhotos: { display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' },
+  rowPhoto: { position: 'relative', flex: '0 0 72px', height: 72, borderRadius: 14, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 46, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  rowVal: { fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums' },
   pzBox: { background: '#fff', borderRadius: 24, border: '1.5px solid #E6DED2', padding: '14px 14px 16px', display: 'grid', justifyItems: 'center', gap: 10 },
   pzText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
   cheerHead: { textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
