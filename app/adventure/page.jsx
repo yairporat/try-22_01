@@ -1,5 +1,6 @@
 'use client';
 
+import OneAdventure from '../../components/OneAdventure';
 import { playStart } from '../../lib/sounds';
 import PlaceSheet from '../../components/PlaceSheet';
 import { thumb } from '../../lib/img';
@@ -44,7 +45,9 @@ import { navBack, resetNavTo } from '../../lib/nav';
 export default function AdventurePage() {
   return (
     <Suspense>
-      <AdventurePreview />
+      <OneAdventure>
+        <AdventurePreview />
+      </OneAdventure>
     </Suspense>
   );
 }

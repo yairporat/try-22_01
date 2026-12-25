@@ -8,7 +8,7 @@ export default function LockNotice() {
   useEffect(() => {
     prepareNotice();
     const onVis = () => (document.visibilityState === 'hidden' ? showNotice() : hideNotice());
-    const t = setTimeout(hideNotice, 1500); // נפתחה מחדש מתוך ההתראה
+    const t = setTimeout(() => document.visibilityState === 'visible' && hideNotice(), 1500); // נפתחה מחדש מתוך ההתראה
     document.addEventListener('visibilitychange', onVis);
     return () => {
       clearTimeout(t);
