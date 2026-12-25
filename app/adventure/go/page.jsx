@@ -29,6 +29,7 @@ import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements
 import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
 import { useSite } from '../../../components/Site';
 import ShareCard from '../../../components/ShareCard';
+import { arrivalCheck, arrivalOf } from '../../../lib/arrival';
 import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure } from '../../../lib/history';
@@ -38,7 +39,6 @@ import { groupPost } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
 const FAR_MESSAGE_MS = 10000; // כמה זמן מוצגת ההודעה שעוד לא הגעת לנקודה
-const DEFAULT_RADIUS = 400; // מטרים, כשלמקום לא הוגדר רדיוס
 const EARLY_REASONS = ['חסר לי זמן', 'הייתי צריך לחזור', 'לא מצאנו את המקומות', 'אחר'];
 // כשמסיימים בלי להגיע לאף תחנה: במקום דירוג, שואלים למה ההרפתקה לא יצאה לפועל
 const NO_STOPS_REASONS = ['חסר לי זמן', 'מזג האוויר', 'לא מצאנו את המקומות', 'המקומות היו סגורים או עמוסים', 'שינינו תוכניות', 'אחר'];
@@ -592,8 +592,8 @@ export default function GoPage() {
 
 // ---------- אימות הגעה (משותף לרשימה ולמסך הגדול) ----------
 function useVerify(stop, lastFix, onArrived) {
+  const base = useSite().t('arrival.radius'); // הרדיוס הכללי מהניהול
   const [verify, setVerify] = useState({ state: 'idle' });
-  const radius = stop?.radius || DEFAULT_RADIUS;
   useEffect(() => setVerify({ state: 'idle' }), [stop?.id]);
   // ההודעה "אתה עדיין לא בנקודה" נעלמת לבד אחרי 10 שניות (לחיצה נוספת מציגה אותה שוב)
   useEffect(() => {
@@ -603,13 +603,12 @@ function useVerify(stop, lastFix, onArrived) {
   }, [verify]);
 
   function judge(me) {
-    const meters = airKm(me, stop) * 1000;
-    const slack = Math.min(me.accuracy || 0, 1000); // מתחשבים בדיוק של ה-GPS
-    if (meters - slack <= radius) onArrived('gps');
-    else setVerify({ state: 'far', meters });
+    const r = arrivalCheck(me, stop, base); // לפי המעיין / התצפית עצמם, לא לפי החניה (lib/arrival.js)
+    if (r.inside) onArrived('gps');
+    else setVerify({ state: 'far', meters: r.meters });
   }
   function check() {
-    if (!hasCoords(stop)) return setVerify({ state: 'noLocation', reason: 'stop' });
+    if (!arrivalOf(stop).point) return setVerify({ state: 'noLocation', reason: 'stop' });
     if (!navigator.geolocation) return setVerify({ state: 'noLocation', reason: 'device' });
     if (lastFix.current && Date.now() - lastFix.current.at < 15000) return judge(lastFix.current);
     setVerify({ state: 'checking' });
@@ -626,16 +625,16 @@ function useVerify(stop, lastFix, onArrived) {
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 },
     );
   }
-  return { verify, check, radius };
+  return { verify, check };
 }
 
 // הכפתורים בתחתית: אמת הגעה / דלג (+ אימות מנהל), עם ההודעות של האימות
-function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrived, onSkip, compact = false }) {
+function VerifyButtons({ stop, verify, check, locStatus, admin, onArrived, onSkip, compact = false }) {
   return (
     <>
       {verify.state === 'far' && (
         <p style={st.warn}>
-          נראה שעוד לא הגעת: המקום במרחק {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)}. צריך להיות עד {radius} מטר ממנו.
+          <b>אתה עדיין לא בנקודה.</b> עוד {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)} ל{stop.name}.{arrivalOf(stop).exact ? ' האימות הוא במקום עצמו, לא בחניה.' : ''}
         </p>
       )}
       {verify.state === 'noLocation' && (
@@ -670,7 +669,7 @@ function VerifyButtons({ stop, verify, check, radius, locStatus, admin, onArrive
 // בתחתית הרשימה: התחנה הנוכחית, כמה רחוק היא, ואמת / דלג
 function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArrived, onSkip, onOpen, compact = false }) {
   const v = useVerify(stop, lastFix, onArrived);
-  const air = userPos && hasCoords(stop) ? airKm(userPos, stop) * 1000 : null;
+  const air = arrivalCheck(userPos, stop)?.meters ?? null; // עד המקום עצמו, כמו באימות
   // ברצועת התחנות: רק הכפתורים (השם והמרחק כבר מופיעים בכרטיס)
   if (compact)
     return (
@@ -699,17 +698,17 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
 
 // כפתור "אימות נקודה" בתחתית המסך – אימות הגעה לתחנה הנוכחית
 function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
-  const { verify, check, radius } = useVerify(stop, lastFix, onArrived);
+  const { verify, check } = useVerify(stop, lastFix, onArrived);
+  const base = useSite().t('arrival.radius');
   // הכפתור "חי" רק כשנמצאים ברדיוס של התחנה (לפי המיקום האחרון); אחרת הוא דהוי, ולחיצה מסבירה שלא בטווח
   const fix = lastFix.current;
   const me = fix && Date.now() - fix.at < 60000 ? fix : userPos;
-  const meters = me && hasCoords(stop) ? airKm(me, stop) * 1000 : null;
-  const inside = meters !== null && meters - Math.min(me.accuracy || 0, 1000) <= radius;
+  const inside = !!arrivalCheck(me, stop, base)?.inside;
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       {verify.state === 'far' && !inside ? (
         <p key={verify.meters} style={{ ...st.warn, fontSize: 14, padding: '10px 12px', textAlign: 'center', animation: 'thvFarPop .3s cubic-bezier(.3,1.4,.5,1) both' }} role="status">
-          <b>אתה עדיין לא בנקודה.</b> עוד {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)} ל{stop.name}.
+          <b>אתה עדיין לא בנקודה.</b> עוד {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)} ל{stop.name}.{arrivalOf(stop).exact ? ' האימות הוא במקום עצמו, לא בחניה.' : ''}
           <style>{'@keyframes thvFarPop { from { opacity: 0; transform: translateY(12px) scale(.94); } }'}</style>
         </p>
       ) : null}
@@ -814,7 +813,7 @@ function StopCarousel({ stops, trip, current, viewed, onViewed, userPos, group, 
         const done = trip.verified[s.id];
         const wasSkipped = trip.skipped?.[s.id];
         const isCur = i === current;
-        const air = userPos && hasCoords(s) ? airKm(userPos, s) * 1000 : null;
+        const air = arrivalCheck(userPos, s)?.meters ?? null; // עד המקום עצמו, כמו באימות
         return (
           <article key={s.id} style={{ ...st.sCard, ...(isCur ? st.sCardCur : done ? st.sCardDone : wasSkipped ? { opacity: 0.75 } : null) }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -860,7 +859,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
     };
   }, [stop.id, Math.round((userPos?.lat || 0) * 100), Math.round((userPos?.lng || 0) * 100)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const air = userPos && hasCoords(stop) ? airKm(userPos, stop) * 1000 : null;
+  const air = arrivalCheck(userPos, stop)?.meters ?? null; // עד המקום עצמו, כמו באימות
 
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: isCurrent && !done ? 330 : 120 }}>

@@ -4,7 +4,9 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { arrivalOf, baseRadius, missingSpot, reachesParking, walkMeters } from '../../lib/arrival';
 import PersonalAdmin from '../../components/PersonalAdmin';
+import PersonalSent from '../../components/PersonalSent';
 import { useRouter } from '../../lib/slideRouter';
 import { REGIONS, LEVELS, TYPES } from '../../lib/adventure';
 import { TEXTS } from '../../lib/texts';
@@ -39,6 +41,7 @@ const TABS = [
   { id: 'adventures', label: 'הרפתקאות' },
   { id: 'texts', label: 'טקסטים ותמונות' },
   { id: 'users', label: 'משתמשים' },
+  { id: 'sent', label: 'הרפתקאות ששלחתי' },
   { id: 'quest', label: 'מסע' },
   { id: 'reviews', label: 'דירוגים' },
   { id: 'learning', label: 'מה למדנו' },
@@ -123,6 +126,7 @@ function Admin() {
       {tab === 'adventures' && <AdventuresTab imported={me.imported} notify={notify} />}
       {tab === 'texts' && <TextsTab notify={notify} />}
       {tab === 'users' && <UsersTab notify={notify} />}
+      {tab === 'sent' && <PersonalSent notify={notify} onSend={() => setTab('users')} />}
       {tab === 'quest' && <QuestTab notify={notify} />}
       {tab === 'learning' && <LearningTab />}
       {tab === 'reviews' && <ReviewsTab notify={notify} />}
@@ -329,6 +333,46 @@ function PhotosField({ value, onChange }) {
 // ---------------- מקומות ----------------
 const EMPTY_PLACE = { name: '', region: REGIONS[0], type: TYPES[0], difficulty: LEVELS[0], visitMinutes: 60, description: '', location: '', image: '', gallery: [], hours: '', parking: '', tips: '', equipment: '', directions: '', season: '', notes: '', spotLocation: '', radius: '', recommended: false, hidden: false, wayStop: false, roads: '', subregion: '', needsMore: false };
 
+// רדיוס האימות הכללי: כמה קרוב למעיין / לתצפית צריך להיות. מקום עם רדיוס משלו – לפי מה שכתוב בו
+function ArrivalRadius({ notify }) {
+  const site = useSite();
+  const saved = String(baseRadius(site.t('arrival.radius')));
+  const [v, setV] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setV(saved), [saved]);
+  const n = Math.round(Number(v));
+  const ok = n >= 20 && n <= 2000;
+  return (
+    <div style={{ ...st.reviewItem, display: 'grid', gap: 8 }}>
+      <b>רדיוס האימות לכל המקומות</b>
+      <span style={st.muted}>כמה מטרים מהמעיין או מהתצפית אפשר לאמת הגעה. לכל מקום אפשר לקבוע רדיוס אחר בעריכה שלו.</span>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input type="number" min="20" max="2000" step="10" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} style={{ ...st.input, width: 110 }} aria-label="רדיוס האימות במטרים" />
+        <span>מטר</span>
+        <button
+          type="button"
+          style={{ ...st.saveSm, marginInlineStart: 'auto', opacity: ok && !busy && String(n) !== saved ? 1 : 0.5 }}
+          disabled={!ok || busy || String(n) === saved}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await api('/api/admin/texts', { method: 'POST', body: JSON.stringify({ key: 'arrival.radius', value: String(n) }) });
+              await site.refresh();
+              notify(`רדיוס האימות עכשיו ${n} מטר`);
+            } catch (e) {
+              notify(e.message);
+            }
+            setBusy(false);
+          }}
+        >
+          שמירה
+        </button>
+      </div>
+      {!ok ? <span style={{ ...st.muted, color: '#C0392B' }}>בין 20 ל-2000 מטר</span> : n < 50 ? <span style={{ ...st.muted, color: '#A8430C' }}>GPS של טלפון טועה לפעמים ב-20 עד 50 מטר, אז רדיוס קטן כזה עלול לחסום מי שכן הגיע.</span> : null}
+    </div>
+  );
+}
+
 function PlacesTab({ imported, notify }) {
   const [places, setPlaces] = useState(null);
   const [q, setQ] = useState('');
@@ -338,7 +382,9 @@ function PlacesTab({ imported, notify }) {
     load();
   }, [imported]);
 
-  const shown = useMemo(() => (places || []).filter((p) => !q || p.name.includes(q) || p.region.includes(q) || p.type.includes(q)), [places, q]);
+  const [onlyMissing, setOnlyMissing] = useState(false); // רק מקומות בלי נקודה מדויקת
+  const missing = useMemo(() => (places || []).filter(missingSpot).length, [places]);
+  const shown = useMemo(() => (places || []).filter((p) => (!onlyMissing || missingSpot(p)) && (!q || p.name.includes(q) || p.region.includes(q) || p.type.includes(q))), [places, q, onlyMissing]);
 
   if (editing) {
     return (
@@ -360,6 +406,15 @@ function PlacesTab({ imported, notify }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש מקום" style={{ ...st.input, flex: 1 }} aria-label="חיפוש מקום" />
         <button type="button" style={st.add} disabled={!imported} onClick={() => setEditing({ ...EMPTY_PLACE })}>+ מקום חדש</button>
       </div>
+      {missing || onlyMissing ? (
+        <div style={{ ...st.warn, display: 'grid', gap: 8 }}>
+          <span>מקומות בלי נקודה מדויקת (המעיין או התצפית): {missing}. ההגעה אליהם מאומתת לפי החניה.</span>
+          <button type="button" style={st.ghostSm} aria-pressed={onlyMissing} onClick={() => setOnlyMissing(!onlyMissing)}>
+            {onlyMissing ? 'להציג את כל המקומות' : 'להציג רק אותם'}
+          </button>
+        </div>
+      ) : null}
+      <ArrivalRadius notify={notify} />
       {!imported && <p style={st.muted}>כדי להוסיף ולערוך מקומות, קודם מעבירים אותם לעריכה באתר (הכפתור למעלה).</p>}
       {places === null ? (
         <p style={st.muted}>טוען...</p>
@@ -370,7 +425,7 @@ function PlacesTab({ imported, notify }) {
           const inRegion = shown.filter((p) => p.region === region);
           if (!inRegion.length) return null;
           return (
-        <details key={region} open={!!q} style={st.group}>
+        <details key={region} open={!!q || onlyMissing} style={st.group}>
           <summary style={st.groupSum}>{region || 'בלי אזור'} <small style={st.muted}>({inRegion.length})</small></summary>
         <ul style={{ ...st.list, marginTop: 10 }}>
           {inRegion.map((p) => (
@@ -387,6 +442,8 @@ function PlacesTab({ imported, notify }) {
                 {p.wayStop && <span style={st.badge}>🛣️ בדרך</span>}
                 {p.needsMore && <span style={st.badgeGray}>+ עוד תחנה</span>}
                 {typeof p.lat !== 'number' && <span style={st.badgeWarn} title="אין מיקום מדויק">אין מיקום</span>}
+                {reachesParking(p) && <span style={st.badgeWarn}>אימות מהחניה</span>}
+                {typeof p.lat === 'number' && missingSpot(p) && <span style={st.badgeWarn}>חסרה נקודה</span>}
               </button>
             </li>
           ))}
@@ -442,6 +499,7 @@ function PlaceForm({ place, onCancel, onSaved }) {
   const [confirmDel, setConfirmDel] = useState(false);
   const set = (k) => (e) => setP((x) => ({ ...x, [k]: e && e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));
   const isNew = !place.id;
+  const base = useSite().t('arrival.radius'); // רדיוס האימות הכללי
 
   async function save() {
     setBusy(true);
@@ -496,13 +554,15 @@ function PlaceForm({ place, onCancel, onSaved }) {
       </label>
       <div style={st.grid2}>
         <Field label="זמן ביקור (דקות)"><input type="number" min="5" step="5" value={p.visitMinutes} onChange={set('visitMinutes')} style={st.input} inputMode="numeric" /></Field>
-        <Field label="רדיוס הגעה (מטרים)"><input type="number" min="50" step="50" value={p.radius} onChange={set('radius')} placeholder="400" style={st.input} inputMode="numeric" /></Field>
+        <Field label="רדיוס האימות (מטרים)"><input type="number" min="20" step="10" value={p.radius} onChange={set('radius')} placeholder={String(Math.round(arrivalOf({ ...p, radius: null }, base).radius))} style={st.input} inputMode="numeric" /></Field>
       </div>
+      <p style={st.muted}>ריק = הרדיוס הכללי. {missingSpot(p) ? 'למקום הזה אין עדיין נקודה מדויקת, ולכן הרדיוס נמדד מהחניה.' : p.atCar ? 'נמדד מהחניה.' : 'נמדד מהמקום עצמו.'}</p>
+      {reachesParking(p) ? <div style={st.warn}>החניה במרחק {Math.round(walkMeters(p))} מטר מהמקום, אז עם רדיוס כזה אפשר יהיה לאמת כבר מהרכב.</div> : null}
       <Field label="🅿️ מיקום החניה / נקודת הניווט (גוגל מפס)" hint="אליו מנווטים מההתחלה. בגוגל מפס: שיתוף > העתקת קישור, ומדביקים כאן">
         <input value={p.location} onChange={set('location')} style={st.input} dir="ltr" placeholder="https://maps.app.goo.gl/..." />
       </Field>
       {typeof p.lat === 'number' && <p style={st.muted}>📍 מיקום שזוהה: {p.lat.toFixed(5)}, {p.lng.toFixed(5)}</p>}
-      <Field label="📍 מיקום המקום עצמו (למשל המעיין) – לא חובה" hint="מופיע רק בתוך ההרפתקה, כשנכנסים לתחנה: כפתור ניווט לנקודה המדויקת">
+      <Field label="📍 מיקום המקום עצמו (המעיין, התצפית)" hint="כאן מאמתים את ההגעה. בלי זה האימות הוא לפי החניה. מופיע למשתמש רק בתוך ההרפתקה">
         <input value={p.spotLocation || ''} onChange={set('spotLocation')} style={st.input} dir="ltr" placeholder="https://maps.app.goo.gl/..." />
       </Field>
       {typeof p.spotLat === 'number' && <p style={st.muted}>📍 המקום עצמו: {p.spotLat.toFixed(5)}, {p.spotLng.toFixed(5)}</p>}
