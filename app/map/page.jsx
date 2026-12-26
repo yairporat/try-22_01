@@ -17,6 +17,7 @@ import Icon from '../../components/Icon';
 import ProfileButton from '../../components/ProfileButton';
 import { achievementStatus } from '../../lib/achievements';
 import { thumb } from '../../lib/img';
+import { PUZZLE_COUNT, PZ_TOTAL } from '../../components/Puzzle';
 
 export default function MapPage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function MapPage() {
   const [done, setDone] = useState([]);
   const [ratings, setRatings] = useState({ places: {} });
   const [shownRegion, setShownRegion] = useState(null); // האזור שמסומן על המפה
+  const [puzzles, setPuzzles] = useState(0); // כמה פאזלים השלמתי (הרפתקה שהושלמה = חלק)
   const [lists, setLists] = useState(false); // חלון "המקומות וההרפתקאות שלי"
   const [regionList, setRegionList] = useState(false); // רשימת כל המקומות באזור שנבחר
   const [ach, setAch] = useState({ earned: 0, total: 0 });
@@ -41,6 +43,7 @@ export default function MapPage() {
 
   useEffect(() => {
     setVisited(visitedList(loadVisited()));
+    setPuzzles(Math.floor((loadWallet().history || []).filter((h) => h.tripId).length / PZ_TOTAL));
     // הרפתקאות שסיימתי; הרפתקאות ישנות (לפני שהתחלנו לשמור) – מתוך היסטוריית המטבעות
     const list = loadDoneAdventures();
     const old = (loadWallet().history || [])
@@ -113,10 +116,13 @@ export default function MapPage() {
               </b>
               <span style={st.statLabel}>הישגים</span>
             </div>
-            <div style={st.stat}>
-              <b style={st.statBig}>{done.length}</b>
-              <span style={st.statLabel}>הרפתקאות</span>
-            </div>
+            <button type="button" style={{ ...st.stat, ...st.statBtn }} onClick={() => router.push('/book')} aria-label={`השלמתי ${puzzles} פאזלים. לספר הפאזלים`}>
+              <b style={st.statBig}>
+                {puzzles}
+                <span style={st.statOf}>/{PUZZLE_COUNT}</span>
+              </b>
+              <span style={{ ...st.statLabel, color: '#B4561B', fontWeight: 700 }}>פאזלים ‹</span>
+            </button>
           </div>
         </div>
 
@@ -328,6 +334,7 @@ const st = {
   title: { margin: 0, flex: 1, fontSize: 22, fontWeight: 800, lineHeight: 1.15, textShadow: '0 1px 0 rgba(255,255,255,.8)' },
   stats: { display: 'flex', gap: 6, pointerEvents: 'auto' },
   stat: { flex: 1, background: 'rgba(255,255,255,.92)', borderRadius: 12, padding: '5px 4px', display: 'grid', justifyItems: 'center', gap: 0, boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  statBtn: { border: '2px solid #E8782A', padding: '3px 4px', font: 'inherit', color: 'inherit', cursor: 'pointer' },
   statBig: { fontSize: 17, fontWeight: 800, fontVariantNumeric: 'tabular-nums' },
   statOf: { fontSize: '0.95rem', color: MUTED, fontWeight: 700 },
   statLabel: { fontSize: 11, color: MUTED },

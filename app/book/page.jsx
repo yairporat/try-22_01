@@ -1,7 +1,7 @@
 'use client';
 
-// ספר ההרפתקאות: ספר שמדפדפים בו. כל עמוד = פאזל עם תמונה ושם משלו.
-// כל הרפתקה שהושלמה עד הסוף = עוד חלק. הספר נפתח בפאזל שבונים עכשיו
+// ספר ההרפתקאות: ספר פתוח שמדפדפים בו. כל עמוד = פאזל עם תמונה ושם משלו.
+// כל הרפתקה שהושלמה עד הסוף = עוד חלק. נכנסים: הכריכה נפתחת לפאזל שבונים עכשיו
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from '../../lib/slideRouter';
 import TabBar from '../../components/TabBar';
@@ -29,8 +29,9 @@ export default function BookPage() {
         .reverse();
     } catch {}
     setTrips(list);
-    setPage(currentPuzzle(list.length));
+    setStart(currentPuzzle(list.length));
   }, []);
+  const [start, setStart] = useState(0); // לכאן הספר נפתח
   const onIndex = useCallback((i) => setPage(i), []);
   if (trips === null) return <main className="thv-page" dir="rtl" style={st.page} />;
 
@@ -42,53 +43,34 @@ export default function BookPage() {
   const cover = (
     <div style={st.cover}>
       <span style={st.coverFrame} aria-hidden="true" />
-      <img src="/phoenix-pin-2.png" alt="" style={{ width: 108, height: 'auto' }} />
-      <h2 style={{ margin: 0, fontSize: 30, fontWeight: 900, lineHeight: 1.15 }}>ספר ההרפתקאות</h2>
+      <img src="/phoenix-pin-2.png" alt="" style={{ width: 170, height: 'auto' }} />
+      <h2 style={{ margin: 0, fontSize: 34, fontWeight: 900, lineHeight: 1.15 }}>ספר ההרפתקאות</h2>
       <p style={{ margin: 0, fontSize: 15, opacity: 0.9 }}>
-        {done} {done === 1 ? 'הרפתקה' : 'הרפתקאות'} · {finished} {finished === 1 ? 'פאזל שלם' : 'פאזלים שלמים'}
+        {done} {done === 1 ? 'הרפתקה' : 'הרפתקאות'}
+        <br />
+        {finished} {finished === 1 ? 'פאזל שלם' : 'פאזלים שלמים'}
       </p>
     </div>
   );
 
-  function puzzlePage(k) {
+  // עמוד: למעלה השם, באמצע כל הפאזל, מתחתיו כמה חלקים נשארו, ובתחתית מספר העמוד
+  function puzzlePage(k, key) {
     const pieces = trips.slice((k - 1) * PZ_TOTAL, k * PZ_TOTAL);
     const have = pieces.length;
-    const full = have === PZ_TOTAL;
     const left = PZ_TOTAL - have;
     return (
       <div style={st.sheet}>
-        <header style={{ textAlign: 'center' }}>
-          <small style={{ color: '#A5673A', fontWeight: 700 }}>פאזל {k}</small>
-          <h2 style={st.title}>{puzzleTheme(k).name}</h2>
-        </header>
+        <h2 style={st.title}>{puzzleTheme(k).name}</h2>
         <div style={st.frame}>
-          <PuzzleBoard have={have} n={k} idPrefix={`bk${k}-`} />
+          <PuzzleBoard have={have} n={k} idPrefix={`bk${k}${key}-`} />
         </div>
-        <p style={{ margin: 0, textAlign: 'center', fontSize: 14, color: full ? '#17784F' : MUTED, fontWeight: full ? 800 : 500 }}>
-          {full
-            ? `הושלם ב-${formatDate(pieces[have - 1].date)}`
-            : k > current
-              ? `נפתח אחרי ״${puzzleTheme(k - 1).name}״`
-              : have
-                ? `${have} מתוך ${PZ_TOTAL} · עוד ${left} ${left === 1 ? 'הרפתקה' : 'הרפתקאות'} והתמונה שלמה`
-                : 'כל הרפתקה שתסיים עד הסוף תוסיף חלק לתמונה'}
-        </p>
-        {have ? (
-          <ol style={st.pieces}>
-            {pieces.map((t, i) => (
-              <li key={t.tripId} style={st.piece}>
-                <span style={st.pieceNum}>{i + 1}</span>
-                <b style={st.pieceTitle}>{t.reason || 'הרפתקה'}</b>
-                <small style={{ color: MUTED, flex: '0 0 auto' }}>{formatDate(t.date)}</small>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        {k === current ? (
-          <button type="button" style={{ ...BTN, minHeight: 48, padding: '10px 18px', marginTop: 'auto', flex: '0 0 auto' }} onClick={() => router.push('/new')}>
-            {done ? 'להרפתקה הבאה' : 'להרפתקה הראשונה'}
-          </button>
-        ) : null}
+        <div style={{ textAlign: 'center' }}>
+          <b style={{ fontSize: 19, color: left ? INK : '#17784F' }}>{!left ? 'הפאזל הושלם!' : left === 1 ? 'נשאר חלק אחד להשלמה' : `נשארו ${left} חלקים להשלמה`}</b>
+          <p style={{ margin: '4px 0 0', fontSize: 14, color: MUTED }}>
+            {!left ? formatDate(pieces[have - 1].date) : k > current ? `נפתח אחרי ״${puzzleTheme(k - 1).name}״` : 'כל הרפתקה שתשלימו מוסיפה חלק'}
+          </p>
+        </div>
+        <span style={st.pageNum}>{k}</span>
       </div>
     );
   }
@@ -104,11 +86,17 @@ export default function BookPage() {
       <FlipBook
         count={count}
         index={page}
+        start={start}
         onIndex={onIndex}
-        renderPage={(i) => (i === 0 ? cover : puzzlePage(i))}
+        cover={cover}
+        renderPage={puzzlePage}
         label={(i) => (i === 0 ? 'כריכה' : `עמוד ${i} מתוך ${count - 1}`)}
-      />
-      <TabBar active="profile" />
+      >
+        <button type="button" style={{ ...BTN, minHeight: 46, padding: '8px 16px', flex: 1, width: 'auto', height: 'auto', borderRadius: 14, fontSize: 16 }} onClick={() => router.push('/new')}>
+          {done ? 'להרפתקה הבאה' : 'להרפתקה הראשונה'}
+        </button>
+      </FlipBook>
+      <TabBar active="book" />
     </main>
   );
 }
@@ -124,13 +112,10 @@ const st = {
   head: { display: 'flex', alignItems: 'center', gap: 10 },
   back: { width: 40, height: 40, borderRadius: '50%', border: `1.5px solid ${LINE}`, background: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: INK, flex: '0 0 auto' },
   h1: { margin: 0, fontSize: 22, fontWeight: 900 },
-  cover: { position: 'absolute', inset: 0, background: 'linear-gradient(160deg,#C96A28,#9A4A18)', color: '#FFF3DE', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, textAlign: 'center', padding: 24, boxSizing: 'border-box' },
+  cover: { position: 'absolute', inset: 0, background: 'linear-gradient(160deg,#C96A28,#9A4A18)', color: '#FFF3DE', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, textAlign: 'center', padding: 18, boxSizing: 'border-box' },
   coverFrame: { position: 'absolute', inset: 14, border: '2px solid rgba(255,226,170,.6)', borderRadius: 8, pointerEvents: 'none' },
-  sheet: { position: 'absolute', inset: 0, padding: '14px 22px 14px 14px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10 },
-  title: { margin: 0, fontSize: 23, fontWeight: 900, lineHeight: 1.2 },
-  frame: { flex: '0 0 auto', width: '100%', maxWidth: 'min(420px, 38dvh)', alignSelf: 'center' },
-  pieces: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 5, alignContent: 'start', flex: '1 1 0', minHeight: 0, overflowY: 'auto', touchAction: 'pan-y' },
-  piece: { display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px dashed #E3D5BC', padding: '5px 2px' },
-  pieceNum: { width: 22, height: 22, borderRadius: 7, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
-  pieceTitle: { flex: 1, minWidth: 0, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  sheet: { position: 'absolute', inset: 0, padding: '22px 26px 12px 18px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 10, color: INK },
+  title: { margin: 0, fontSize: 28, fontWeight: 900, lineHeight: 1.15, textAlign: 'center' },
+  frame: { flex: '0 0 auto', width: '100%', maxWidth: '46dvh' },
+  pageNum: { fontSize: 15, fontWeight: 700, color: '#A5673A', borderTop: '1.5px solid #E3D5BC', minWidth: 60, textAlign: 'center', paddingTop: 6 },
 };

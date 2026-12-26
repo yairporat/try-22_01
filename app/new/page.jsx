@@ -181,6 +181,7 @@ function NewAdventure() {
       let by = r.top - window.innerHeight * 0.3;
       if (r.bottom - by > visibleBottom) by = r.bottom - visibleBottom + 12; // שורה גבוהה – שכל השורה תיראה
       if (r.top - by < 16) by = r.top - 16;
+      if (stage === 7) return; // השלב האחרון: הרווח שלמטה נסגר ומביא את המסך למקום לבד
       if (by > 4) window.scrollBy({ top: by, behavior: 'smooth' });
     }, 120);
     return () => clearTimeout(t);
@@ -475,7 +476,8 @@ function NewAdventure() {
           ) : null}
 
           {/* מקום בתחתית בזמן המילוי – כדי שהשורה הבאה תוכל לעלות לאמצע המסך */}
-          {mode && !showFind ? <div aria-hidden="true" style={{ height: '40vh', flex: '0 0 auto' }} /> : null}
+          {/* בשלב האחרון הוא נסגר בהדרגה: אם הוא נעלם בבת אחת, הדף מתקצר והמסך קופץ */}
+          {mode ? <div aria-hidden="true" className="roomBelow" style={{ height: showFind ? 0 : '40vh' }} /> : null}
 
           {/* הכפתור הוא גם פס ההתקדמות: מתמלא בכתום בכל שלב, ונפתח ללחיצה כשהכל מוכן.
               נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות) */}
@@ -523,6 +525,7 @@ function NewAdventure() {
         .stepSeg { flex: 1; height: 8px; border-radius: 99px; background: #E9E2D7; transition: background .35s; }
         .stepSeg.now { background: #F3D9BF; }
         .stepSeg.done { background: #3FAE5A; }
+        .roomBelow { flex: 0 0 auto; transition: height .6s cubic-bezier(.4,0,.2,1); }
         .reveal { animation: thvReveal .35s ease-out both; }
         @keyframes thvReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
