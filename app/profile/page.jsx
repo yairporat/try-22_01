@@ -2,6 +2,7 @@
 
 // הפרופיל האישי: הרשמה (שם ואימייל), ואחריה מטבעות, סטטיסטיקות והיסטוריית הרפתקאות.
 
+import { useSite } from '../../components/Site';
 import { createPortal } from 'react-dom';
 import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
 import { levelFor } from '../../lib/levels';
@@ -590,6 +591,7 @@ function Login({ again, google, onDone, onSignup }) {
 }
 
 function Profile({ profile, onChange }) {
+  const { admin } = useSite(); // איפוס המקומות – רק למנהל
   const router = useRouter();
   const [wallet, setWallet] = useState({ coins: 0, history: [] });
   const [visited, setVisited] = useState({});
@@ -645,7 +647,7 @@ function Profile({ profile, onChange }) {
           <span style={{ ...st.hill, right: -30, width: 170, background: '#9BD27A' }} />
           <span style={{ ...st.hill, left: 30, width: 210, background: '#7CC35E' }} />
         </div>
-        <button type="button" style={st.gear} aria-label="הגדרות וחשבון" onClick={() => setPanel('me')}>
+        <button type="button" style={admin ? { ...st.gear, marginTop: 50 } : st.gear} aria-label="הגדרות וחשבון" onClick={() => setPanel('me')}>
           <Icon name="gear" size={22} />
         </button>
         <div style={{ ...st.ring, background: `conic-gradient(#E8782A 0 ${lvl.pct}%, #EADFD0 ${lvl.pct}% 100%)` }} aria-label={`רמה ${lvl.n}`}>
@@ -973,7 +975,7 @@ function Profile({ profile, onChange }) {
               onNo={() => setConfirmOut(false)}
             />
           ) : null}
-          <ResetVisited />
+          {admin ? <ResetVisited /> : null}
           <DeleteAccount />
         </div>
         <a href="/admin" style={st.adminLink}>כניסת מנהל</a>
