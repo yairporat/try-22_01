@@ -2,6 +2,8 @@
 
 // הפרופיל האישי: הרשמה (שם ואימייל), ואחריה מטבעות, סטטיסטיקות והיסטוריית הרפתקאות.
 
+import { createPortal } from 'react-dom';
+import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
 import { levelFor } from '../../lib/levels';
 import { thumb } from '../../lib/img';
 import Icon, { achIcon } from '../../components/Icon';
@@ -16,6 +18,7 @@ import {
   loadProfile,
   restoreProfile,
   loadWallet,
+  deleteAccount,
   logout,
   ageFrom,
   googleLogin,
@@ -486,6 +489,9 @@ function SignUp({ google, onDone, onLogin }) {
           {busy ? 'שולחים קוד...' : 'הרשמה'}
         </button>
         <p style={st.note}>נשלח לכם קוד למייל לאישור (רק בהרשמה) · מתחילים עם {START_COINS} מטבעות</p>
+        <p style={st.note}>
+          מה נשמר ולמה: <a href="/privacy" style={{ color: '#B4561B', fontWeight: 700 }}>מדיניות הפרטיות</a>
+        </p>
         <button type="button" style={st.switchLink} onClick={onLogin}>כבר יש לי חשבון</button>
       </form>
     </>
@@ -943,22 +949,34 @@ function Profile({ profile, onChange }) {
             ) : null}
           </label>
           <p style={st.since}>חבר/ה מאז {formatDate(profile.createdAt)}</p>
-      {confirmOut ? (
-        <div style={st.confirm}>
-          <span>להתנתק? המטבעות והמקומות נשארים במכשיר.</span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" style={{ ...st.small, flex: 1, background: '#ee6a1f', color: '#fff' }} onClick={() => { logout(); onChange(null); }}>
-              התנתקות
-            </button>
-            <button type="button" style={{ ...st.small, flex: 1 }} onClick={() => setConfirmOut(false)}>ביטול</button>
-          </div>
         </div>
-      ) : (
-        <button type="button" style={st.logout} onClick={() => setConfirmOut(true)}>התנתקות</button>
-      )}
-      <ResetVisited />
-      <a href="/admin" style={st.adminLink}>כניסת מנהל</a>
+        <div style={st.rows}>
+          <button type="button" style={st.row} onClick={() => router.push('/privacy')}>
+            <Icon name="lock" size={20} />
+            <span style={{ flex: 1 }}>מדיניות פרטיות</span>
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button type="button" style={st.row} onClick={() => setConfirmOut(true)}>
+            <Icon name="walk" size={20} />
+            <span style={{ flex: 1 }}>התנתקות</span>
+          </button>
+          {confirmOut ? (
+            <Confirm
+              icon="walk"
+              title="בטוח שאתם רוצים להתנתק?"
+              text="המטבעות והמקומות נשארים שמורים בחשבון."
+              yes="כן, להתנתק"
+              onYes={() => {
+                logout();
+                onChange(null);
+              }}
+              onNo={() => setConfirmOut(false)}
+            />
+          ) : null}
+          <ResetVisited />
+          <DeleteAccount />
         </div>
+        <a href="/admin" style={st.adminLink}>כניסת מנהל</a>
         </Sheet>
       ) : null}
     </>
@@ -1113,7 +1131,8 @@ const st = {
   confirm: { background: '#fff4e5', borderRadius: 14, padding: 12, display: 'grid', gap: 10, fontSize: 14 },
   small: { font: 'inherit', fontWeight: 800, padding: '8px 14px', border: `2px solid ${LINE}`, borderRadius: 12, background: '#fff', cursor: 'pointer', color: INK },
   adminLink: { justifySelf: 'center', color: '#8A96A8', fontSize: 13, padding: 8, textDecoration: 'none' },
-  logout: { background: 'none', border: 0, color: MUTED, fontWeight: 700, padding: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem' },
+rows: { display: 'grid', gap: 8 },
+  row: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52, padding: '0 14px', border: `1.5px solid ${LINE}`, borderRadius: 14, background: '#fff', color: INK, font: 'inherit', fontSize: 16, fontWeight: 700, textAlign: 'right', cursor: 'pointer', boxSizing: 'border-box' },
   two: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
   likes: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
   like: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px 6px', borderRadius: 12, border: `2px solid ${LINE}`, background: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer', color: INK },
@@ -1155,8 +1174,72 @@ function ResetVisited() {
       </div>
     </div>
   ) : (
-    <button type="button" style={st.logout} onClick={() => setAsk(true)}>
-      איפוס המקומות שביקרתי בהם
+    <button type="button" style={st.row} onClick={() => setAsk(true)}>
+      <Icon name="map" size={20} />
+      <span style={{ flex: 1 }}>איפוס המקומות שביקרתי בהם</span>
     </button>
+  );
+}
+
+// חלונית "בטוח?" מעל ההגדרות. מצוירת ישר בגוף הדף, כדי שתכסה את כל המסך
+function Confirm({ icon, title, text, yes, onYes, onNo, danger = false, busy = false, error = '' }) {
+  return createPortal(
+    <MessageBox
+      icon={icon}
+      title={title}
+      label={title}
+      actions={[
+        { label: yes, onClick: onYes, danger, disabled: busy },
+        { label: 'ביטול', onClick: onNo, soft: true, disabled: busy },
+      ]}
+    >
+      <p style={MSG_TEXT}>{text}</p>
+      {error ? (
+        <p role="alert" style={{ ...MSG_TEXT, color: '#B42318', fontWeight: 700 }}>
+          {error}
+        </p>
+      ) : null}
+    </MessageBox>,
+    document.body
+  );
+}
+
+// מחיקת החשבון לצמיתות, אחרי אישור בחלונית
+function DeleteAccount() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function remove() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    const r = await deleteAccount();
+    if (!r.error) return window.location.replace('/welcome?deleted=1');
+    setError(r.error);
+    setBusy(false);
+  }
+  return (
+    <>
+      <button type="button" style={{ ...st.row, color: '#B42318' }} onClick={() => setOpen(true)}>
+        <Icon name="users" size={20} />
+        <span style={{ flex: 1 }}>מחיקת חשבון</span>
+      </button>
+      {open ? (
+        <Confirm
+          icon="users"
+          title="בטוח שאתם רוצים למחוק את החשבון?"
+          text="יימחקו הפרופיל, המטבעות, המפה, ההרפתקאות, הפאזלים, הדירוגים והתמונות שהעליתם. הרפתקה קבוצתית שיצרתם תיסגר גם לחברים. אי אפשר לשחזר."
+          yes={busy ? 'מוחקים...' : 'כן, למחוק לצמיתות'}
+          danger
+          busy={busy}
+          error={error}
+          onYes={remove}
+          onNo={() => {
+            setOpen(false);
+            setError('');
+          }}
+        />
+      ) : null}
+    </>
   );
 }

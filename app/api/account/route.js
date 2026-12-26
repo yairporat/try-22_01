@@ -1,10 +1,12 @@
 // הנתונים של המשתמש בשרת, כדי שיעברו בין מכשירים.
 // GET – הנתונים של המשתמש המחובר (לפי עוגיית "לזכור אותי"). POST – שמירת הנתונים מהמכשיר.
+// DELETE – מחיקת החשבון וכל הנתונים לצמיתות.
 // אפשר לקרוא ולשמור רק את החשבון של העוגייה – כלומר רק אחרי התחברות עם האימייל באותו מכשיר.
 
 import { cleanProfile, getAccount, saveAccountData, updateAccountInfo, usernameTaken, USERNAME_RE } from '../../../lib/accounts';
 import { safeError } from '../../../lib/db';
-import { cookieUser } from '../../../lib/session';
+import { clearSessionCookie, cookieUser } from '../../../lib/session';
+import { deleteAccount } from '../../../lib/deleteAccount';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,8 +33,13 @@ export async function POST(request) {
   } catch {}
   if (String(b.email || '').toLowerCase() !== u.email) return Response.json({ error: 'חשבון אחר' }, { status: 403 });
   try {
-    if ((await getAccount(u.email))?.blocked) return Response.json({ error: 'החשבון חסום', blocked: true }, { status: 403 });
-  } catch {}
+    const a = await getAccount(u.email);
+    if (a?.blocked) return Response.json({ error: 'החשבון חסום', blocked: true }, { status: 403 });
+    // החשבון נמחק ממכשיר אחר: לא יוצרים אותו מחדש מהנתונים שנשארו בטלפון הזה
+    if (!a) return Response.json({ error: 'החשבון נמחק', deleted: true }, { status: 410 });
+  } catch (e) {
+    return Response.json({ error: safeError(e) }, { status: 500 });
+  }
   // עדכון פרטי פרופיל (שם, שם משתמש, עיר, תמונה...)
   if (b.info) {
     try {
@@ -52,5 +59,21 @@ export async function POST(request) {
     return Response.json({ ok: true, updatedAt });
   } catch (e) {
     return Response.json({ error: safeError(e) }, { status: 500 });
+  }
+}
+
+// { confirm: 'delete' } – נשלח רק אחרי שהמשתמש אישר במסך
+export async function DELETE(request) {
+  const u = cookieUser(request);
+  if (!u) return Response.json({ error: 'צריך להתחבר מחדש כדי למחוק את החשבון' }, { status: 401 });
+  const b = await request.json().catch(() => ({}));
+  if (b.confirm !== 'delete' || String(b.email || '').toLowerCase() !== u.email) return Response.json({ error: 'המחיקה לא אושרה' }, { status: 400 });
+  try {
+    if ((await getAccount(u.email))?.blocked) return Response.json({ error: 'החשבון חסום. כדי למחוק אותו פנו למנהל האתר.' }, { status: 403 });
+    await deleteAccount(u.email);
+    return Response.json({ ok: true }, { headers: { 'Set-Cookie': clearSessionCookie() } });
+  } catch (e) {
+    console.error('delete account:', safeError(e));
+    return Response.json({ error: 'המחיקה לא הושלמה. נסו שוב בעוד רגע.' }, { status: 500 });
   }
 }

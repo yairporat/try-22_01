@@ -13,6 +13,7 @@ export default function WelcomePage() {
 
   const [checking, setChecking] = useState(true);
   const [blocked, setBlocked] = useState(false);
+  const [deleted, setDeleted] = useState(false); // החשבון נמחק
 
   // מי שכבר רשום (במכשיר או בעוגייה) – ישר למסך הראשי
   useEffect(() => {
@@ -22,6 +23,7 @@ export default function WelcomePage() {
       setChecking(false);
       return;
     }
+    if (new URLSearchParams(window.location.search).get('deleted') === '1') setDeleted(true);
     restoreProfile().then((p) => (p ? router.replace('/') : setChecking(false)));
   }, [router]);
 
@@ -39,6 +41,11 @@ export default function WelcomePage() {
         <span style={st.name} dir="ltr">THE HIDDEN VALLEY</span>
       </h1>
       <T k="welcome.sub" as="p" style={st.sub} />
+      {deleted && (
+        <p role="status" style={{ margin: 0, background: '#E9F7F0', color: '#14724C', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
+          החשבון וכל הנתונים נמחקו. תודה שטיילתם איתנו.
+        </p>
+      )}
       {blocked && (
         <p role="alert" style={{ margin: 0, background: '#FDECEC', color: '#C0392B', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
           החשבון שלך חסום. לפרטים פנו למנהל האתר.
