@@ -1,7 +1,7 @@
 'use client';
 
 // חלון הודעה אחיד לאפליקציה: אותו גופן, אותם גדלים ואותם כפתורים בכל ההודעות
-// ("לא נמצאה הרפתקה", "כבר הייתם בכל המקומות" וכו'). actions: [{ label, onClick, soft }]
+// ("לא נמצאה הרפתקה", "כבר הייתם בכל המקומות" וכו'). actions: [{ label, onClick, soft, danger, disabled }]
 import Icon from './Icon';
 import { BTN, BTN_SOFT } from '../lib/ui';
 
@@ -15,7 +15,7 @@ export default function MessageBox({ icon = 'map', title, children, actions = []
         <h2 style={st.title}>{title}</h2>
         {children}
         {actions.filter(Boolean).map((a) => (
-          <button key={a.label} type="button" style={a.soft ? BTN_SOFT : BTN} onClick={a.onClick}>
+          <button key={a.label} type="button" disabled={a.disabled} style={{ ...(a.soft ? BTN_SOFT : BTN), ...(a.danger ? { background: '#D92D20' } : null), ...(a.disabled ? { opacity: 0.55 } : null) }} onClick={a.onClick}>
             {a.label}
           </button>
         ))}

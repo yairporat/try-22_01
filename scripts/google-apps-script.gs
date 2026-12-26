@@ -26,6 +26,13 @@ function doGet(e) {
     });
     return ContentService.createTextOutput(JSON.stringify({ sent: true })).setMimeType(ContentService.MimeType.JSON);
   }
+  // משתמש מחק את החשבון: מוחקים אותו גם מהלשונית "נרשמים"
+  if (p.kind === 'forget' && p.email) {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('נרשמים');
+    const rows = sheet ? sheet.getDataRange().getValues() : [];
+    for (let i = rows.length - 1; i > 0; i--) if (String(rows[i][2]).toLowerCase() === p.email.toLowerCase()) sheet.deleteRow(i + 1);
+    return ok();
+  }
   return ContentService.createTextOutput(JSON.stringify({ sent: false })).setMimeType(ContentService.MimeType.JSON);
 }
 

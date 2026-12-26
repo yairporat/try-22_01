@@ -3,9 +3,7 @@
 // הסרגל התחתון לכל העמודים: מומלצים (⭐) · מפה · [+ הרפתקאה חדשה] · מסע (התיבה) · פרופיל. המועדפים – דרך הפרופיל
 // הכפתור העגול באמצע פותח את מסך "הרפתקאה חדשה".
 
-import { useEffect, useRef, useState } from 'react';
-import { useRouter as usePlainRouter } from 'next/navigation';
-import { installTabSwipe } from '../lib/swipeTabs';
+import { useEffect, useState } from 'react';
 import { useRouter } from '../lib/slideRouter';
 import { useSite } from './Site';
 import { activeTrip } from '../lib/history';
@@ -41,22 +39,8 @@ const SIDE_B = [
   { id: 'profile', href: '/profile' },
 ];
 
-// החלקה ימינה / שמאלה על המסך עוברת בין הדפים, לפי הסדר בסרגל: בית → מפה → הרפתקאה חדשה → מועדפים → פרופיל
-const ORDER = [...SIDE_A, { id: 'new', href: '/new' }, ...SIDE_B];
-
-// לא מחליקים בין דפים כשההחלקה התחילה על מפה, שדה טקסט, שורה שמחליקים כדי למחוק, או רשימה שגוללת הצידה
-function blocksSwipe(el) {
-  for (let n = el; n && n !== document.body; n = n.parentElement) {
-    if (n.matches?.('.leaflet-container, .maplibregl-map, input, textarea, select, [data-noswipe], [role="dialog"]')) return true;
-    const ox = getComputedStyle(n).overflowX;
-    if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
-  }
-  return false;
-}
-
 export default function TabBar({ active }) {
   const router = useRouter();
-  const plainRouter = usePlainRouter(); // להחלקה באצבע – ההחלקה עצמה ב-lib/swipeTabs.js
   // טוענים מראש את המסכים של הלשוניות – כדי שהמעבר ביניהם יהיה מיידי
   useEffect(() => {
     ['/new', '/recommended', '/map', '/quest', '/profile', '/adventure', '/adventure/go'].forEach((h) => {
@@ -69,23 +53,6 @@ export default function TabBar({ active }) {
   // יש הרפתקה פעילה – הכפתור העגול באמצע הופך לירוק ומחזיר אליה (במקום "הרפתקה חדשה")
   const [trip, setTrip] = useState(false);
   useEffect(() => setTrip(!!activeTrip()), [active]);
-
-  const nav = useRef(null);
-  useEffect(() => {
-    const i = ORDER.findIndex((x) => x.id === active);
-    if (i < 0) return undefined;
-    return installTabSwipe({
-      nav: nav.current,
-      router: plainRouter,
-      blocked: blocksSwipe,
-      neighbor: (dir) => {
-        const x = ORDER[i + dir];
-        if (!x) return null;
-        const btn = nav.current?.querySelector(`[data-tab="${x.id}"]`);
-        return { href: x.href, label: t(`tabs.${x.id}`), icon: btn?.querySelector('svg') };
-      },
-    });
-  }, [active, plainRouter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tab = (x) => {
     const on = x.id === active;
@@ -107,7 +74,7 @@ export default function TabBar({ active }) {
   };
 
   return (
-    <nav ref={nav} style={s.wrap} aria-label="ניווט ראשי">
+    <nav style={s.wrap} aria-label="ניווט ראשי">
       <style>{'@keyframes thvTripPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,160,107,.45)}50%{box-shadow:0 0 0 10px rgba(34,160,107,0)}}@media (prefers-reduced-motion: reduce){button{animation:none!important}}'}</style>
       <div style={s.bar}>
         {SIDE_A.map(tab)}

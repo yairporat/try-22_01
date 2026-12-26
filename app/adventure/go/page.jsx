@@ -4,7 +4,7 @@
 // ומלבן עם הזמן, התחנות והנקודות + עצירה (הזמן נעצר) וסיום ואימות נקודות. מנהל יכול לאמת בלי להיות במקום.
 // בסוף: דירוג ההרפתקה שורה אחרי שורה, ואז סיכום עם המסלול המצויר והציפור שעפה בו.
 
-import { thumb } from '../../../lib/img';
+import { thumb, shrinkPhoto } from '../../../lib/img';
 import FlyingLoader from '../../../components/FlyingLoader';
 import Icon, { achIcon } from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -954,23 +954,6 @@ function Modal({ children, onClose }) {
 }
 
 // תמונה של מטייל: מקטינים במכשיר (עד 1280 פיקסלים) ומעלים
-function shrinkPhoto(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error('no blob'))), 'image/jpeg', 0.82);
-    };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
-  });
-}
-
 // rated: הדירוג שכבר נתתי לתחנה. אחרי שדירגו פעם אחת – אפשר רק להוסיף תמונות, לא לדרג שוב
 function RateModal({ stop, onSave, onSkip, rated = null, onClose = null }) {
   const [photos, setPhotos] = useState([]); // קישורים לתמונות שהועלו

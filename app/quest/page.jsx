@@ -5,7 +5,7 @@
 // בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
 
 import ProfileButton from '../../components/ProfileButton';
-import { thumb } from '../../lib/img';
+import { thumb, shrinkPhoto } from '../../lib/img';
 import Icon, { typeIcon, achIcon } from '../../components/Icon';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FlyingLoader from '../../components/FlyingLoader';
@@ -538,7 +538,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', new File([await shrinkPhoto(file)], 'photo.jpg', { type: 'image/jpeg' }));
       const res = await fetch('/api/photos', { method: 'POST', body: fd });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error);
