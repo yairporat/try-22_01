@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from '../lib/slideRouter';
 import { useSite } from './Site';
 import { activeTrip } from '../lib/history';
+import { warmRecommended } from '../lib/recommended';
 
 const ICONS = {
   // "מומלצים" – כוכב
@@ -49,6 +50,12 @@ export default function TabBar({ active }) {
       } catch {}
     });
   }, [router]);
+  // מכינים את מסך המומלצים ברקע, אחרי שהמסך הנוכחי נטען
+  useEffect(() => {
+    if (active === 'home') return undefined;
+    const id = setTimeout(warmRecommended, 1500);
+    return () => clearTimeout(id);
+  }, [active]);
   const { t } = useSite();
   // יש הרפתקה פעילה – הכפתור העגול באמצע הופך לירוק ומחזיר אליה (במקום "הרפתקה חדשה")
   const [trip, setTrip] = useState(false);

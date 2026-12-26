@@ -6,9 +6,9 @@
 import ProfileButton from '../../components/ProfileButton';
 import { thumb } from '../../lib/img';
 import Icon from '../../components/Icon';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from '../../lib/slideRouter';
-import { restoreProfile, loadWallet, START_COINS } from '../../lib/profile';
+import { loadProfile, restoreProfile, loadWallet, START_COINS } from '../../lib/profile';
 import TabBar from '../../components/TabBar';
 import { T, useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
@@ -16,7 +16,9 @@ import { activeTrip } from '../../lib/history';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
 import PlaceInfo from '../../components/PlaceInfo';
+import { cachedRecommended, loadRecommended, loadRecommendedTimes } from '../../lib/recommended';
 
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const score = (r) => (r?.count ? (r.avg * r.count + 3.6 * 3) / (r.count + 3) : 0);
 const rank = (ids, id) => {
@@ -29,7 +31,7 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jer
 function useDailyOrder(ready, adv, places) {
   const [order, setOrder] = useState({ adv, places });
   const key = adv.join(',') + '|' + places.join(',');
-  useEffect(() => {
+  useBeforePaint(() => {
     if (!ready) return;
     let saved = null;
     try {
@@ -61,6 +63,20 @@ export default function Home() {
   const [places, setPlaces] = useState(null); // מקומות מומלצים
   const [openPlace, setOpenPlace] = useState(null);
 
+  const show = (d) => {
+    if (d.curated) setCurated(d.curated);
+    setPlaces(d.places);
+    setRatings(d.ratings);
+    setRatingsLoaded(true);
+  };
+  // מה שנשמר מהפעם הקודמת מוצג מיד, לפני שהמסך מצויר
+  useBeforePaint(() => {
+    const c = cachedRecommended();
+    if (c) show(c);
+    setUserName(loadProfile()?.name || '');
+    setCoins(loadWallet().coins);
+    setTrip(activeTrip());
+  }, []);
   useEffect(() => {
     // משתמש חדש – קודם מסך הפתיחה וההרשמה. מי שכבר נרשם נכנס ישר
     restoreProfile().then((p) => {
@@ -68,18 +84,20 @@ export default function Home() {
       else setUserName(p.name || '');
     });
     setCoins(loadWallet().coins);
-    fetch('/api/curated').then((r) => r.json()).then(setCurated).catch(() => setCurated([]));
+    let timed = false; // הזמנים "מכאן" כבר הגיעו
+    const fresh = loadRecommended().then((d) => {
+      show(timed ? { ...d, curated: null } : d);
+    });
     // הזמן של כל הרפתקה – מהמקום שבו אני נמצא (כל הטיול, כולל הנסיעות)
     resolveOrigin()
-      .then((o) => (o ? fetch(`/api/curated?olat=${o.lat.toFixed(5)}&olng=${o.lng.toFixed(5)}`).then((r) => r.json()) : null))
-      .then((d) => Array.isArray(d) && d.length && setCurated(d))
+      .then((o) => (o ? loadRecommendedTimes(o) : null))
+      .then((d) => {
+        if (!d) return;
+        timed = true;
+        setCurated(d);
+      })
       .catch(() => {});
-    fetch('/api/ratings')
-      .then((r) => r.json())
-      .then(setRatings)
-      .catch(() => {})
-      .finally(() => setRatingsLoaded(true));
-    fetch('/api/places').then((r) => r.json()).then((d) => setPlaces(Array.isArray(d) ? d : [])).catch(() => setPlaces([]));
+    fresh.catch(() => {});
     setTrip(activeTrip());
   }, [router]);
 
@@ -172,7 +190,16 @@ export default function Home() {
         )}
         </section>
         {/* מקומות מומלצים – לחיצה פותחת את הפרטים */}
-        {topPlaces.length ? (
+        {places === null ? (
+          <section className="placeSection" aria-hidden="true">
+            <h2 className="sectionTitle">מקומות מומלצים</h2>
+            <div className="placeRow">
+              <div className="placeCard skeleton" />
+              <div className="placeCard skeleton" />
+              <div className="placeCard skeleton" />
+            </div>
+          </section>
+        ) : topPlaces.length ? (
           <section className="placeSection">
             <h2 className="sectionTitle">מקומות מומלצים</h2>
             {/* גוללים ימינה-שמאלה */}
@@ -234,19 +261,19 @@ export default function Home() {
         .placeRow::-webkit-scrollbar { display: none; }
         .placeRow .placeCard { flex: 0 0 46%; max-width: 220px; scroll-snap-align: start; }
         .placeCard { background: #fff; border: 1.5px solid #E6DED2; border-radius: 20px; padding: 8px; display: grid; gap: 4px; text-align: start; cursor: pointer; box-shadow: none; }
-        .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #DDF0F7 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #F1EAE0 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
         .placeName { font-size: 16px; font-weight: 700; padding: 0 4px; }
         .placeMeta { font-size: 13px; color: var(--muted); padding: 0 4px 4px; }
         .placeCard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
         .cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
         .cards::-webkit-scrollbar { display: none; }
         .card { flex: 0 0 70%; max-width: 290px; scroll-snap-align: start; background: #fff; border: 1.5px solid #E6DED2; border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: none; }
-        .pic { display: block; position: relative; aspect-ratio: 1 / 0.7; border-radius: 18px; background: #DDF0F7 center / cover no-repeat; }
+        .pic { display: block; position: relative; aspect-ratio: 1 / 0.7; border-radius: 18px; background: #F1EAE0 center / cover no-repeat; }
         .badge { position: absolute; top: 10px; right: 10px; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: var(--blueDark); }
         .cbody { display: grid; gap: 4px; padding: 0 6px 6px; }
         .cname { font-size: 17px; font-weight: 700; }
         .cmeta { font-size: 14px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
-        .skeleton { aspect-ratio: 1 / 0.85; border-radius: 24px; background: linear-gradient(90deg, #E4ECF2, #F3F7FA, #E4ECF2); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+        .skeleton { aspect-ratio: 1 / 0.85; border-radius: 24px; background: linear-gradient(90deg, #F1EAE0, #FAF6F0, #F1EAE0); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
         @keyframes sk { to { background-position: -200% 0; } }
         .addPic { display: flex !important; align-items: center; justify-content: center; font-size: 48px; color: var(--orange); background: #fff; border: 3px dashed #F7B48A; }
         .empty { margin: 0; padding: 24px; background: #fff; border-radius: 22px; color: var(--muted); text-align: center; }
@@ -275,7 +302,7 @@ export default function Home() {
           .cbody { gap: 2px; padding: 0 6px 4px; }
           .cname { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
           .cmeta { font-size: 13px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-          .skeleton { aspect-ratio: auto; flex: 0 0 72%; }
+          .skeleton { aspect-ratio: auto; }
           .placeCard { min-height: 0; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 2px; padding: 6px; }
           .placePic { aspect-ratio: auto; min-height: 0; }
           .placeName { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

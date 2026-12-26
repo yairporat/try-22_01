@@ -1,5 +1,5 @@
 import { AREAS, areaOf, normalizeRegion } from '../../../lib/regions';
-import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning } from '../../../lib/adventure';
+import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning, durationLimit } from '../../../lib/adventure';
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
@@ -70,13 +70,22 @@ export async function GET(request) {
   const seenIds = new Set((q.get('exclude') || '').split(',').filter(Boolean));
   let regionParam = AREAS[asked] && AREAS[asked].includes(stopRegion) ? stopRegion : pickRegion(asked, places.filter((p) => !seenIds.has(p.id)), origin);
   // מה שנלמד מהמשוב של המטיילים – משפיע על בחירת המקומות והשילובים
-  setLearning(await getLearning(places).catch(() => null));
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
   // ובתאריך (?date=2026-12-20), ברירת מחדל – היום
   const departAt = departureOn(q.get('date'), q.get('depart')).toISOString();
   // טיול בכיוון אחד: הדרך הכי מהירה בשעת היציאה (TomTom, עם פקקים – כמו Waze). התחנות נבחרות לאורכה
   const fastest = end ? await fastestRoute(origin, end, departAt) : null;
+  const learning = await getLearning(places).catch(() => null);
+  // המנוע שומר את פרטי הטיול בזיכרון משותף: אחרי כל המתנה לשרת אחר מגדירים אותם שוב,
+  // כדי שחיפוש של משתמש אחר שרץ באותו רגע לא יתערבב
+  const build = (choice) => {
+    setTripEnd(end);
+    setTripPath(fastest?.points || null);
+    setLearning(learning);
+    return findAdventure(places, choice);
+  };
   setTripPath(fastest?.points || null);
+  setLearning(learning);
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור
   let region = regionParam;
   const withWay = async (adv) => {
@@ -105,7 +114,8 @@ export async function GET(request) {
     }
     // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
     wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
-    const [route, plan] = await Promise.all([q.get('noRoute') === '1' ? null : routeLine(origin, stops, end), realTimes(adv.plan, origin, stops, end, departAt)]);
+    const [route, plan] = await Promise.all([q.get('noRoute') === '1' ? null : routeLine(origin, stops, end), adv.realPlan || realTimes(adv.plan, origin, stops, end, departAt)]);
+    delete adv.realPlan;
     if (plan) {
       adv = { ...adv, plan, totalMinutes: plan.visitMinutes + plan.betweenMinutes };
       if (adv.fit) adv.fit = { ...adv.fit, totalMinutes: plan.totalMinutes };
@@ -181,14 +191,14 @@ export async function GET(request) {
     };
     // "רק מקומות חדשים" ואין אף מקום חדש – גם באף אחד מתתי-האזורים (כשביקשו אזור שלם)
     const checkRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
-    if (exclude.length && checkRegions.some((r) => places.some((p) => p.region === r)) && checkRegions.every((r) => !places.some((p) => p.region === r) || findAdventure(places, { ...choice, region: r }).noFresh)) return Response.json({ noFresh: true, region: AREAS[asked] ? asked : regionParam, ...freshInfo(places, checkRegions, exclude) });
+    if (exclude.length && checkRegions.some((r) => places.some((p) => p.region === r)) && checkRegions.every((r) => !places.some((p) => p.region === r) || build({ ...choice, region: r }).noFresh)) return Response.json({ noFresh: true, region: AREAS[asked] ? asked : regionParam, ...freshInfo(places, checkRegions, exclude) });
     const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
     // בונים כמה הרפתקאות שונות לפי הבחירה, ומשאירים את אלה ש-accept מאשר
     const collect = (ch, accept, tries = 20) => {
       const seen = new Set();
       const out = [];
       for (let i = 0; i < tries && out.length < 8; i++) {
-        const a = findAdventure(places, ch);
+        const a = build(ch);
         if (!a.stops?.length || !accept(a)) continue;
         const key = a.stops.map((s) => s.id).sort().join(',');
         if (seen.has(key)) continue;
@@ -267,7 +277,7 @@ export async function GET(request) {
         })
         .sort((x, y) => x.penalty - y.penalty || y.rank - x.rank);
       if (found.length) {
-        const probe = findAdventure(places, { ...choice, noSuggestion: true });
+        const probe = build({ ...choice, noSuggestion: true });
         const why = probe.fit?.why || probe.styleFallback?.why;
         notice = `${why ? `${why} ` : 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם. '}הנה הכי קרובות, מהכי מתאימה ומטה.`;
       }
@@ -348,7 +358,7 @@ export async function GET(request) {
       departAt,
       exclude,
   };
-  let adv = findAdventure(places, base);
+  let adv = build(base);
   // ביקשו אזור שלם (צפון / מרכז / דרום): בונים הרפתקה בכל אחד מתתי-האזורים, ולוקחים את הכי רלוונטית –
   // שנכנסת בזמן, עם המקומות הכי טובים (לפי הדירוגים), והכי פחות נסיעה
   if (AREAS[asked] && !AREAS[asked].includes(stopRegion)) {
@@ -364,7 +374,7 @@ export async function GET(request) {
     const cands = [adv];
     for (const r of AREAS[asked]) {
       if (r === base.region || !places.some((p) => p.region === r)) continue;
-      cands.push(findAdventure(places, { ...base, region: r }));
+      cands.push(build({ ...base, region: r }));
     }
     const scoredCands = cands.map((a) => ({ a, v: rel(a) })).filter((c) => Number.isFinite(c.v));
     if (scoredCands.length) {
@@ -394,12 +404,45 @@ export async function GET(request) {
       const far = await bigDetours(origin, end, adv.stops, fastest.minutes, departAt);
       if (!far.length) break;
       tooFar.push(...far);
-      const next = findAdventure(places, { ...base, exclude: [...exclude, ...tooFar] });
+      const next = build({ ...base, exclude: [...exclude, ...tooFar] });
       if (!next.stops?.length) break;
       adv = next;
     }
   }
+  // הזמן האמיתי ארוך מהזמן שבחרו? בונים הרפתקה קצרה יותר
+  // ביקשו אזור שלם (צפון / מרכז / דרום) ובתת-האזור הזה אין קצרה יותר – גם בשאר תתי-האזורים
+  const subs = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked].filter((r) => r !== adv.region && places.some((p) => p.region === r)).sort(() => Math.random() - 0.5) : [];
+  if (origin && !base.untimed) adv = await inRealTime(adv, (a) => realTimes(a.plan, origin, a.stops, end, departAt), (slack, i) => build({ ...base, region: i < 3 || !subs.length ? adv.region : subs[i % subs.length], style: adv.style || base.style, slack, noSuggestion: true, noFallback: true }));
   return withWay(adv);
+}
+
+// המנוע בוחר תחנות לפי הערכת נסיעה. כאן בודקים בזמני הנסיעה האמיתיים, ואם ההרפתקה חורגת מהזמן שבחרו –
+// בונים שוב בתוך פחות זמן (עד 3 פעמים). אם אי אפשר – לוקחים את הכי קצרה, ושואלים את המשתמש (fit: over)
+async function inRealTime(adv, real, again) {
+  const limit = adv?.fit ? adv.fit.limitMinutes : adv?.surprise && adv.plan?.origin ? durationLimit(adv.chosen) : null;
+  if (!limit || !adv.stops?.length || (adv.fit && !adv.fit.fits)) return adv;
+  const allowed = limit >= 600 ? 30 : 15;
+  let best = null;
+  let slack = 0;
+  let a = adv;
+  for (let round = 0; round < 4; round++) {
+    const plan = (await real(a)) || a.plan;
+    const over = plan.totalMinutes - limit;
+    if (!best || over < best.over) best = { a, plan, over };
+    if (over <= allowed || round === 3) break;
+    // בכמה ההערכה טעתה – בזה מקצרים. (לפחות דקה: מבטל גם את החריגה שמותרת ביום שלם)
+    slack = Math.max(slack + 5, plan.totalMinutes - a.plan.totalMinutes, 1);
+    a = null;
+    for (let i = 0; i < 6 && !a; i++) {
+      const next = again(slack, i);
+      if (next?.stops?.length && (!next.fit || next.fit.fits)) a = next;
+    }
+    if (!a) break;
+  }
+  const out = { ...best.a, realPlan: best.plan };
+  if (best.a !== adv && adv.styleFallback) out.styleFallback = adv.styleFallback;
+  if (out.fit) out.fit = { ...out.fit, limitMinutes: limit, overMinutes: Math.max(0, best.over), ...(best.over > allowed ? { fits: false, reason: 'over', suggestion: null } : null) };
+  return out;
 }
 
 const MAX_DETOUR_MIN = 25;
