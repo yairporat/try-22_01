@@ -3,7 +3,6 @@
 // הפרופיל האישי: הרשמה (שם ואימייל), ואחריה מטבעות, סטטיסטיקות והיסטוריית הרפתקאות.
 
 import { levelFor } from '../../lib/levels';
-import { PuzzleBoard, PZ_TOTAL, puzzleState } from '../../components/Puzzle';
 import { thumb } from '../../lib/img';
 import Icon, { achIcon } from '../../components/Icon';
 import { useEffect, useState } from 'react';
@@ -789,36 +788,6 @@ function Profile({ profile, onChange }) {
         </div>
       </section>
 
-      {/* ספר ההרפתקאות – הפאזלים */}
-      {(() => {
-        const { inPuzzle, n } = puzzleState(adventures);
-        const have = adventures && inPuzzle === PZ_TOTAL ? 0 : inPuzzle;
-        const cur = adventures && inPuzzle === PZ_TOTAL ? n + 1 : n;
-        return (
-          <button type="button" style={st.bookCard} onClick={() => router.push('/book')}>
-            <span style={st.bookThumb} aria-hidden="true">
-              <PuzzleBoard have={have} n={cur} idPrefix="pf" />
-            </span>
-            <span style={{ flex: 1, display: 'grid', gap: 4, textAlign: 'right' }}>
-              <b style={{ fontSize: 16 }}>ספר ההרפתקאות</b>
-              <small style={{ color: MUTED, fontSize: 13 }}>
-                פאזל {cur} ·{' '}
-                <bdi dir="ltr">
-                  {have}/{PZ_TOTAL}
-                </bdi>{' '}
-                חלקים
-              </small>
-              <span style={st.mapBar}>
-                <span style={{ ...st.mapFill, width: `${(have / PZ_TOTAL) * 100}%`, background: '#E8782A' }} />
-              </span>
-            </span>
-            <span style={{ color: MUTED, fontSize: 20 }} aria-hidden="true">
-              ‹
-            </span>
-          </button>
-        );
-      })()}
-
       {/* המפה שלי */}
       <button type="button" style={st.mapCard} onClick={() => router.push('/map')}>
         <span style={st.mapIcon} aria-hidden="true">
@@ -1046,8 +1015,6 @@ const LINE = '#E6DED2';
 const card = { background: '#fff', border: `2px solid ${LINE}`, boxShadow: 'none', borderRadius: 22 };
 
 const st = {
-  bookCard: { display: 'flex', alignItems: 'center', gap: 12, background: 'linear-gradient(135deg,#FFF6E8,#FFFFFF)', borderRadius: 18, border: '1.5px solid #F1D9A8', padding: '10px 12px', cursor: 'pointer', fontFamily: 'inherit', color: INK, width: '100%' },
-  bookThumb: { width: 92, flex: '0 0 auto', display: 'block' },
   pHero: { position: 'relative', display: 'grid', justifyItems: 'center', gap: 8, margin: '-22px -18px 0', paddingBottom: 4 },
   sky: { position: 'relative', width: '100%', height: 'calc(96px + env(safe-area-inset-top, 0px))', background: '#BFE3F2', overflow: 'hidden' },
   hill: { position: 'absolute', bottom: -34, height: 68, borderRadius: '50%' },
