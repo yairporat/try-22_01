@@ -1,7 +1,8 @@
 'use client';
 
-// גלגלת בחירה (כמו בשעון של האייפון): גוללים, והפריט שבאמצע נבחר
+// גלגלת בחירה (כמו בשעון של האייפון): גוללים, והפריט שבאמצע נבחר. על כל שורה שעוברת באמצע נשמע "תיק"
 import { useEffect, useRef } from 'react';
+import { playTick } from '../lib/sounds';
 
 const ROW = 42;
 const VISIBLE = 5;
@@ -9,12 +10,19 @@ const VISIBLE = 5;
 export default function WheelPicker({ items, value, onChange, label, style }) {
   const ref = useRef(null);
   const timer = useRef(null);
+  const row = useRef(null); // השורה שבאמצע עכשיו
   const idx = Math.max(0, items.findIndex((x) => x.value === value));
   // גוללים לפריט שנבחר כשהגלגלת נפתחת / הרשימה משתנה
   useEffect(() => {
+    row.current = idx; // הגלגלת זזה לבד – בלי צליל
     if (ref.current) ref.current.scrollTop = idx * ROW;
   }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const onScroll = () => {
+    const at = Math.min(items.length - 1, Math.max(0, Math.round((ref.current?.scrollTop || 0) / ROW)));
+    if (at !== row.current) {
+      row.current = at;
+      playTick();
+    }
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const el = ref.current;

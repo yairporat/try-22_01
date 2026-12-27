@@ -43,7 +43,7 @@ export default function FlyingLoader({ text = 'טוען...' }) {
           99%, 100% { transform: scaleX(-1); }
         }
         @keyframes thvFloat { 0%, 100% { transform: translateY(4px); } 50% { transform: translateY(-6px); } }
-        .thv-ltext { margin: 0; color: #6B6157; font-size: 15px; text-align: center; padding: 0 20px; }
+        .thv-ltext { margin: 0; font-family: "Rubik", "Heebo", system-ui, sans-serif; color: #6B6157; font-size: 15px; text-align: center; padding: 0 20px; }
         @media (prefers-reduced-motion: reduce) {
           .thv-lane { animation: none; left: 50%; transform: translateX(-50%); }
           .thv-turn, .thv-bob, .thv-flap { animation: none; }

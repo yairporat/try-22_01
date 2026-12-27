@@ -98,7 +98,15 @@ function NewAdventure() {
   useEffect(() => {
     restoreProfile().then((p) => {
       if (!p) router.replace('/welcome');
-      else setMeInitial((p.name || '').trim().charAt(0));
+      else {
+        // נרשמו אבל סגרו לפני שעברו את דפי ההסבר והסיור – ממשיכים משם
+        let wait = false;
+        try {
+          wait = localStorage.getItem('thv-tour-wait') === '1';
+        } catch {}
+        if (wait) router.replace('/intro');
+      }
+      if (p) setMeInitial((p.name || '').trim().charAt(0));
       setHud({ coins: loadWallet().coins || 0, places: Object.keys(loadVisited()).length, name: (p?.name || '').trim().split(' ')[0] });
     });
     // בחירות שהגיעו בקישור (מאזור במסך הבית, או "בחירה אחרת")

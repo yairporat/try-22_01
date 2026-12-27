@@ -71,9 +71,14 @@ export default function ProfilePage() {
     });
   }, []);
 
-  // נרשמו עכשיו (חשבון חדש) – קודם סיור מודרך עם הרפתקה ראשונה במתנה, ורק אז נכנסים
+  // נרשמו עכשיו (חשבון חדש) – קודם 5 דפי הסבר, אחריהם סיור מודרך עם הרפתקה ראשונה במתנה, ורק אז נכנסים
   function signedIn(p, isNew = false, to = next) {
     setProfile(p);
+    if (isNew) {
+      try {
+        localStorage.setItem('thv-tour-wait', '1'); // סגרו באמצע? הסיור ייפתח בכניסה הבאה
+      } catch {}
+    }
     if (isNew) return router.replace(`/intro${to ? `?next=${encodeURIComponent(to)}` : ''}`);
     if (to) router.replace(to);
   }
@@ -815,7 +820,7 @@ function Profile({ profile, onChange }) {
         {[
           ['/build', 'route', 'לבנות הרפתקה ממקומות שהייתי בהם'],
           ['/suggest', 'pin', 'להציע מקום חדש'],
-          ['/intro?again=1', 'info', 'סיור היכרות עם האפליקציה'],
+          ['/tour?again=1', 'info', 'סיור היכרות עם האפליקציה'],
           ['fav', 'star', `מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
           ['done', 'trophy', `הרפתקאות שסיימתי${trips.length + quests.length ? ` (${trips.length + quests.length})` : ''}`],
           ['me', 'gear', 'הגדרות וחשבון'],

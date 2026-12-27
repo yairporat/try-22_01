@@ -2,6 +2,7 @@
 
 // בניית הרפתקה ממקומות שכבר ביקרתי בהם: בוחרים עד 6 מקומות, מסדרים, נותנים שם – ושומרים או יוצאים.
 import { useEffect, useMemo, useState } from 'react';
+import SortList from '../../components/SortList';
 import Icon from '../../components/Icon';
 import { formatDate, lastVisit, loadVisited, visitedList } from '../../lib/visited';
 import { loadProfile } from '../../lib/profile';
@@ -55,11 +56,6 @@ export default function BuildPage() {
     setSaved(false);
     setPicked(next);
   };
-  const move = (i, d) => {
-    const next = [...picked];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    change(next);
-  };
   const name = title.trim() || 'ההרפתקה שלי';
   const href = () => {
     const q = new URLSearchParams({ pick: picked.join(','), title: name });
@@ -102,17 +98,8 @@ export default function BuildPage() {
             שם ההרפתקה
             <input value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} maxLength={50} placeholder="ההרפתקה שלי" style={st.input} />
           </label>
-          <ol style={st.list}>
-            {chosen.map((p, i) => (
-              <li key={p.id} style={st.line}>
-                <span style={st.num}>{i + 1}</span>
-                <b style={st.lineName}>{p.name}</b>
-                <button type="button" style={st.arrow} disabled={!i} onClick={() => move(i, -1)} aria-label={`להעלות את ${p.name}`}><span style={{ opacity: i ? 1 : 0.25 }}>↑</span></button>
-                <button type="button" style={st.arrow} disabled={i === chosen.length - 1} onClick={() => move(i, 1)} aria-label={`להוריד את ${p.name}`}><span style={{ opacity: i < chosen.length - 1 ? 1 : 0.25 }}>↓</span></button>
-                <button type="button" style={st.arrow} onClick={() => change(picked.filter((x) => x !== p.id))} aria-label={`להסיר את ${p.name}`}>✕</button>
-              </li>
-            ))}
-          </ol>
+          <SortList items={chosen} onChange={change} onRemove={(id) => change(picked.filter((x) => x !== id))} />
+          {chosen.length > 1 ? <small style={st.hint}>גוררים מקום למעלה או למטה כדי לשנות את הסדר.</small> : null}
           {chosen.length > 2 ? (
             <button type="button" style={st.soft} onClick={() => change(shortest(chosen).map((p) => p.id))}>
               <Icon name="route" size={18} /> לסדר לפי הדרך הקצרה
@@ -166,11 +153,7 @@ const st = {
   box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 20, padding: 14, display: 'grid', gap: 12 },
   label: { display: 'grid', gap: 6, fontWeight: 700, fontSize: 14 },
   input: { font: 'inherit', fontSize: 16, fontWeight: 400, padding: '12px 14px', borderRadius: 14, border: '1.5px solid #E6DED2', background: '#FBF8F3', color: 'inherit', width: '100%', boxSizing: 'border-box' },
-  list: { listStyle: 'none', margin: 0, padding: 0 },
-  line: { display: 'flex', alignItems: 'center', gap: 2, minHeight: 46 },
-  num: { width: 26, height: 26, borderRadius: '50%', background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', marginInlineEnd: 8 },
-  lineName: { flex: 1, minWidth: 0, lineHeight: 1.25 },
-  arrow: { width: 40, height: 44, border: 0, background: 'none', color: '#6B6157', fontSize: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  hint: { color: '#6B6157', fontSize: 14, marginTop: -6 },
   soft: { minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   warn: { margin: 0, background: '#FFF8EC', border: '1px solid #F1D9B5', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5 },
   grid: { listStyle: 'none', margin: 0, padding: '0 0 8px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 },
