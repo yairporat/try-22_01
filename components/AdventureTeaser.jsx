@@ -127,7 +127,7 @@ export default function AdventureTeaser({ adventure, date, depart, onUnlock, onB
   const weather = useWeather({ stops: adventure.stops, date, depart, minutes: total });
   const facts = [
     ['route', 'תחנות', `${adventure.stops.length}`],
-    ['clock', 'משך', total ? `כ-${formatMinutes(total)}` : '—'],
+    ['clock', 'משך', total ? formatMinutes(total) : '—'],
     ['pin', 'אזור', adventure.region || '—'],
     ['boot', 'סגנון', adventure.style || adventure.level || '—'],
   ];
@@ -204,7 +204,7 @@ const s = {
   fact: { background: '#fff', border: LINE, borderRadius: 12, padding: '7px 4px', display: 'grid', justifyItems: 'center', gap: 1, textAlign: 'center', minWidth: 0 },
   factIcon: { color: '#B4561B', display: 'flex' },
   factLbl: { color: '#6B6157', fontSize: 11.5 },
-  factVal: { fontSize: 14, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  factVal: { fontSize: 13.5, lineHeight: 1.15, maxWidth: '100%', textAlign: 'center' },
   muted: { color: '#6B6157', fontSize: 13.5, flex: '0 0 auto' },
   box: { background: '#fff', border: LINE, borderRadius: 14, padding: '9px 14px', display: 'grid', gap: 6, flex: '0 0 auto', fontSize: 14 },
   row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderBottom: '1px dashed #E6DED2', paddingBottom: 6 },
