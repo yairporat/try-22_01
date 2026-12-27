@@ -4,7 +4,10 @@
 // ומלבן עם הזמן, התחנות והנקודות + עצירה (הזמן נעצר) וסיום ואימות נקודות. מנהל יכול לאמת בלי להיות במקום.
 // בסוף: דירוג ההרפתקה שורה אחרי שורה, ואז סיכום עם המסלול המצויר והציפור שעפה בו.
 
-import { thumb, shrinkPhoto } from '../../../lib/img';
+import { thumb } from '../../../lib/img';
+import { uploadPhoto } from '../../../lib/uploadPhoto';
+import PhotoAdd from '../../../components/PhotoAdd';
+import GalleryModal from '../../../components/GalleryModal';
 import FlyingLoader from '../../../components/FlyingLoader';
 import Icon, { achIcon } from '../../../components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -34,7 +37,7 @@ import { arrivalCheck, arrivalOf } from '../../../lib/arrival';
 import { askNotice, noticeState } from '../../../lib/lockNotice';
 import HoldButton from '../../../components/HoldButton';
 import TabBar from '../../../components/TabBar';
-import { recordDoneAdventure } from '../../../lib/history';
+import { recordDoneAdventure, setDonePhoto } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
 import { GroupStrip, StopFaces, useGroup } from '../../../components/GroupProgress';
 import { groupPost } from '../../../lib/invitesClient';
@@ -309,6 +312,22 @@ export default function GoPage() {
             recordDoneAdventure(trip);
           } catch {}
           slideState('fwd', () => update({ ...trip, runId, finishSent: true, final: final || null, coins, emailed, achievements }));
+        }}
+        onSouvenir={(added) => {
+          // התמונות נשמרות עם התחנה (לסיכום ולשיתוף) ובמפה שלי. הן לא נשלחות לדירוגים, ולכן אף אחד אחר לא רואה אותן באפליקציה
+          const verified = { ...trip.verified };
+          for (const [id, urls] of Object.entries(added)) {
+            if (!urls.length || !verified[id]) continue;
+            verified[id] = { ...verified[id], photos: [...new Set([...(verified[id].photos || []), ...urls])] };
+            try {
+              addVisitPhotos(id, urls);
+            } catch {}
+          }
+          const pick = Object.values(added).flat()[0] || Object.values(verified).flatMap((v) => v.photos || [])[0] || '';
+          try {
+            setDonePhoto(trip.startedAt, pick);
+          } catch {}
+          slideState('fwd', () => update({ ...trip, verified, souvenir: pick, souvenirDone: true }));
         }}
         onHome={() => {
           saveTrip(null);
@@ -966,12 +985,8 @@ function RateModal({ stop, onSave, onSkip, rated = null, onClose = null }) {
     setUploading(true);
     try {
       for (const f of [...files].slice(0, 4 - photos.length)) {
-        const fd = new FormData();
-        fd.append('file', new File([await shrinkPhoto(f)], 'photo.jpg', { type: 'image/jpeg' }));
-        const res = await fetch('/api/photos', { method: 'POST', body: fd });
-        const j = await res.json();
-        if (!res.ok) throw new Error(j.error || 'ההעלאה נכשלה');
-        setPhotos((p) => [...p, j.url].slice(0, 4));
+        const url = await uploadPhoto(f);
+        setPhotos((p) => [...p, url].slice(0, 4));
       }
     } catch (e) {
       setErr(e.message || 'ההעלאה נכשלה');
@@ -1084,7 +1099,7 @@ function NoStopsReason({ busy, initial, onSubmit }) {
 }
 
 // ---------- מסך סיום ----------
-function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
+function Summary({ trip, group, userPos, onDone, onSouvenir, onNew }) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const stops = trip.adventure.stops;
@@ -1112,10 +1127,46 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
     return <RateAdventure busy={busy} askWorth={complete && !oneWay} title={trip.adventure.title} onSubmit={finish} />;
   }
 
+  // שלב 2: תמונה למזכרת (לא חובה)
+  if (done > 0 && !trip.souvenirDone) return <Souvenir trip={trip} onDone={onSouvenir} />;
+
   return <Recap trip={trip} group={group} complete={complete} userPos={userPos} oneWay={oneWay} target={target} onNew={onNew} />;
 }
 
-// שלב 2: הסיכום, דבר אחרי דבר: כיתוב → חלק לפאזל → התחנות (הייתי / דילגת) → זמן, מטבעות והצלחה → הרפתקה חדשה.
+// תמונה למזכרת: לכל תחנה שהגעתם אליה אפשר להוסיף תמונות. אחת מהן מופיעה בסיכום, וכולן נשמרות על הציפור של המקום במפה
+function Souvenir({ trip, onDone }) {
+  const stops = trip.adventure.stops.filter((s) => trip.verified[s.id]);
+  const [added, setAdded] = useState({}); // תחנה → קישורים
+  const [busy, setBusy] = useState({});
+  const count = Object.values(added).flat().length;
+  const uploading = Object.values(busy).some(Boolean);
+  return (
+    <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(18px + env(safe-area-inset-top, 0px))' }}>
+      <header style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 6 }}>
+        <span style={st.souvIcon} aria-hidden="true">
+          <Icon name="camera" size={34} />
+        </span>
+        <h1 style={{ ...st.h1, fontSize: 24 }}>תמונה למזכרת?</h1>
+        <p style={{ ...st.progressText, fontSize: 15, maxWidth: 320 }}>אחת מהן תופיע בסיכום, וכולן יישמרו במפה שלך, על הציפור של המקום.</p>
+      </header>
+      {stops.map((s) => {
+        const before = trip.verified[s.id].photos || [];
+        return (
+          <section key={s.id} style={st.rowCard} aria-label={s.name}>
+            <b style={{ fontSize: 16 }}>{s.name}</b>
+            {before.length ? <small style={{ ...st.small, fontSize: 13 }}>{before.length === 1 ? 'כבר הוספת כאן תמונה אחת' : `כבר הוספת כאן ${before.length} תמונות`}</small> : null}
+            <PhotoAdd photos={added[s.id] || []} onChange={(list) => setAdded((x) => ({ ...x, [s.id]: list }))} onBusy={(b) => setBusy((x) => ({ ...x, [s.id]: b }))} max={8} label="הוספת תמונות" />
+          </section>
+        );
+      })}
+      <button type="button" style={{ ...st.primary, opacity: uploading ? 0.6 : 1 }} disabled={uploading} onClick={() => onDone(added)}>
+        {uploading ? 'מעלים...' : count ? 'שמירה ולסיכום' : 'לסיכום בלי תמונה'}
+      </button>
+    </main>
+  );
+}
+
+// שלב 3: הסיכום, דבר אחרי דבר: כיתוב → חלק לפאזל → תמונה למזכרת → התחנות (הייתי / דילגת) → זמן, מטבעות והצלחה → הרפתקה חדשה.
 // על כל דבר שמופיע – רטט קטן (באייפון רטט אפשרי רק בתוך לחיצה, ולכן שם זה בלי רטט)
 function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
   const router = useRouter();
@@ -1124,8 +1175,12 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
   const rating = trip.final?.rating || 0;
   const [tripsDone, setTripsDone] = useState(0);
   const [sharing, setSharing] = useState(false); // מסך השיתוף עם תמונת הסיכום
-  // הסדר: 0 כיתוב, 1 פאזל (רק בהרפתקה שהושלמה), אחר כך תחנה-תחנה, שלושת המלבנים, והכפתור
-  const first = complete ? 2 : 1;
+  // התמונה למזכרת, ולחיצה עליה – כל התמונות מהטיול
+  const [gallery, setGallery] = useState(false);
+  const allPhotos = [...new Set([trip.souvenir, ...stops.flatMap((s) => trip.verified[s.id]?.photos || [])].filter(Boolean))];
+  // הסדר: 0 כיתוב, 1 פאזל (רק בהרפתקה שהושלמה), התמונה (אם יש), אחר כך תחנה-תחנה, שלושת המלבנים, והכפתור
+  const photoAt = complete ? 2 : 1;
+  const first = photoAt + (allPhotos.length ? 1 : 0);
   const tilesAt = first + stops.length;
   const endAt = tilesAt + 3;
   const [beat, setBeat] = useState(0);
@@ -1209,6 +1264,17 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
           </small>
         </button>
       ) : null}
+
+      {allPhotos.length ? (
+        <button type="button" data-beat={photoAt} style={{ ...st.souv, ...pop(photoAt) }} onClick={() => setGallery(true)} aria-label={allPhotos.length > 1 ? `התמונה למזכרת. לכל ${allPhotos.length} התמונות` : 'התמונה למזכרת, להגדלה'}>
+          <span style={{ ...st.souvPic, backgroundImage: `url(${thumb(allPhotos[0], 828)})` }} />
+          <span style={st.souvCap}>
+            {new Date(trip.ended.at || Date.now()).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {allPhotos.length > 1 ? ` · עוד ${allPhotos.length - 1} ›` : ''}
+          </span>
+        </button>
+      ) : null}
+      {gallery ? <GalleryModal images={allPhotos} onClose={() => setGallery(false)} /> : null}
 
       {/* התחנות: וי = הייתי, איקס = דילגתי */}
       <ul style={{ ...st.recapStops, gridTemplateColumns: `repeat(${Math.min(4, stops.length)}, minmax(0, 1fr))` }} aria-label="התחנות">
@@ -1526,6 +1592,10 @@ const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, curso
 
 const st = {
   rowCard: { background: '#fff', borderRadius: 18, border: '1.5px solid #E6DED2', padding: '12px 14px', display: 'grid', gap: 8, width: '100%', boxSizing: 'border-box' },
+  souvIcon: { width: 68, height: 68, borderRadius: '50%', background: '#FFF0DF', color: '#E8782A', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  souv: { justifySelf: 'center', alignSelf: 'center', width: 'min(270px, 78%)', background: '#fff', border: '1.5px solid #EDE4D8', borderRadius: 8, padding: '10px 10px 12px', display: 'grid', gap: 8, boxShadow: '0 8px 20px rgba(31,42,51,.16)', rotate: '-2deg', cursor: 'pointer', fontFamily: 'inherit', color: INK, scrollMarginBottom: 12 },
+  souvPic: { display: 'block', width: '100%', aspectRatio: '4 / 3', borderRadius: 4, background: '#F3EDE4 center/cover no-repeat' },
+  souvCap: { fontSize: 14, fontWeight: 600, textAlign: 'center' },
   pzBox: { background: '#fff', borderRadius: 24, border: '1.5px solid #E6DED2', padding: '14px 14px 16px', display: 'grid', justifyItems: 'center', gap: 10 },
   pzText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
   recapStops: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
