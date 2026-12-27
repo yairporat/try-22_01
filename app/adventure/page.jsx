@@ -38,7 +38,9 @@ import { israelToday } from '../../lib/traffic';
 import { loadVisited } from '../../lib/visited';
 import { recordSurprise, surpriseParams } from '../../lib/surpriseHistory';
 import { bestInsertAt } from '../../lib/waystops';
+import StopPitch, { detourText } from '../../components/StopPitch';
 import SwipeRow from '../../components/SwipeRow';
+import WeatherBox from '../../components/WeatherBox';
 import { loadCurrent, saveCurrent } from '../../lib/currentAdventure';
 import { navBack, resetNavTo } from '../../lib/nav';
 
@@ -578,6 +580,8 @@ savedFull ? (
       <>
         <AdventureTeaser
           adventure={adventure}
+          date={params.get('date')}
+          depart={params.get('depart')}
           onUnlock={() => {
             // כבר יש 3 הרפתקאות שמורות – שואלים איזו להחליף (או לפתוח אחת מהן)
             const key = `stops:${adventure.stops.map((s) => s.id).join(',')}`;
@@ -693,6 +697,8 @@ savedFull ? (
         <span style={{ flex: 1 }}>כמה מרוויחים בהרפתקה</span>
         <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b>
       </div>
+
+      <WeatherBox stops={adventure.stops} date={params.get('date')} depart={params.get('depart')} minutes={total} />
 
       {fitModal}
       {limitModal}
@@ -843,9 +849,12 @@ savedFull ? (
                     {visited[w.id] ? <small style={{ ...st.beenHere, display: 'inline', marginInlineStart: 6 }}>ביקרת כאן כבר</small> : null}
                     {w.recommended ? <span style={st.recBadge}>מומלץ לעצירה</span> : null}
                   </b>
-                  <small style={{ color: MUTED, fontSize: 12 }}>
-                    {w.type} · {w.region} · {w.breakLeg === 'back' || w.insertAt >= adventure.stops.length ? 'בדרך הביתה' : w.insertAt ? `לפני תחנה ${w.insertAt + 1}` : 'בדרך לתחנה הראשונה'} · בערך {formatMinutes(w.extraMinutes)} נוספות{w.roads ? ` · ${w.roads}` : ''}
-                  </small>
+                  <StopPitch
+                    stop={w}
+                    size={13}
+                    having={adventure.stops.map((x) => x.type)}
+                    drive={[w.breakLeg === 'back' || w.insertAt >= adventure.stops.length ? 'בדרך הביתה' : w.insertAt ? `לפני תחנה ${w.insertAt + 1}` : 'בדרך לתחנה הראשונה', detourText(w)].filter(Boolean).join(' · ')}
+                  />
                 </span>
                 <button type="button" style={st.wayAdd} disabled={swapping !== null} onClick={() => addWayStop(w)}>
                   {swapping === 'way' ? '...' : '+ הוספה'}

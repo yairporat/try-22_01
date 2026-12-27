@@ -27,7 +27,7 @@ export async function GET(request) {
       if (b) found.unshift({ ...b, breakLeg: 'back', legMinutes: driveMin });
     }
     return Response.json({
-      stops: found.map((w) => ({ id: w.id, name: w.name, type: w.type, region: w.region, image: w.image, lat: w.lat, lng: w.lng, visitMinutes: w.visitMinutes, extraMinutes: w.extraMinutes, breakStop: !!w.breakStop, legMinutes: w.legMinutes })),
+      stops: found.map((w) => ({ id: w.id, name: w.name, type: w.type, region: w.region, image: w.image, lat: w.lat, lng: w.lng, visitMinutes: w.visitMinutes, extraMinutes: w.extraMinutes, detourMinutes: w.detourMinutes, difficulty: w.difficulty, description: w.description, breakStop: !!w.breakStop, legMinutes: w.legMinutes })),
     });
   } catch (e) {
     console.error('way-home:', e.message);

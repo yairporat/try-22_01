@@ -9,6 +9,7 @@ import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { formatMinutes, hasCoords } from '../lib/travel';
 import Icon from './Icon';
+import { useWeather, weatherLine } from './WeatherBox';
 
 // עיגול לכל תחנה (בערך – המרכז מוזז כמה ק"מ, קבוע לכל תחנה), כדי שלא יהיה אפשר לדעת את המקום המדויק
 function areasOf(stops) {
@@ -117,12 +118,13 @@ export function TeaserMap({ stops, origin, height = 280, zoomIn = false }) {
 
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 
-export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }) {
+export default function AdventureTeaser({ adventure, date, depart, onUnlock, onBack, onOther }) {
   const plan = adventure.plan || {};
   const total = plan.origin ? plan.totalMinutes : adventure.totalMinutes;
   const start = plan.departAt ? new Date(plan.departAt) : new Date();
   const endAt = total ? new Date(start.getTime() + total * 60000) : null;
   const types = [...new Set(adventure.stops.map((s) => s.type).filter(Boolean))];
+  const weather = useWeather({ stops: adventure.stops, date, depart, minutes: total });
   const facts = [
     ['route', 'תחנות', `${adventure.stops.length}`],
     ['clock', 'משך', total ? `כ-${formatMinutes(total)}` : '—'],
@@ -163,6 +165,7 @@ export default function AdventureTeaser({ adventure, onUnlock, onBack, onOther }
         <Row label="יציאה" value={time(start)} />
         {plan.toStart ? <Row label="לתחנה הראשונה" value={`${formatMinutes(plan.toStart.minutes)} · ${Math.round(plan.toStart.km)} ק"מ`} /> : null}
         {endAt ? <Row label={plan.back ? (plan.end ? `הגעה ל${plan.end.label}` : 'חזרה הביתה') : 'סיום משוער'} value={time(endAt)} strong /> : null}
+        {weather ? <Row label="מזג האוויר" value={weatherLine(weather)} strong={weather.level > 0} /> : null}
         {types.length ? <Row label="מה מחכה" value={types.join(' · ')} last /> : null}
       </section>
 

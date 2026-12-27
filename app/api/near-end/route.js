@@ -22,7 +22,7 @@ export async function GET(request) {
       .sort((a, b) => b.score - a.score)
       .slice(0, 2);
     return Response.json({
-      stops: found.map(({ p, drive }) => ({ id: p.id, name: p.name, type: p.type, region: p.region, image: p.image || '', lat: p.lat, lng: p.lng, spotLat: p.spotLat, spotLng: p.spotLng, visitMinutes: p.visitMinutes, driveMinutes: drive })),
+      stops: found.map(({ p, drive }) => ({ id: p.id, name: p.name, type: p.type, region: p.region, image: p.image || '', lat: p.lat, lng: p.lng, spotLat: p.spotLat, spotLng: p.spotLng, visitMinutes: p.visitMinutes, driveMinutes: drive, difficulty: p.difficulty, description: (p.description || '').slice(0, 220) })),
     });
   } catch (e) {
     console.error('near-end:', e.message);
