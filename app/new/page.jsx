@@ -175,13 +175,13 @@ function NewAdventure() {
       const lastEl = els[els.length - 1];
       revealCount.current = els.length;
       if (!el) return;
-      // השורה החדשה עולה לבערך שליש מגובה המסך – נוח ללחוץ, לא צמוד לתחתית
-      const r = { top: el.getBoundingClientRect().top, bottom: lastEl.getBoundingClientRect().bottom }; // מהשורה החדשה הראשונה ועד האחרונה
-      const visibleBottom = window.innerHeight - 190; // סרגל הלשוניות וכפתור "מצאו לי מסלול"
-      let by = r.top - window.innerHeight * 0.3;
-      if (r.bottom - by > visibleBottom) by = r.bottom - visibleBottom + 12; // שורה גבוהה – שכל השורה תיראה
-      if (r.top - by < 16) by = r.top - 16;
-      if (stage === 7) return; // השלב האחרון: הרווח שלמטה נסגר ומביא את המסך למקום לבד
+      // גוללים רק כמה שצריך כדי שהשורה החדשה תיראה כולה מעל כפתור "מצאו לי מסלול" – בלי להשאיר חלל למטה
+      const top = el.getBoundingClientRect().top;
+      const bottom = lastEl.getBoundingClientRect().bottom;
+      const bar = document.querySelector('.findBar');
+      const visibleBottom = window.innerHeight - (bar ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).bottom) || 84) : 174);
+      let by = bottom - visibleBottom + 8;
+      if (top - by < 16) by = top - 16; // שורה גבוהה מהמסך: קודם רואים את ההתחלה שלה
       if (by > 4) window.scrollBy({ top: by, behavior: 'smooth' });
     }, 120);
     return () => clearTimeout(t);
@@ -475,10 +475,6 @@ function NewAdventure() {
             </label>
           ) : null}
 
-          {/* מקום בתחתית בזמן המילוי – כדי שהשורה הבאה תוכל לעלות לאמצע המסך */}
-          {/* בשלב האחרון הוא נסגר בהדרגה: אם הוא נעלם בבת אחת, הדף מתקצר והמסך קופץ */}
-          {mode ? <div aria-hidden="true" className="roomBelow" style={{ height: showFind ? 0 : '40vh' }} /> : null}
-
           {/* הכפתור הוא גם פס ההתקדמות: מתמלא בכתום בכל שלב, ונפתח ללחיצה כשהכל מוכן.
               נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות) */}
           {mode ? (
@@ -525,7 +521,6 @@ function NewAdventure() {
         .stepSeg { flex: 1; height: 8px; border-radius: 99px; background: #E9E2D7; transition: background .35s; }
         .stepSeg.now { background: #F3D9BF; }
         .stepSeg.done { background: #3FAE5A; }
-        .roomBelow { flex: 0 0 auto; transition: height .6s cubic-bezier(.4,0,.2,1); }
         .reveal { animation: thvReveal .35s ease-out both; }
         @keyframes thvReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
@@ -606,7 +601,11 @@ function NewAdventure() {
         .findFill { position: absolute; inset-block: 0; inset-inline-start: 0; background: #F4A261; transition: width .5s ease; }
         .findText { position: relative; z-index: 1; }
         .find:not(.ready) .findText { color: #1F2A33; mix-blend-mode: normal; }
-        .findBar { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
+        /* כשיש מעט שורות הכפתור יושב בתחתית המסך, ולא נוצר מתחתיו חלל */
+        .screen { min-height: 100dvh; }
+        .screen:not(.start) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+        .hero { flex: 1 1 auto; }
+        .findBar { margin-top: auto !important; position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
         .find.ready { cursor: pointer; background: #E8782A; color: #fff; box-shadow: none; }
         .find.ready .findText { color: #fff; }
         .find.ready:active { transform: scale(.99); }

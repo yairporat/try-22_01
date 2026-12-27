@@ -39,6 +39,7 @@ export function WeatherCard({ weather: w, secret = false }) {
       <div style={st.row}>
         <Icon name={w.icon} size={26} style={{ color: danger ? '#B3261E' : '#C8641C', flexShrink: 0 }} />
         <b style={{ flex: 1 }}>
+          {w.place ? <small style={st.place}>{w.place}</small> : null}
           {weatherLine(w)}
         </b>
       </div>
@@ -61,6 +62,7 @@ const st = {
   warn: { background: '#FFF8EC', borderColor: '#F1D9B5' },
   danger: { background: '#FFF1F0', borderColor: '#F0B8B3' },
   row: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 16 },
+  place: { display: 'block', fontSize: 13, fontWeight: 600, color: '#6B6157' },
   note: { margin: 0, fontSize: 14, lineHeight: 1.5 },
   credit: { fontSize: 11, color: '#6B6157' },
   link: { color: 'inherit' },

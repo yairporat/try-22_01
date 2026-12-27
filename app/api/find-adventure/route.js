@@ -81,7 +81,10 @@ export async function GET(request) {
   // כדי שחיפוש של משתמש אחר שרץ באותו רגע לא יתערבב
   // מזג האוויר בשעות הטיול, בכל מקום. הרפתקה שכבר בחרו (שמורה / מומלצת) – לא משתנה, רק מוצגת עם התחזית
   const chosen = q.get('curated') || q.get('pick') || (q.get('stops') && q.get('addOne') !== '1' && q.get('replace') === null);
-  const wx = chosen ? new Map() : await weatherFor(places, departAt, durationLimit(q.get('duration')) || 480).catch(() => new Map());
+  // באזור שבו מחפשים – תחזית לנקודה של כל מקום. בשאר הארץ מספיקה תחזית כללית
+  const tripMinutes = durationLimit(q.get('duration')) || 480;
+  const around = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
+  const wx = chosen ? new Map() : await weatherFor(places, departAt, tripMinutes, (p) => around.includes(p.region)).catch(() => new Map());
   const risky = places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id); // מסוכן – אף פעם לא מציעים
   const unpleasant = places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id); // רק אם אין טוב יותר
   const buildWith = (choice) => {
@@ -295,7 +298,10 @@ export async function GET(request) {
         notice = `${why ? `${why} ` : 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם. '}הנה הכי קרובות, מהכי מתאימה ומטה.`;
       }
     }
-    const options = found.slice(0, 3).map(({ a, scores, diffs }) => ({
+    // התחזית שמוצגת: תמיד לתחנות עצמן, גם כשמציעים אזור סמוך
+    const shown = found.slice(0, 3);
+    const exactWx = await weatherFor([...new Map(shown.flatMap(({ a }) => a.stops).map((s) => [s.id, s])).values()], departAt, tripMinutes).catch(() => new Map());
+    const options = shown.map(({ a, scores, diffs }) => ({
       diffs: diffs || [],
       ids: a.stops.map((s) => s.id),
       title: a.title,
@@ -309,7 +315,7 @@ export async function GET(request) {
       driveMinutes: a.plan?.toStart?.minutes || null,
       areaMinutes: a.totalMinutes,
       scores,
-      weather: weatherSummary(a.stops, wx),
+      weather: weatherSummary(a.stops, new Map([...wx, ...exactWx])),
       // רק קואורדינטות (המפה מזיזה ומטשטשת אותן) – בלי שמות
       spots: a.stops.filter(hasCoords).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })),
     }));
