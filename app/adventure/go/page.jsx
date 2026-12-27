@@ -18,6 +18,7 @@ import NavButtons from '../../../components/NavButtons';
 import WalkMap from '../../../components/WalkMap';
 import { BTN, BTN_SOFT } from '../../../lib/ui';
 import PlaceInfo from '../../../components/PlaceInfo';
+import StopPitch, { detourText } from '../../../components/StopPitch';
 import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink, driveApps, openNavApp } from '../../../lib/travel';
 import { equipmentFor } from '../../../lib/equipment';
 import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
@@ -581,6 +582,7 @@ export default function GoPage() {
           target={plan.end || plan.origin}
           oneWay={!!plan.end}
           skip={stops.map((s) => s.id)}
+          having={stops.map((s) => s.type)}
           onClose={() => update({ ...trip, extraAsked: true })}
           onAdd={(place) => {
             update({ ...trip, extraAsked: true, current: stops.length, adventure: { ...trip.adventure, stops: [...stops, place] } });
@@ -1088,7 +1090,7 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
   const stops = trip.adventure.stops;
   const done = stops.filter((s) => trip.verified[s.id]).length;
   const complete = trip.ended.status === 'completed' && done === stops.length;
-  const origin = trip.adventure.plan?.origin || null;
+  const target = trip.adventure.plan?.end || trip.adventure.plan?.origin || null; // הביתה, ובטיול בכיוון אחד – נקודת הסיום
   const oneWay = !!trip.adventure.plan?.end;
 
   async function finish(final) {
@@ -1110,12 +1112,12 @@ function Summary({ trip, group, userPos, onDone, onHome, onNew }) {
     return <RateAdventure busy={busy} askWorth={complete && !oneWay} title={trip.adventure.title} onSubmit={finish} />;
   }
 
-  return <Recap trip={trip} group={group} complete={complete} userPos={userPos} oneWay={oneWay} origin={origin} onNew={onNew} />;
+  return <Recap trip={trip} group={group} complete={complete} userPos={userPos} oneWay={oneWay} target={target} onNew={onNew} />;
 }
 
 // שלב 2: הסיכום, דבר אחרי דבר: כיתוב → חלק לפאזל → התחנות (הייתי / דילגת) → זמן, מטבעות והצלחה → הרפתקה חדשה.
 // על כל דבר שמופיע – רטט קטן (באייפון רטט אפשרי רק בתוך לחיצה, ולכן שם זה בלי רטט)
-function Recap({ trip, group, complete, userPos, oneWay, origin, onNew }) {
+function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
   const router = useRouter();
   const stops = trip.adventure.stops;
   const points = complete ? adventurePoints(stops) : 0;
@@ -1217,10 +1219,9 @@ function Recap({ trip, group, complete, userPos, oneWay, origin, onNew }) {
             <li key={s.id} data-beat={first + i} style={{ ...st.recapStop, ...pop(first + i) }}>
               <span style={{ ...st.recapPic, borderColor: v ? '#3FAE5A' : '#C9485B' }}>
                 <span style={{ ...st.recapPicIn, ...(img ? { backgroundImage: `url(${thumb(img, 256)})` } : null), ...(v ? null : { filter: 'grayscale(1)', opacity: 0.6 }) }}>{img ? null : <TypeIcon type={s.type} size={26} />}</span>
-                <span style={{ ...st.recapMark, background: v ? '#3FAE5A' : '#C9485B' }} aria-hidden="true">{v ? '✓' : '✕'}</span>
+                <span style={{ ...st.recapMark, background: v ? '#3FAE5A' : '#C9485B' }} role="img" aria-label={v ? 'הייתם כאן' : 'לא הייתם כאן'}>{v ? '✓' : '✕'}</span>
               </span>
               <b style={st.recapName}>{s.name}</b>
-              <small style={{ color: v ? '#17784F' : '#A8324A', fontWeight: 700, fontSize: 13 }}>{v ? 'היית' : trip.skipped?.[s.id] ? 'דילגת' : 'לא היית'}</small>
             </li>
           );
         })}
@@ -1269,16 +1270,17 @@ function Recap({ trip, group, complete, userPos, oneWay, origin, onNew }) {
           </ul>
         ) : null}
         {group && !group.allFinished ? <p style={{ ...st.small, textAlign: 'center' }}>מחכים שכולם יסיימו – ואז כל המשתתפים מקבלים את הבונוס.</p> : null}
-        <button type="button" data-beat={endAt} style={{ ...st.bigBtn, scrollMarginBottom: 16 }} onClick={onNew}>
-          הרפתקה חדשה
-        </button>
+        <div data-beat={endAt} style={{ display: 'flex', gap: 10, alignItems: 'stretch', scrollMarginBottom: 16 }}>
+          <button type="button" style={{ ...st.bigBtn, flex: '1 1 0', minWidth: 0 }} onClick={onNew}>
+            הרפתקה חדשה
+          </button>
+          <HomeButton target={target} oneWay={oneWay} from={userPos || stops[stops.length - 1]} />
+        </div>
         {stops.some((s) => trip.verified[s.id]) ? (
           <button type="button" style={BTN_SOFT} onClick={() => slideState('fwd', () => setSharing(true))}>
             שיתוף ההרפתקה
           </button>
         ) : null}
-        {/* בטיול בכיוון אחד אין חזרה לנקודת היציאה */}
-        {oneWay ? null : <GoBack wazeOnly noExtra origin={origin} userPos={userPos} lastStop={stops[stops.length - 1]} skip={stops.map((s) => s.id)} />}
       </div>
       <style>{`.thv-cheerBird { display: block; width: 168px; height: 115px; background: url(/bird/home-hover.webp) 0 0 / 3360px 115px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
         .thv-letter { display: inline-block; animation: thvLetter .55s cubic-bezier(.3,1.6,.5,1) both; }
@@ -1399,7 +1401,7 @@ function RateAdventure({ busy, askWorth, title, onSubmit }) {
 // הדרך חזרה לנקודת היציאה
 // חלון אחרי שהשלמתם את כל התחנות: הצעה אחת לעצירה נוספת – בדרך הביתה (/ לנקודת הסיום), ואם אין – באזור.
 // רק מקום שעוד לא ביקרו בו. בוחרים – הוא נוסף כתחנה נוספת בהרפתקה
-function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, onClose }) {
+function ExtraStopModal({ lastStop, having, target, oneWay, skip, someSkipped, onAdd, onClose }) {
   const [offer, setOffer] = useState(undefined); // undefined = מחפש, null = אין
   const [adding, setAdding] = useState(false);
   useEffect(() => {
@@ -1431,7 +1433,7 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, on
 
   if (offer === null) return null;
   const w = offer;
-  const note = !w ? '' : w.kind === 'way' ? (w.extraMinutes ? `מאריך את הדרך ${oneWay ? 'לנקודת הסיום' : 'הביתה'} בכ-${formatMinutes(w.extraMinutes)}` : '') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה מכאן` : '';
+  const drive = !w ? '' : w.kind === 'way' ? [oneWay ? 'בדרך ליעד' : 'בדרך הביתה', detourText(w)].filter(Boolean).join(' · ') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה מכאן` : '';
   return (
     <Modal onClose={onClose}>
       <h2 style={st.modalTitle}>{someSkipped ? 'סיימתם את המסלול!' : 'השלמתם את כל התחנות!'}</h2>
@@ -1440,13 +1442,11 @@ function ExtraStopModal({ lastStop, target, oneWay, skip, someSkipped, onAdd, on
       ) : (
         <>
           <p style={st.modalText}>{w.kind === 'way' ? `רוצים לעצור עוד פעם ${oneWay ? 'בדרך' : 'בדרך הביתה'}?` : 'רוצים עוד עצירה באזור?'}</p>
-          <div style={st.homeStop}>
-            <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">
-              {w.image ? null : <Icon name="pin" size={20} />}
-            </span>
-            <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
-              <b>{w.name}</b>
-              <small style={{ color: MUTED }}>{[w.type, note, w.visitMinutes ? `ביקור כ-${formatMinutes(w.visitMinutes)}` : ''].filter(Boolean).join(' · ')}</small>
+          <div style={st.offer}>
+            {w.image ? <div style={{ ...st.offerPic, backgroundImage: `url(${thumb(w.image, 828)})` }} aria-hidden="true" /> : null}
+            <div style={{ display: 'grid', gap: 4, padding: '10px 14px 12px', textAlign: 'right' }}>
+              <b style={{ fontSize: 18 }}>{w.name}</b>
+              <StopPitch stop={w} having={having} drive={drive} />
             </div>
           </div>
           <button type="button" style={BTN} disabled={adding} onClick={add}>
@@ -1486,9 +1486,7 @@ function NearEnd({ end, skip }) {
             <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
             <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
               <b>{w.name}</b>
-              <small style={{ color: MUTED }}>
-                {w.type} · כ-{formatMinutes(w.driveMinutes)} מ{end.label || 'נקודת הסיום'}{w.visitMinutes ? ` · ביקור כ-${formatMinutes(w.visitMinutes)}` : ''}
-              </small>
+              <StopPitch stop={w} size={13} drive={`כ-${formatMinutes(w.driveMinutes)} נסיעה מ${end.label || 'נקודת הסיום'}`} />
             </div>
             <a href={wazeLink(hasCoords({ lat: w.spotLat, lng: w.spotLng }) ? { lat: w.spotLat, lng: w.spotLng } : w)} onClick={openWaze(hasCoords({ lat: w.spotLat, lng: w.spotLng }) ? { lat: w.spotLat, lng: w.spotLng } : w)} style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
               ניווט
@@ -1500,70 +1498,24 @@ function NearEnd({ end, skip }) {
   );
 }
 
-// noExtra: במסך הסיכום אחרי סיום – רק הדרך הביתה, בלי הצעות לעצירות נוספות
-function GoBack({ origin, userPos, lastStop, skip = [], wazeOnly = false, noExtra = false }) {
+// במסך הסיכום, ליד "הרפתקה חדשה": ניווט הביתה ב-Waze (לנקודת היציאה; בטיול בכיוון אחד – לנקודת הסיום)
+function HomeButton({ target, oneWay, from }) {
   const [drive, setDrive] = useState(null);
-  const [extra, setExtra] = useState(null); // הצעות לעצירה בדרך הביתה
-  const from = userPos || (hasCoords(lastStop) ? lastStop : null);
-  // "עוד עצירה בדרך הביתה?" – מקומות קצרים על הדרך, עם בכמה זמן זה מאריך את הדרך
   useEffect(() => {
-    if (noExtra || !hasCoords(origin) || !from) return;
+    if (!hasCoords(target) || !hasCoords(from)) return undefined;
     let alive = true;
-    const q = new URLSearchParams({ lat: from.lat.toFixed(5), lng: from.lng.toFixed(5), olat: origin.lat.toFixed(5), olng: origin.lng.toFixed(5), skip: skip.join(',') });
-    fetch(`/api/way-home?${q}`)
-      .then((r) => r.json())
-      .then((d) => alive && setExtra(d.stops || []))
-      .catch(() => alive && setExtra([]));
+    driveTime(from, target).then((r) => alive && setDrive(r)).catch(() => {});
     return () => {
       alive = false;
     };
-  }, [origin?.lat, origin?.lng, Math.round((from?.lat || 0) * 100), Math.round((from?.lng || 0) * 100)]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!hasCoords(origin) || !from) return;
-    let alive = true;
-    driveTime(from, origin).then((r) => alive && setDrive(r));
-    return () => {
-      alive = false;
-    };
-  }, [origin?.lat, origin?.lng, from?.lat, from?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!hasCoords(origin)) return null;
-  const name = origin.label === 'המיקום שלך' ? 'נקודת היציאה' : origin.label;
+  }, [target?.lat, target?.lng, from?.lat, from?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!hasCoords(target)) return null;
+  const text = oneWay ? `ניווט ל${target.label || 'נקודת הסיום'}` : 'חזרה הביתה';
   return (
-    <section style={st.box}>
-      <p style={{ margin: 0, fontWeight: 700 }}>
-        חזרה ל{name}
-        {drive && Number.isFinite(drive.minutes) ? <span style={{ fontWeight: 500, color: '#5B6677' }}> · {drive.estimated ? 'כ-' : ''}{formatMinutes(drive.minutes)} · {formatKm(drive.km)}</span> : null}
-      </p>
-      {wazeOnly ? (
-        <a href={wazeLink(origin)} onClick={openWaze(origin)} style={{ ...st.navBtn, ...st.waze, flex: 'none', display: 'block' }}>
-          ניווט חזרה ב-Waze
-        </a>
-      ) : (
-        <div style={st.navRow}>
-          <a href={`https://www.google.com/maps/dir/?api=1&destination=${origin.lat},${origin.lng}`} onClick={openApp(origin, 'gmaps')} style={st.navBtn}>Google Maps</a>
-          <a href={wazeLink(origin)} onClick={openWaze(origin)} style={{ ...st.navBtn, ...st.waze }}>Waze</a>
-        </div>
-      )}
-      {!noExtra && extra?.length ? (
-        <div style={st.homeStops}>
-          <p style={{ margin: 0, fontWeight: 700 }}>רוצים לעצור במקום נוסף בדרך הביתה?</p>
-          {extra.map((w) => (
-            <div key={w.id} style={st.homeStop}>
-              <span style={{ ...st.homeThumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">{w.image ? null : <Icon name="pin" size={20} />}</span>
-              <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
-                <b>{w.name}</b>
-                <small style={{ color: MUTED }}>
-                  {w.type} · מאריך את הדרך הביתה בכ-{formatMinutes(w.extraMinutes)}
-                </small>
-              </div>
-              <a href={wazeLink(w)} onClick={openWaze(w)} style={{ ...st.navBtn, ...st.waze, flex: '0 0 auto', padding: '8px 12px' }} aria-label={`ניווט ל${w.name} ב-Waze`}>
-                ניווט
-              </a>
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </section>
+    <a href={wazeLink(target)} onClick={openWaze(target)} style={st.homeBtn} aria-label={`${text} ב-Waze`}>
+      <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
+      <small style={{ fontSize: 13, fontWeight: 600 }}><bdi>Waze</bdi>{Number.isFinite(drive?.minutes) ? <> · <bdi>{formatMinutes(drive.minutes)}</bdi></> : null}</small>
+    </a>
   );
 }
 
@@ -1591,6 +1543,7 @@ const st = {
   recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   recapMeta: { fontSize: 12, color: '#E2A21A' },
   bigBtn: { minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 900, fontSize: 19, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #B4561B', marginBottom: 6 },
+  homeBtn: { flex: '1 1 0', minWidth: 0, minHeight: 56, boxSizing: 'border-box', borderRadius: 18, background: '#33ccff', color: '#0b2a3a', fontWeight: 900, fontSize: 18, lineHeight: 1.2, textDecoration: 'none', boxShadow: '0 5px 0 #1B9CC8', marginBottom: 6, padding: '4px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' },
   rateBar: { display: 'flex', gap: 6, position: 'sticky', top: 'calc(8px + env(safe-area-inset-top, 0px))', zIndex: 5 },
   rateSeg: { flex: 1, height: 9, borderRadius: 99, transition: 'background .3s' },
   rateRow: { background: '#fff', borderRadius: 20, padding: 16, border: '1.5px solid #E6DED2', display: 'grid', gap: 10 },
@@ -1623,6 +1576,8 @@ const st = {
   resumeBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#3FAE5A', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   finishBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#1F2A33', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   homeStops: { display: 'grid', gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${LINE}` },
+  offer: { background: '#F6F9FC', borderRadius: 18, overflow: 'hidden' },
+  offerPic: { height: 150, background: '#FFF0DF center/cover no-repeat' },
   homeStop: { display: 'flex', alignItems: 'center', gap: 10, background: '#F6F9FC', borderRadius: 14, padding: 8 },
   homeThumb: { width: 46, height: 46, borderRadius: 12, background: '#FFF0DF center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   photoRow: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },

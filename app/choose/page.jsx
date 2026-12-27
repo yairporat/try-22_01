@@ -5,6 +5,7 @@
 import OneAdventure from '../../components/OneAdventure';
 import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
+import { WeatherCard } from '../../components/WeatherBox';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '../../lib/slideRouter';
@@ -116,6 +117,7 @@ function Choose() {
             {o.driveMinutes ? <Fact icon="car" label="נסיעה לשם" value={formatMinutes(o.driveMinutes)} /> : null}
             <Fact icon="pin" label="תחנות" value={o.stopCount} />
           </div>
+          {o.weather ? <WeatherCard weather={o.weather} secret /> : null}
           {o.types.length ? (
             <p style={{ margin: 0, fontSize: 14 }}>
               <b>מה מחכה לכם:</b> {o.types.join(' · ')}
