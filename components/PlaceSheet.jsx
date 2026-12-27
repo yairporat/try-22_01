@@ -10,6 +10,7 @@ import Birds from './Birds';
 import Reviews from './Reviews';
 import TypeIcon from './TypeIcon';
 import PlaceInfo from './PlaceInfo';
+import GalleryModal from './GalleryModal';
 
 // onGo: רק אם מעבירים – כפתור "הרפתקה חדשה סביב המקום הזה" (במסך העריכה ובמפה אין)
 export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) {
@@ -37,9 +38,10 @@ export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) 
   }, [onClose]);
 
   const p = place || visit || {};
-  // התמונות שהמטייל העלה במקום – ראשונות; אחריהן התמונות של המקום
+  // כל התמונות שהמטייל הוסיף במקום – למעלה, בנפרד מהתמונות של המקום
   const mine = visit?.photos || [];
-  const images = [...mine, ...(place ? [place.image, ...(place.gallery || [])] : [])].filter(Boolean);
+  const [big, setBig] = useState(null); // התמונה שלי שפתוחה במסך מלא
+  const images = (place ? [place.image, ...(place.gallery || [])] : []).filter(Boolean);
 
   return (
     <div style={s.overlay} role="dialog" aria-modal="true" aria-label={p.name || 'פרטי מקום'} dir="rtl" onClick={onClose}>
@@ -47,12 +49,23 @@ export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) 
         <div style={s.handle} aria-hidden="true" />
         <button type="button" style={s.x} onClick={onClose} aria-label="סגירה">✕</button>
 
+        {mine.length ? (
+          <section style={{ display: 'grid', gap: 8 }} aria-label="התמונות שלי מהמקום">
+            <b style={s.mineTitle}>{mine.length === 1 ? 'התמונה שלי מכאן' : `התמונות שלי מכאן (${mine.length})`}</b>
+            <div style={{ ...s.mine, gridTemplateColumns: mine.length === 1 ? '1fr' : mine.length === 2 ? '1fr 1fr' : 'repeat(3, 1fr)' }}>
+              {mine.map((u, i) => (
+                <button key={u} type="button" style={{ ...s.minePic, aspectRatio: mine.length === 1 ? '3 / 2' : '1', backgroundImage: `url(${thumb(u, mine.length === 1 ? 1080 : 384)})` }} onClick={() => setBig(i)} aria-label={`תמונה ${i + 1} מתוך ${mine.length}, להגדלה`} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+        {big !== null ? <GalleryModal images={mine} start={big} onClose={() => setBig(null)} /> : null}
+
         {images.length ? (
           <div style={s.gallery}>
             {images.map((src, i) => (
               <span key={src + i} style={{ position: 'relative', flex: '0 0 86%', display: 'block', scrollSnapAlign: 'center' }}>
                 <img src={thumb(src, 1080)} alt={i === 0 ? p.name : ''} style={{ ...s.img, width: '100%', display: 'block' }} />
-                {i < mine.length ? <span style={s.mineTag}>התמונה שלך</span> : null}
               </span>
             ))}
           </div>
@@ -94,7 +107,9 @@ export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) 
 
 const font = '"Rubik", system-ui, sans-serif';
 const s = {
-  mineTag: { position: 'absolute', top: 8, right: 8, background: 'rgba(255,255,255,.92)', color: '#B4561B', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700 },
+  mineTitle: { fontSize: 17, paddingInlineEnd: 34 },
+  mine: { display: 'grid', gap: 6 },
+  minePic: { width: '100%', border: 0, padding: 0, borderRadius: 14, background: '#EDE4D8 center/cover no-repeat', cursor: 'pointer' },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2500, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: font },
   sheet: { position: 'relative', background: '#F6F9FC', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(22px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#1F2A33' },
   handle: { width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' },

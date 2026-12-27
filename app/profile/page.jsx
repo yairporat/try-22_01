@@ -71,7 +71,7 @@ export default function ProfilePage() {
     });
   }, []);
 
-  // נרשמו עכשיו (חשבון חדש) – קודם 5 דפי הסבר על האפליקציה, ורק אז נכנסים
+  // נרשמו עכשיו (חשבון חדש) – קודם סיור מודרך עם הרפתקה ראשונה במתנה, ורק אז נכנסים
   function signedIn(p, isNew = false, to = next) {
     setProfile(p);
     if (isNew) return router.replace(`/intro${to ? `?next=${encodeURIComponent(to)}` : ''}`);
@@ -813,11 +813,14 @@ function Profile({ profile, onChange }) {
       {/* עוד */}
       <nav style={st.menu} aria-label="עוד">
         {[
+          ['/build', 'route', 'לבנות הרפתקה ממקומות שהייתי בהם'],
+          ['/suggest', 'pin', 'להציע מקום חדש'],
+          ['/intro?again=1', 'info', 'סיור היכרות עם האפליקציה'],
           ['fav', 'star', `מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
           ['done', 'trophy', `הרפתקאות שסיימתי${trips.length + quests.length ? ` (${trips.length + quests.length})` : ''}`],
           ['me', 'gear', 'הגדרות וחשבון'],
         ].map(([id, icon, label], i) => (
-          <button key={id} type="button" style={{ ...st.menuRow, ...(i ? { borderTop: '1px solid #F1E9DE' } : null) }} onClick={() => setPanel(id)}>
+          <button key={id} type="button" style={{ ...st.menuRow, ...(i ? { borderTop: '1px solid #F1E9DE' } : null) }} onClick={() => (id[0] === '/' ? router.push(id) : setPanel(id))}>
             <span style={{ color: '#E8782A', display: 'flex' }}>
               <Icon name={icon} size={20} />
             </span>

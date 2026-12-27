@@ -9,6 +9,7 @@ import PersonalAdmin from '../../components/PersonalAdmin';
 import PersonalSent from '../../components/PersonalSent';
 import { useRouter } from '../../lib/slideRouter';
 import { REGIONS, LEVELS, TYPES } from '../../lib/adventure';
+import SuggestionsAdmin from '../../components/SuggestionsAdmin';
 import { TEXTS } from '../../lib/texts';
 import { useSite } from '../../components/Site';
 import { adjustCoins, loadWallet } from '../../lib/profile';
@@ -38,6 +39,7 @@ const api = async (url, opts = {}) => {
 const TABS = [
   { id: 'dash', label: 'סקירה' },
   { id: 'places', label: 'מקומות' },
+  { id: 'suggest', label: 'הצעות למקומות' },
   { id: 'adventures', label: 'הרפתקאות' },
   { id: 'texts', label: 'טקסטים ותמונות' },
   { id: 'users', label: 'משתמשים' },
@@ -123,6 +125,7 @@ function Admin() {
 
       {tab === 'dash' && <AdminDashboard />}
       {tab === 'places' && <PlacesTab imported={me.imported} notify={notify} />}
+      {tab === 'suggest' && <SuggestionsAdmin imported={me.imported} notify={notify} Form={PlaceForm} empty={EMPTY_PLACE} />}
       {tab === 'adventures' && <AdventuresTab imported={me.imported} notify={notify} />}
       {tab === 'texts' && <TextsTab notify={notify} />}
       {tab === 'users' && <UsersTab notify={notify} />}
@@ -512,6 +515,7 @@ function PlaceForm({ place, onCancel, onSaved }) {
           : r.located
             ? 'המקום נשמר'
             : 'המקום נשמר, אבל לא זיהינו את המיקום מהקישור. הדביקו קישור שיתוף מגוגל מפס.',
+        r.place,
       );
     } catch (e) {
       setError(e.message);
