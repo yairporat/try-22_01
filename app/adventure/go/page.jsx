@@ -5,8 +5,9 @@
 // בסוף: דירוג ההרפתקה שורה אחרי שורה, ואז סיכום עם המסלול המצויר והציפור שעפה בו.
 
 import { thumb } from '../../../lib/img';
-import { uploadPhoto } from '../../../lib/uploadPhoto';
-import PhotoAdd from '../../../components/PhotoAdd';
+import { usePhotoQueue } from '../../../lib/photoQueue';
+import PhotoAdd, { PendingPhoto } from '../../../components/PhotoAdd';
+import SaveRing from '../../../components/SaveRing';
 import GalleryModal from '../../../components/GalleryModal';
 import FlyingLoader from '../../../components/FlyingLoader';
 import Icon, { achIcon } from '../../../components/Icon';
@@ -62,7 +63,7 @@ function saveTrip(trip) {
   } catch {}
 }
 async function post(url, body) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(String(res.status));
   return res.json();
 }
@@ -96,6 +97,7 @@ export default function GoPage() {
     return () => ro.disconnect();
   });
   const lastFix = useRef(null);
+  const opening = useRef(null); // ההרפתקה נפתחת עכשיו בשרת
   const { admin } = useSite();
 
   useEffect(() => {
@@ -155,21 +157,22 @@ export default function GoPage() {
   }, [group?.ended]);
 
   // אם ההרפתקה נפתחה בלי חיבור לשרת – פותחים אותה עכשיו
-  async function ensureRun(t) {
-    if (t.runId) return t.runId;
+  function ensureRun(t) {
+    if (t.runId) return Promise.resolve(t.runId);
+    if (opening.current?.of === t.startedAt) return opening.current.run; // כבר נפתחת עכשיו – לא פותחים פעמיים
     const p = loadProfile();
-    try {
-      const r = await post('/api/runs', {
-        adventure_title: t.adventure.title,
-        adventure_ref: t.adventure.curatedId || null,
-        stop_ids: t.adventure.stops.map((s) => s.id),
-        user_name: p?.name || null,
-        user_email: p?.email || null,
-      });
-      return r.id;
-    } catch {
+    const run = post('/api/runs', {
+      adventure_title: t.adventure.title,
+      adventure_ref: t.adventure.curatedId || null,
+      stop_ids: t.adventure.stops.map((s) => s.id),
+      user_name: p?.name || null,
+      user_email: p?.email || null,
+    }).then((r) => r.id).catch(() => {
+      opening.current = null;
       return null;
-    }
+    });
+    opening.current = { of: t.startedAt, run };
+    return run;
   }
 
   if (trip === undefined) return <FlyingLoader full text="" />;
@@ -211,15 +214,16 @@ export default function GoPage() {
       setRateFor(null);
       setDetail(null);
       setViewed(null);
+      update(next); // מיד, בלי לחכות לשרת
     };
     if (detail !== null) slideState('back', close);
     else close();
     const runId = await ensureRun(next);
-    next.runId = runId;
     if (runId) {
       post(`/api/runs/${runId}/stop`, { place_id: s.id, rating: v.rating, review: v.review, photos: v.photos, is_public: v.share, verified_by: v.by, verified_at: new Date(v.at).toISOString() }).catch(() => {});
+      const now = loadTrip(); // בינתיים אולי כבר התקדמו לתחנה הבאה
+      if (now && now.startedAt === next.startedAt && !now.runId) update({ ...now, runId });
     }
-    update(next);
   }
 
   function nextOpen(t, index) {
@@ -282,8 +286,8 @@ export default function GoPage() {
         group={group}
         trip={trip}
         userPos={userPos}
-        onDone={async (final) => {
-          if (trip.finishSent) return;
+        onDone={async (final, wait) => {
+          if (trip.finishSent) return null;
           const complete = trip.ended.status === 'completed' && allDone;
           let coins = null;
           if (complete) {
@@ -297,25 +301,25 @@ export default function GoPage() {
             achievements = [...achievements, ...fresh.map((a) => ({ id: a.id, icon: a.icon, title: a.title }))];
             if (fresh.length && coins !== null) coins += fresh.length * ACHIEVEMENT_REWARD;
           } catch {}
-          const runId = await ensureRun(trip);
-          let emailed = null;
-          if (runId) {
-            try {
-              emailed = (await post(`/api/runs/${runId}/finish`, {
-                final_rating: final?.rating || null,
-                final_review: final?.review || '',
-                early_end_reason: final?.reason || trip.ended.reason,
-                early_end_other: final?.reason ? final.other : trip.ended.other,
-                worth_drive: final?.worth || null,
-                drive_minutes: (trip.adventure.plan?.toStart?.minutes || 0) + (trip.adventure.plan?.back?.minutes || 0) || null,
-                points: complete ? adventurePoints(trip.adventure.stops) : 0,
-              })).emailed;
-            } catch {}
-          }
           try {
             recordDoneAdventure(trip);
           } catch {}
-          slideState('fwd', () => update({ ...trip, runId, finishSent: true, final: final || null, coins, emailed, achievements }));
+          // השליחה לשרת ברקע. מחכים לה קצת, ואם הרשת איטית ממשיכים והיא מסתיימת לבד
+          let runId = trip.runId || null;
+          const sent = ensureRun(trip).then((id) => {
+            runId = id;
+            return id && post(`/api/runs/${id}/finish`, {
+              final_rating: final?.rating || null,
+              final_review: final?.review || '',
+              early_end_reason: final?.reason || trip.ended.reason,
+              early_end_other: final?.reason ? final.other : trip.ended.other,
+              worth_drive: final?.worth || null,
+              drive_minutes: (trip.adventure.plan?.toStart?.minutes || 0) + (trip.adventure.plan?.back?.minutes || 0) || null,
+              points: complete ? adventurePoints(trip.adventure.stops) : 0,
+            });
+          }).catch(() => {});
+          if (wait) await Promise.race([sent, new Promise((ok) => setTimeout(ok, 1500))]);
+          return () => slideState('fwd', () => update({ ...(loadTrip() || trip), runId, finishSent: true, final: final || null, coins, achievements }));
         }}
         onSouvenir={(added) => {
           // התמונות נשמרות עם התחנה (לסיכום ולשיתוף) ובמפה שלי. הן לא נשלחות לדירוגים, ולכן אף אחד אחר לא רואה אותן באפליקציה
@@ -983,20 +987,13 @@ function Modal({ children, onClose }) {
 function RateModal({ stop, onSave, onSkip, rated = null, onClose = null }) {
   const [photos, setPhotos] = useState([]); // קישורים לתמונות שהועלו
   const [uploading, setUploading] = useState(false);
-  const [err, setErr] = useState('');
-  async function add(files) {
-    setErr('');
-    setUploading(true);
-    try {
-      for (const f of [...files].slice(0, 4 - photos.length)) {
-        const url = await uploadPhoto(f);
-        setPhotos((p) => [...p, url].slice(0, 4));
-      }
-    } catch (e) {
-      setErr(e.message || 'ההעלאה נכשלה');
-    }
-    setUploading(false);
-  }
+  const { pending, add, drop, error: err } = usePhotoQueue({ onBusy: (b, bad) => {
+    setUploading(b);
+    if (bad) setSaving(null); // תמונה לא עלתה – נשארים כאן ורואים למה
+  }, onAdd: (urls) => setPhotos((p) => [...p, ...urls].slice(0, 4)) });
+  const room = 4 - photos.length - pending.length;
+  const [saving, setSaving] = useState(null); // לחצו שמירה והתמונות עוד עולות: ממשיכים כשהן מוכנות
+  const save = (r) => (uploading ? setSaving(r) : onSave({ ...r, photos }));
   return (
     <Modal>
       {rated ? (
@@ -1012,9 +1009,9 @@ function RateModal({ stop, onSave, onSkip, rated = null, onClose = null }) {
           <PhoenixRating
             share
             title="איך הייתה התחנה?"
-            onSubmit={(r) => onSave({ ...r, photos })}
+            onSubmit={save}
             submitLabel="שמירה והמשך"
-            busy={uploading}
+            busy={!!saving}
           />
         </>
       )}
@@ -1024,24 +1021,38 @@ function RateModal({ stop, onSave, onSkip, rated = null, onClose = null }) {
             <button type="button" style={st.photoX} onClick={() => setPhotos((p) => p.filter((x) => x !== u))} aria-label="הסרת התמונה">✕</button>
           </span>
         ))}
-        {photos.length < 4 && (
-          <label style={{ ...st.photoAdd, opacity: uploading ? 0.6 : 1 }}>
-            {uploading ? 'מעלים...' : photos.length ? 'עוד תמונה' : 'הוספת תמונה'}
-            <input type="file" accept="image/*" multiple disabled={uploading} style={{ display: 'none' }} onChange={(e) => e.target.files?.length && add(e.target.files)} />
+        {pending.map((x) => (
+          <PendingPhoto key={x.id} src={x.src} style={st.photoThumb} xStyle={st.photoX} onDrop={() => drop(x.id)} />
+        ))}
+        {room > 0 && (
+          <label style={st.photoAdd}>
+            {photos.length + pending.length ? 'עוד תמונה' : 'הוספת תמונה'}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const files = [...e.target.files].slice(0, room);
+                e.target.value = '';
+                add(files);
+              }}
+            />
           </label>
         )}
       </div>
       {err ? <p style={{ margin: 0, color: '#C0392B', fontSize: 13, textAlign: 'center' }}>{err}</p> : null}
       {rated ? (
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" style={{ ...st.primary, flex: 2 }} disabled={uploading || !photos.length} onClick={() => onSave({ photos })}>
-            {uploading ? 'מעלים...' : 'שמירת התמונות'}
+          <button type="button" style={{ ...st.primary, flex: 2 }} disabled={!photos.length && !uploading} onClick={() => save({})}>
+            שמירת התמונות
           </button>
           <button type="button" style={{ ...st.skipBtn, flex: 1 }} onClick={onClose}>
             סגירה
           </button>
         </div>
       ) : null}
+      {saving ? <SaveRing done={!uploading} onEnd={() => onSave({ ...saving, photos })} /> : null}
     </Modal>
   );
 }
@@ -1112,11 +1123,18 @@ function Summary({ trip, group, userPos, onDone, onSouvenir, onNew }) {
   const target = trip.adventure.plan?.end || trip.adventure.plan?.origin || null; // הביתה, ובטיול בכיוון אחד – נקודת הסיום
   const oneWay = !!trip.adventure.plan?.end;
 
+  const [next, setNext] = useState(null); // נשמר: מה עושים אחרי שהציפור נצבעת
+
   async function finish(final) {
+    if (busy) return;
     setBusy(true);
-    await onDone(final);
-    setBusy(false);
+    // יש תחנות: עוברים מיד לתמונה למזכרת, והעיגול מופיע אחריה. בלי תחנות: העיגול כאן, ומכאן לסיכום
+    const go = (await onDone(final, !done)) || (() => {});
+    if (done) go();
+    else setNext(() => go);
   }
+
+  if (!trip.finishSent && busy && !done) return <SaveRing done={!!next} onEnd={next} text="שומרים את ההרפתקה" />;
 
   // שלב 1: דירוג ההרפתקה (או למה לא יצאתם, כשלא הגעתם לאף תחנה)
   if (!trip.finishSent) {
@@ -1144,6 +1162,7 @@ function Souvenir({ trip, onDone }) {
   const [busy, setBusy] = useState({});
   const count = Object.values(added).flat().length;
   const uploading = Object.values(busy).some(Boolean);
+  const [saving, setSaving] = useState(false); // לחצו שמירה: עיגול עד שכל התמונות עלו, ואז הסיכום
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(18px + env(safe-area-inset-top, 0px))' }}>
       <header style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 6 }}>
@@ -1159,13 +1178,17 @@ function Souvenir({ trip, onDone }) {
           <section key={s.id} style={st.rowCard} aria-label={s.name}>
             <b style={{ fontSize: 16 }}>{s.name}</b>
             {before.length ? <small style={{ ...st.small, fontSize: 13 }}>{before.length === 1 ? 'כבר הוספת כאן תמונה אחת' : `כבר הוספת כאן ${before.length} תמונות`}</small> : null}
-            <PhotoAdd photos={added[s.id] || []} onChange={(list) => setAdded((x) => ({ ...x, [s.id]: list }))} onBusy={(b) => setBusy((x) => ({ ...x, [s.id]: b }))} max={8} label="הוספת תמונות" />
+            <PhotoAdd photos={added[s.id] || []} onChange={(list) => setAdded((x) => ({ ...x, [s.id]: list }))} onBusy={(b, bad) => {
+                setBusy((x) => ({ ...x, [s.id]: b }));
+                if (bad) setSaving(false); // תמונה לא עלתה – נשארים כאן ורואים למה
+              }} max={8} label="הוספת תמונות" />
           </section>
         );
       })}
-      <button type="button" style={{ ...st.primary, opacity: uploading ? 0.6 : 1 }} disabled={uploading} onClick={() => onDone(added)}>
-        {uploading ? 'מעלים...' : count ? 'שמירה ולסיכום' : 'לסיכום בלי תמונה'}
+      <button type="button" style={st.primary} disabled={saving} onClick={() => setSaving(true)}>
+        {count || uploading ? 'שמירה ולסיכום' : 'לסיכום בלי תמונה'}
       </button>
+      {saving ? <SaveRing done={!uploading} onEnd={() => onDone(added)} text="שומרים את ההרפתקה" /> : null}
     </main>
   );
 }

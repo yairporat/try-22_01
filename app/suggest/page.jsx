@@ -21,7 +21,7 @@ const STEPS = [
   { id: 'description', title: 'ספרו לנו עליו', skip: true },
 ];
 const LEVEL_TEXT = { 'קל': 'הליכה קצרה, מתאים לכולם', 'בינוני': 'צריך ללכת קצת, או לרדת בשביל', 'מאתגר': 'מסלול ארוך, טיפוס או ירידה תלולה' };
-const STATE = { new: ['מחכה לבדיקה', '#FFF4EA', '#B4561B'], added: ['נוסף לאפליקציה!', '#E6F6EE', '#17784F'], no: ['לא התאים הפעם', '#F1ECE4', '#6B6157'] };
+const STATE = { new: ['מחכה לבדיקה', '#FFF4EA', '#B4561B'], added: ['נוסף לאפליקציה!', '#E6F6EE', '#17784F'], soon: ['אושר, ייפתח בקרוב', '#E6F6EE', '#17784F'], no: ['לא התאים הפעם', '#F1ECE4', '#6B6157'] };
 
 export default function SuggestPage() {
   const router = useRouter();
@@ -144,7 +144,7 @@ export default function SuggestPage() {
         <section style={{ ...st.box, justifyItems: 'center', textAlign: 'center' }} role="status">
           <img src="/phoenix-pin-2.png" alt="" style={{ width: 84, height: 84, objectFit: 'contain' }} />
           <b style={{ fontSize: 20 }}>תודה! ההצעה נשלחה</b>
-          <span style={st.lead}>נבדוק את המקום. אם הוא מתאים, הוא יצטרף להרפתקאות של כולם. המצב שלו מופיע כאן למטה.</span>
+          <span style={st.lead}>נבדוק את המקום. אם הוא מתאים, הוא יצטרף להרפתקאות של כולם, ואתם תקבלו הודעה ו-50 מטבעות. המצב שלו מופיע כאן למטה.</span>
           <button type="button" style={st.primary} onClick={() => setSent(false)}>להציע עוד מקום</button>
         </section>
       ) : (
