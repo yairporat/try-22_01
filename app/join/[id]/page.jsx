@@ -61,20 +61,20 @@ export default function JoinPage({ params }) {
 
   if (error && !data)
     return (
-      <main dir="rtl" style={st.page}>
+      <main dir="rtl" className="l-page" style={st.page}>
         <h1 style={st.h1}>{error}</h1>
         <button type="button" style={BTN} onClick={() => router.push('/new')}>
           לאפליקציה
         </button>
       </main>
     );
-  if (!data) return <main dir="rtl" style={st.page} aria-busy="true" />;
+  if (!data) return <main dir="rtl" className="l-page" style={st.page} aria-busy="true" />;
 
   const a = data.adventure || {};
   // ההרפתקה הסתיימה
   if (data.ended)
     return (
-      <main dir="rtl" style={st.page}>
+      <main dir="rtl" className="l-page" style={st.page}>
         <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
         <h1 style={st.h1}>ההרפתקה הסתיימה</h1>
         <p style={{ ...st.muted, textAlign: 'center' }}>
@@ -89,7 +89,7 @@ export default function JoinPage({ params }) {
   // ההרפתקה כבר התחילה, ולא הצטרפתי לפני כן
   if (data.started && !data.joined)
     return (
-      <main dir="rtl" style={st.page}>
+      <main dir="rtl" className="l-page" style={st.page}>
         <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
         <h1 style={st.h1}>נראה שההרפתקה כבר התחילה</h1>
         <p style={{ ...st.muted, textAlign: 'center' }}>
@@ -106,7 +106,7 @@ export default function JoinPage({ params }) {
   const pendingMe = data.myStatus === 'pending';
   const declined = data.myStatus === 'declined';
   return (
-    <main dir="rtl" style={st.page}>
+    <main dir="rtl" className="l-page" style={st.page}>
       <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
       <p style={st.kicker}>{data.isOwner ? 'ההרפתקה שהזמנת אליה' : `${data.owner || 'חבר/ה'} מזמין/ה אותך להרפתקה`}</p>
       <h1 style={st.h1}>{a.title}</h1>

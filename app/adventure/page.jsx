@@ -508,7 +508,7 @@ function AdventurePreview() {
   if (noFresh) return <NoFreshModal region={noFresh.region} unvisited={noFresh.unvisited} query={query} />;
   if (error || !adventure) {
     return (
-      <main dir="rtl" style={st.page}>
+      <main dir="rtl" className="l-page" style={st.page}>
         <button type="button" style={st.back} onClick={() => router.push('/')}>→ חזרה</button>
         {error ? <p style={st.status}>{error}</p> : <FlyingLoader text="מאתרים את המיקום שלך ומחפשים הרפתקה..." />}
       </main>
@@ -517,7 +517,7 @@ function AdventurePreview() {
 
   if (!adventure.stops.length) {
     return (
-      <main dir="rtl" style={st.page}>
+      <main dir="rtl" className="l-page" style={st.page}>
         <button type="button" style={st.back} onClick={() => router.push('/')}>→ חזרה</button>
         <p style={st.status}>עוד אין מקומות שמתאימים לבחירה הזו ב{adventure.region}. נסו סגנון אחר או אזור אחר.</p>
         <button type="button" style={st.start} onClick={chooseOther}>בחירה אחרת</button>
@@ -947,7 +947,7 @@ savedFull ? (
 
       {/* כפתור צף בצד – קופץ להזמנת משתמשים (נעלם כשהאזור של ההזמנה על המסך) */}
       {!guest && !inviteVisible ? (
-        <button type="button" style={st.inviteFab} onClick={() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="הזמנת משתמשים להרפתקה">
+        <button type="button" className="l-edgeL" style={st.inviteFab} onClick={() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="הזמנת משתמשים להרפתקה">
           <Icon name="users" size={20} />
           <span>הזמנה</span>
         </button>
@@ -962,7 +962,7 @@ savedFull ? (
         </div>
       )}
 
-      <footer style={st.footer}>
+      <footer className="l-foot" style={st.footer}>
         <div style={st.footRow}>
           <button
             type="button"

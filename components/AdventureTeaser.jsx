@@ -133,7 +133,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
   ];
   // הכל נכנס במסך אחד, בלי גלילה: כותרת, מפה (ממלאת את המקום הפנוי), ריבועים קטנים, לוח זמנים קצר וכפתור
   return (
-    <main dir="rtl" className="thv-page" style={s.page}>
+    <main dir="rtl" className="thv-page l-tease" style={s.page}>
       <div style={s.topRow}>
         <button type="button" style={s.back} onClick={onBack}>חזרה</button>
         {adventure.scores?.average ? (
@@ -147,7 +147,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
         <h1 style={s.title}>{include ? `הרפתקה עם ${include}` : adventure.curatedId ? adventure.title : `הרפתקה מסתורית ב${adventure.region}`}</h1>
       </header>
 
-      <div style={s.mapWrap}>
+      <div className="l-teaseMap" style={s.mapWrap}>
         <TeaserMap stops={adventure.stops} origin={plan.origin} height="100%" zoomIn />
       </div>
 
@@ -169,7 +169,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
         {types.length ? <Row label="מה מחכה" value={types.join(' · ')} last /> : null}
       </section>
 
-      <div style={s.footer}>
+      <div className="l-teaseFoot" style={s.footer}>
         <button type="button" style={s.buy} onClick={onUnlock}>
           לקבל את ההרפתקה
         </button>

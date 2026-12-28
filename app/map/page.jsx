@@ -84,7 +84,7 @@ export default function MapPage() {
 
   return (
     <div dir="rtl" style={st.app}>
-      <main style={st.full}>
+      <main className="l-map" style={st.full}>
         {/* המפה על כל המסך; הכותרת והמספרים מעליה */}
         <VisitedMap
           ref={mapRef}
@@ -105,7 +105,7 @@ export default function MapPage() {
           }}
         />
 
-        <div style={st.topOverlay}>
+        <div className="l-top" style={st.topOverlay}>
           <div style={st.head}>
             <ProfileButton />
             <h1 style={st.title}>המפה שלי</h1>
@@ -142,7 +142,7 @@ export default function MapPage() {
           ? (() => {
               const r = regionStats.find((x) => x.name === shownRegion) || { seen: 0, total: 0, pct: 0 };
               return (
-                <div style={st.regionCard} role="dialog" aria-label={shownRegion}>
+                <div className="l-region" style={st.regionCard} role="dialog" aria-label={shownRegion}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <b style={{ flex: 1, fontSize: 18 }}>{shownRegion}</b>
                     <b style={st.regionPct}>
@@ -176,7 +176,7 @@ export default function MapPage() {
             })()
           : null}
 
-        <button type="button" data-tip="lists" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
+        <button type="button" data-tip="lists" className="l-lists" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
           <Icon name="pin" size={18} /> המקומות שלי ({visited.length}) · ההרפתקאות ({done.length})
         </button>
       </main>

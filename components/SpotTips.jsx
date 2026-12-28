@@ -3,6 +3,7 @@
 // חלוניות הסבר על מסך: בכל שלב המסך מתכהה חוץ מהדבר שמסבירים עליו, ולידו חלונית עם הציפור.
 // נפתחות לבד בכניסה הראשונה למסך (פעם אחת בכל מכשיר), ושוב בלחיצה על "?".
 // הטקסטים ניתנים לעריכה בעמוד המנהל (קבוצה "חלוניות הסבר"): tips.<id>.<n>.title / text
+import { isLying } from '../lib/lying';
 import { useEffect, useRef, useState } from 'react';
 import { useSite } from './Site';
 
@@ -54,7 +55,7 @@ export default function SpotTips({ id, steps, onClose }) {
       raf = requestAnimationFrame(follow);
       const up = step.up || 0; // כמה להוסיף מעל (למשל הציפור שמעל התחנה)
       const b = step.area ? null : document.querySelector(step.at)?.getBoundingClientRect();
-      const n = step.area ? step.area(window.innerWidth, window.innerHeight) : b ? { x: b.left - PAD, y: b.top - PAD - up, w: b.width + PAD * 2, h: b.height + PAD * 2 + up } : null;
+      const n = step.area ? (isLying() ? { x: 24, y: 70, w: window.innerWidth * 0.36, h: window.innerHeight - 160 } : step.area(window.innerWidth, window.innerHeight)) : b ? { x: b.left - PAD, y: b.top - PAD - up, w: b.width + PAD * 2, h: b.height + PAD * 2 + up } : null;
       if (n) setR((o) => (o && ['x', 'y', 'w', 'h'].every((k) => Math.abs(o[k] - n[k]) < 0.5) ? o : n));
     };
     follow();
@@ -74,6 +75,18 @@ export default function SpotTips({ id, steps, onClose }) {
   // החלונית בצד שבו יש יותר מקום
   const below = H - (r.y + r.h) >= r.y;
   const place = below ? { top: Math.min(r.y + r.h + 14, H - 250) } : { bottom: Math.min(H - r.y + 14, H - 250) };
+
+  // טלפון שוכב: אין גובה מעל ומתחת, אז החלונית עומדת לצד מה שמדגישים
+  if (isLying()) {
+    const W = window.innerWidth;
+    const right = W - r.x - r.w;
+    const wide = Math.max(r.x, right);
+    if (wide > 330) {
+      const width = Math.min(380, wide - 30);
+      Object.assign(place, { top: 'auto', bottom: 'auto', left: r.x > right ? r.x - width - 14 : r.x + r.w + 14, right: 'auto', width, margin: 0, boxSizing: 'border-box' });
+      place.top = Math.max(12, Math.min(r.y + r.h / 2 - 100, H - 240));
+    }
+  }
 
   return (
     <div dir="rtl" role="dialog" aria-modal="true" aria-label={t(`tips.${id}.${step.n}.title`)} style={s.back} data-noswipe="">

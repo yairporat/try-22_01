@@ -5,6 +5,7 @@
 // route: [[lat,lng],...] – הדרך בכבישים מהשרת. חסרה, או שהתחנות השתנו מאז – מביאים אותה (lib/roadLine.js), ורק אם זה נכשל: קו מקווקו.
 // end: נקודת סיום אחרת. onLine: הדרך שהבאנו, כדי לשמור אותה עם ההרפתקה
 
+import { isLying } from '../lib/lying';
 import { useEffect, useRef, useState } from 'react';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
@@ -53,6 +54,7 @@ export default function AdventureRouteMap({ stops, route: given = null, origin =
   // במסך ההרפתקה הכותרת והכרטיסים מכסים חלק מהמפה – ממרכזים בחלק שרואים
   const padding = () => {
     const h = box.current?.clientHeight || 0;
+    if (bare && !full && isLying()) return { top: 40, bottom: 170, left: 70, right: Math.min(430, (box.current?.clientWidth || 800) - 240) }; // הסיכום מימין, הכרטיסים למטה
     if (!bare || full || h < 420) return 50;
     const under = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--thv-bottom')) || 300;
     return { top: 110, bottom: Math.min(under + 20, h - 260), left: 45, right: 45 };
@@ -194,7 +196,7 @@ export default function AdventureRouteMap({ stops, route: given = null, origin =
   return (
     <div style={full ? s.fullWrap : { ...s.wrap, height, ...(bare ? { borderRadius: 0, border: 0 } : null) }} data-noswipe>
       <div ref={box} dir="ltr" style={{ position: 'absolute', inset: 0 }} aria-label="מפת ההרפתקה: התחנות והדרך" role="region" />
-      <div style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : controlsStyle) }}>
+      <div className={bare && !full ? 'l-mapbtns' : undefined} style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : controlsStyle) }}>
         <LocateButton onClick={center} label={focus !== null ? 'מרכוז: אני והתחנה' : 'מרכוז המפה על ההרפתקה'} style={{ width: 42, height: 42 }} />
         <button type="button" style={{ ...s.btn, padding: '0 10px' }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
           {full ? '✕' : <Icon name="map" size={17} />}

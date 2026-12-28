@@ -268,14 +268,14 @@ export default function ShareCard({ onBack, ...card }) {
     </a>
   );
   return (
-    <main dir="rtl" className="thv-page" style={s.page}>
+    <main dir="rtl" className="thv-page l-share" style={s.page}>
       <header style={s.head}>
         <button type="button" style={s.back} onClick={onBack} aria-label="חזרה לסיכום">
           ›
         </button>
         <h1 style={s.h1}>שיתוף ההרפתקה</h1>
       </header>
-      <div style={s.frame}>
+      <div className="l-shareImg" style={s.frame}>
         {pic ? (
           <img className="thv-selectable" src={pic.url} alt={`תמונת סיכום של ההרפתקה ${card.title}`} style={s.img} />
         ) : (

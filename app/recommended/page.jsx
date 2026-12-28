@@ -121,7 +121,7 @@ export default function Home() {
 
   return (
     <div dir="rtl" className="app">
-      <main className="screen">
+      <main className="screen l-rec">
         <header className="top">
           <ProfileButton size={40} />
           <div style={{ flex: 1, minWidth: 0 }}>

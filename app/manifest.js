@@ -9,7 +9,7 @@ export default function manifest() {
     start_url: '/new?source=app',
     scope: '/',
     display: 'standalone',
-    orientation: 'portrait',
+    orientation: 'any',
     background_color: '#FBF8F3',
     theme_color: '#FBF8F3',
     icons: [

@@ -30,7 +30,7 @@ export default function WelcomePage() {
   if (checking) return <main dir="rtl" style={st.page} />;
 
   return (
-    <main dir="rtl" style={st.page}>
+    <main dir="rtl" className="l-welcome" style={st.page}>
       <div style={st.brand}>
         <img src="/phoenix-pin-2.png" alt="" style={st.bird} />
         <span style={st.thv}>THV</span>

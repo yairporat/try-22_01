@@ -413,7 +413,7 @@ export default function GoPage() {
     else update({ ...trip, pausedAt: Date.now() });
   }
   return (
-    <main dir="rtl" style={st.modePage}>
+    <main dir="rtl" className="l-go" style={st.modePage}>
       <AdventureRouteMap
         stops={stops}
         route={trip.adventure.route}
@@ -433,7 +433,7 @@ export default function GoPage() {
         onSelect={(i) => setViewed(i)}
       />
 
-      <header style={st.modeHead}>
+      <header className="l-goHead" style={st.modeHead}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <ProfileButton size={36} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -448,7 +448,7 @@ export default function GoPage() {
         </div>
       </header>
 
-      <div style={st.modeBottom} ref={bottomRef}>
+      <div className="l-goPanel" style={st.modeBottom} ref={bottomRef}>
         {/* הרפתקה קבוצתית: הסטטוס של כל משתתף */}
         {isGroup ? <GroupStrip group={group} stops={stops} /> : null}
         {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
@@ -493,7 +493,7 @@ export default function GoPage() {
         />
 
         {/* הסיכום: זמן, תחנות, ניקוד – ועצירה / סיום */}
-        <div style={st.statsBox}>
+        <div className="l-stats" style={st.statsBox}>
           <div style={st.statsRow}>
             <span style={st.statCell}>
               <b style={st.statVal}>
@@ -863,7 +863,7 @@ function StopCarousel({ stops, trip, current, viewed, onViewed, userPos, group, 
     }, 120);
   }
   return (
-    <div ref={ref} style={st.carousel} onScroll={onScroll} data-noswipe>
+    <div ref={ref} className="l-cards" style={st.carousel} onScroll={onScroll} data-noswipe>
       {stops.map((s, i) => {
         const done = trip.verified[s.id];
         const wasSkipped = trip.skipped?.[s.id];
@@ -951,7 +951,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
       {!isCurrent && !done && !wasSkipped && <p style={st.hint}>אפשר לאמת הגעה או לדלג רק בתחנה הנוכחית.</p>}
 
       {/* תחתית המסך – תמיד גלויה, גם כשגוללים: ניווט לחנייה (ברכב) ולנקודה (ברגל), ובתחנה הנוכחית גם אימות הגעה */}
-      <footer style={st.footer}>
+      <footer className="l-footSide" style={st.footer}>
         <div style={st.footInner}>
           <NavButtons place={stop} row />
           {/* מסלול ההליכה מהחניה לנקודה – על מפה, עם המיקום שלי */}
@@ -966,7 +966,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
             {userPos && hasCoords(stop) && (
               <p style={st.eta}>
                 {air < 1000 ? `${Math.round(air)} מ'` : formatKm(air / 1000)} ממך
-                {drive ? ` · ${drive.estimated ? 'כ-' : ''}${formatMinutes(drive.minutes)} נסיעה` : ''}
+                {Number.isFinite(drive?.minutes) ? ` · ${drive.estimated ? 'כ-' : ''}${formatMinutes(drive.minutes)} נסיעה` : ''}
               </p>
             )}
             <VerifyButtons stop={stop} {...v} locStatus={locStatus} admin={admin} onArrived={onArrived} onSkip={onSkip} />
@@ -1277,7 +1277,7 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))', paddingBottom: 30, gap: 14 }}>
       {/* שיתוף: עיגול קבוע בצד המסך, נראה כל הזמן */}
       {stops.some((s) => trip.verified[s.id]) ? (
-        <button type="button" style={{ ...st.shareFab, ...pop(1) }} onClick={() => slideState('fwd', () => setSharing(true))} aria-label="שיתוף ההרפתקה">
+        <button type="button" className="l-fabL" style={{ ...st.shareFab, ...pop(1) }} onClick={() => slideState('fwd', () => setSharing(true))} aria-label="שיתוף ההרפתקה">
           <Icon name="share" size={24} />
         </button>
       ) : null}
