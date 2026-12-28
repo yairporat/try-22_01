@@ -76,15 +76,15 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
       ) : null}
       {inviteId ? (
         <div style={s.members}>
-          <b>בהרפתקה ({members.length})</b>
-          <ul style={s.list}>
+          {members.length > 1 ? <b>בהרפתקה ({members.length})</b> : null}
+          {members.length > 1 ? <ul style={s.list}>
             {members.map((m, i) => (
               <li key={i} style={s.person}>
                 <Face avatar={m.avatar} name={m.name} style={s.face} />
                 {m.isOwner ? 'את/ה' : m.name}
               </li>
             ))}
-          </ul>
+          </ul> : null}
           {pending.length ? (
             <div style={{ display: 'grid', gap: 8 }}>
               <b style={{ color: '#C2520F' }}>מבקשים להצטרף ({pending.length})</b>
@@ -102,7 +102,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
               ))}
             </div>
           ) : null}
-          {members.length < 2 ? <small style={{ color: '#55687A' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן.</small> : null}
+          {members.length < 2 ? <small style={{ color: '#55687A' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן. אם תצאו לדרך לפני שמישהו הצטרף, זו תהיה הרפתקה רגילה.</small> : null}
           <small style={{ color: '#55687A' }}>כשכל המשתתפים מסיימים – כולם מקבלים בונוס. אחרי שיוצאים לדרך אי אפשר להצטרף.</small>
         </div>
       ) : null}

@@ -40,7 +40,7 @@ export function useGroup(inviteId, progress) {
 const firstName = (n) => (n || '').trim().split(/\s+/)[0] || 'מטייל/ת';
 
 export function GroupStrip({ group, stops }) {
-  if (!group?.members?.length) return null;
+  if ((group?.members?.length || 0) < 2) return null;
   const done = group.members.filter((m) => m.finished).length;
   return (
     <section style={s.strip} aria-label="הקבוצה">
