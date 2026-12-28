@@ -47,7 +47,7 @@ export async function POST(request, { params }) {
 
     // מייל אחד בלבד, בסוף ההרפתקה
     if (run.summary_sent_at) return Response.json({ ok: true, status, emailed: 'already' });
-    const places = await loadPlaces();
+    const places = await loadPlaces({ includeHidden: true }); // גם מקום שהוסתר באמצע הטיול
     const nameOf = (pid) => places.find((p) => p.id === pid)?.name || pid;
     const date = new Date(changes.finished_at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' });
     const who = run.user_name ? `${run.user_name}${run.user_email ? ` (${run.user_email})` : ''}` : 'משתמש לא רשום';

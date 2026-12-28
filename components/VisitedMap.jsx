@@ -23,6 +23,12 @@ export function loadLib() {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = `${LIB}.css`;
+    // בלי העיצוב של הספרייה המפה נפרסת לא נכון – מחכים גם לו (אבל לא נתקעים בגללו)
+    const styled = new Promise((ok) => {
+      css.onload = ok;
+      css.onerror = ok;
+      setTimeout(ok, 4000);
+    });
     document.head.appendChild(css);
     const js = document.createElement('script');
     js.src = `${LIB}.js`;
@@ -30,7 +36,7 @@ export function loadLib() {
       try {
         window.maplibregl.setRTLTextPlugin(RTL, true);
       } catch {}
-      resolve(window.maplibregl);
+      styled.then(() => resolve(window.maplibregl));
     };
     js.onerror = () => {
       loading = null;

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon, { typeIcon } from '../../components/Icon';
 import PhotoAdd from '../../components/PhotoAdd';
-import { LEVELS, TYPES } from '../../lib/adventure';
+import { LEVELS, PICK_TYPES } from '../../lib/adventure';
 import { loadProfile } from '../../lib/profile';
 import { navBack } from '../../lib/nav';
 import { useRouter } from '../../lib/slideRouter';
@@ -43,7 +43,7 @@ export default function SuggestPage() {
     try {
       const d = JSON.parse(sessionStorage.getItem(DRAFT));
       if (d?.f) {
-        setF({ ...EMPTY, ...d.f });
+        setF({ ...EMPTY, ...d.f, type: PICK_TYPES.includes(d.f.type) ? d.f.type : '' });
         setHere(d.here || null);
         setStep(Math.min(STEPS.length - 1, Math.max(0, d.step || 0)));
       }
@@ -154,7 +154,7 @@ export default function SuggestPage() {
 
             {cur.id === 'type' ? (
               <div style={st.types} role="radiogroup" aria-label={cur.title}>
-                {TYPES.map((v) => (
+                {PICK_TYPES.map((v) => (
                   <button key={v} type="button" role="radio" aria-checked={f.type === v} style={{ ...st.typeBtn, ...(f.type === v ? st.chipOn : null) }} onClick={() => set('type', v)}>
                     <Icon name={typeIcon(v)} size={34} />
                     {v}
@@ -265,7 +265,7 @@ const st = {
   form: { display: 'grid', gap: 22 },
   step: { display: 'grid', gap: 14, alignContent: 'start', minHeight: 'min(46dvh, 380px)', paddingTop: 10 },
   title: { margin: 0, fontSize: 26, fontWeight: 900, lineHeight: 1.2, textWrap: 'balance' },
-  types: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
+  types: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
   typeBtn: { minHeight: 116, display: 'grid', placeItems: 'center', alignContent: 'center', gap: 8, borderRadius: 20, border: '1.5px solid #E6DED2', background: '#fff', color: 'inherit', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
   level: { minHeight: 68, display: 'grid', gap: 2, alignContent: 'center', padding: '10px 16px', borderRadius: 18, border: '1.5px solid #E6DED2', background: '#fff', color: 'inherit', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit' },
   or: { textAlign: 'center', color: '#6B6157', fontSize: 15 },

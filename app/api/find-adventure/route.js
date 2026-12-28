@@ -6,25 +6,12 @@ import { aroundPlace } from '../../../lib/aroundPlace';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureOn } from '../../../lib/traffic';
-import { findBreakStop, findWayStops, LONG_DRIVE_MIN, routeThrough } from '../../../lib/waystops';
+import { findBreakStop, findWayStops, LONG_DRIVE_MIN } from '../../../lib/waystops';
+import { routeLine } from '../../../lib/routeLine';
 import { hasCoords, osrmDrive } from '../../../lib/travel';
 import { SCORE_CRITERIA } from '../../../lib/scores';
 import { getPublicRatings } from '../../../lib/runs';
 import { weatherFor, weatherSummary } from '../../../lib/weather';
-
-// קו המסלול בכבישים (מנקודת היציאה ודרך כל התחנות) – לציור על המפה. עד ~400 נקודות
-async function routeLine(origin, stops, end = null) {
-  const pts = [...(hasCoords(origin) ? [origin] : []), ...stops.filter(hasCoords), ...(hasCoords(origin) && hasCoords(end) ? [end] : [])];
-  if (pts.length < 2) return null;
-  try {
-    const { line } = await routeThrough(pts);
-    const step = Math.max(1, Math.ceil(line.length / 400));
-    const out = line.filter((_, i) => i % step === 0 || i === line.length - 1);
-    return out.map((p) => [Math.round(p.lat * 1e5) / 1e5, Math.round(p.lng * 1e5) / 1e5]);
-  } catch {
-    return null;
-  }
-}
 
 export const dynamic = 'force-dynamic';
 

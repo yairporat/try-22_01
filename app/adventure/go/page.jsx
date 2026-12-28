@@ -27,7 +27,7 @@ import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wa
 import { equipmentFor } from '../../../lib/equipment';
 import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
 import ProfileButton from '../../../components/ProfileButton';
-import { playArrive, playFinish } from '../../../lib/sounds';
+import { playArrive, playFinish, recapCoins, recapEnd, recapPhoto, recapPuzzle, recapScore, recapStop, recapTime, recapTitle } from '../../../lib/sounds';
 import { haptic } from '../../../lib/haptics';
 import { PuzzleBoard, PZ_TOTAL, puzzleState, puzzleTheme } from '../../../components/Puzzle';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
@@ -418,6 +418,12 @@ export default function GoPage() {
         stops={stops}
         route={trip.adventure.route}
         origin={trip.adventure.plan?.origin || null}
+        end={trip.adventure.plan?.end || null}
+        onLine={(line) => {
+          // נשמרת עם ההרפתקה, כדי שתופיע מיד גם בפעם הבאה ובלי קליטה
+          const now = loadTrip();
+          if (now?.adventure && now.startedAt === trip.startedAt) update({ ...now, adventure: { ...now.adventure, route: line } });
+        }}
         userPos={userPos}
         selected={viewed ?? (current >= 0 ? current : null)}
         focus={current >= 0 ? current : null}
@@ -826,7 +832,11 @@ function StopCarousel({ stops, trip, current, viewed, onViewed, userPos, group, 
       skipScroll.current = false;
       return;
     }
-    el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    // גוללים רק את הרצועה (scrollIntoView מזיז לפעמים גם את כל המסך הצידה)
+    const box = ref.current;
+    const a = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    box.scrollBy({ left: a.left + a.width / 2 - (b.left + b.width / 2), behavior: 'smooth' });
   }, [target]);
   // כשגוללים ביד – הכרטיס שבמרכז הופך לנבחר (והמפה מראה אותו)
   const timer = useRef(null);
@@ -1194,7 +1204,7 @@ function Souvenir({ trip, onDone }) {
 }
 
 // שלב 3: הסיכום, דבר אחרי דבר: כיתוב → חלק לפאזל → תמונה למזכרת → התחנות (הייתי / דילגת) → זמן, מטבעות והצלחה → הרפתקה חדשה.
-// על כל דבר שמופיע – רטט קטן (באייפון רטט אפשרי רק בתוך לחיצה, ולכן שם זה בלי רטט)
+// על כל דבר שמופיע – צליל משלו ורטט קטן (באייפון רטט אפשרי רק בתוך לחיצה, ולכן שם זה בלי רטט)
 function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
   const router = useRouter();
   const stops = trip.adventure.stops;
@@ -1210,6 +1220,7 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
   const first = photoAt + (allPhotos.length ? 1 : 0);
   const tilesAt = first + stops.length;
   const endAt = tilesAt + 3;
+  const title = complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה';
   const [beat, setBeat] = useState(0);
   useEffect(() => {
     try {
@@ -1219,12 +1230,24 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
       setBeat(endAt);
       return undefined;
     }
+    // לכל דבר שמופיע – הצליל שלו (lib/sounds.js)
+    const sound = (k) => {
+      if (k === endAt) recapEnd(complete, !!trip.achievements?.length);
+      else if (k === tilesAt + 2) recapScore(rating);
+      else if (k === tilesAt + 1) recapCoins(points);
+      else if (k === tilesAt) recapTime();
+      else if (k >= first) recapStop(k - first, !!trip.verified[stops[k - first].id]);
+      else if (k === photoAt) recapPhoto();
+      else if (k === 1) recapPuzzle();
+    };
+    recapTitle(complete, title.replace(' ', '').length);
     let id;
     const step = (k) => {
       // כמה מחכים לפני הדבר הבא: אחרי הכיתוב ואחרי הפאזל – יותר
       const wait = k === 1 ? 1300 : complete && k === 2 ? 1900 : k === tilesAt ? 800 : k > tilesAt ? 900 : 550;
       id = setTimeout(() => {
         setBeat(k);
+        sound(k);
         haptic(k === endAt ? 60 : 30);
         // במסך קטן: גוללים בעדינות אל מה שהופיע עכשיו
         document.querySelector(`[data-beat="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1237,7 +1260,6 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
   const on = (k) => beat >= k;
   const pop = (k) => (on(k) ? { animation: 'thvPop .5s cubic-bezier(.3,1.5,.5,1) both' } : { visibility: 'hidden' });
   const pz = puzzleState(tripsDone);
-  const title = complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה';
   let letter = 0;
   if (sharing)
     return (
