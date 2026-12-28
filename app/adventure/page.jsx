@@ -31,7 +31,7 @@ import { useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
 import HoldButton from '../../components/HoldButton';
 import InviteBox from '../../components/InviteBox';
-import { groupGet, groupPost, inviteFor, rememberGroup } from '../../lib/invitesClient';
+import { groupGet, groupPost, hasOthers, inviteFor, rememberGroup } from '../../lib/invitesClient';
 import { avatarFace } from '../../lib/avatars';
 import { formatTripDate } from '../../lib/invitesClient';
 import { israelToday } from '../../lib/traffic';
@@ -226,11 +226,14 @@ function AdventurePreview() {
       runId = (await res.json()).id || null;
     } catch {}
     // הרפתקה קבוצתית: שומרים את ההזמנה בהרפתקה. מי שיצר אותה – יוצא לדרך, ומעכשיו אי אפשר להצטרף
-    const invite = params.get('invite') || inviteFor(adventure);
-    if (invite) {
-      rememberGroup(invite, adventure.title);
-      if (!guest) await groupPost(invite, { action: 'start' });
+    let invite = params.get('invite') || inviteFor(adventure);
+    if (invite && !guest) {
+      // שלחו הזמנה ואף אחד לא הצטרף (או שזו הזמנה של טיול קודם שכבר הסתיים) – יוצאים להרפתקה רגילה
+      const g = await Promise.race([groupGet(invite), new Promise((r) => setTimeout(r, 5000, null))]);
+      if (!g?.ended) await groupPost(invite, { action: 'start' });
+      if (g && (g.ended || !hasOthers(g))) invite = null;
     }
+    if (invite) rememberGroup(invite, adventure.title);
     try {
       localStorage.setItem('thv-trip', JSON.stringify({ adventure, runId, current: 0, verified: {}, startedAt: Date.now(), invite: invite || null }));
     } catch {}

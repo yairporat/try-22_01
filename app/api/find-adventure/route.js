@@ -1,6 +1,7 @@
 import { AREAS, areaOf, normalizeRegion } from '../../../lib/regions';
-import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning, durationLimit } from '../../../lib/adventure';
+import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning, durationLimit, misfit } from '../../../lib/adventure';
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
+import { notOffered } from '../../../lib/offer';
 import { aroundPlace } from '../../../lib/aroundPlace';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
@@ -87,13 +88,15 @@ export async function GET(request) {
   const wanted = q.get('id') && q.get('untimed') === '1' ? places.find((p) => p.id === q.get('id')) : null; // הרפתקה שכוללת מקום מסוים
   const around = wanted ? [wanted.region] : AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
   const wx = chosen ? new Map() : await weatherFor(places, departAt, tripMinutes, (p) => around.includes(p.region)).catch(() => new Map());
-  const risky = places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id); // מסוכן – אף פעם לא מציעים
-  const unpleasant = places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id); // רק אם אין טוב יותר
+  const off = notOffered(places, departAt); // מקומות בדיקה, ומחוץ לעונה (lib/offer.js)
+  const offer = places.filter((p) => p === wanted || !off.never.includes(p.id));
+  const risky = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id), ...off.never])]; // מסוכן או לא מוצע – אף פעם
+  const unpleasant = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id), ...off.later])]; // רק אם אין טוב יותר
   const buildWith = (choice) => {
     setTripEnd(end);
     setTripPath(fastest?.points || null);
     setLearning(learning);
-    return findAdventure(places, choice);
+    return findAdventure(offer, choice);
   };
   const worth = (a) => (!a.stops?.length ? 0 : a.surprise ? 3 : !a.fit?.fits ? 1 : a.styleFallback ? 2 : 3);
   const build = (choice) => {
@@ -228,7 +231,7 @@ export async function GET(request) {
           scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
         }
         const known = Object.values(scores).filter((v) => v !== null);
-        const rank = known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3;
+        const rank = (known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3) - misfit(a.plan, ch.duration) / 120; // הרבה נסיעה, או קצרה מדי – פחות טוב
         out.push({ a, scores, rank });
       }
       return out.sort((x, y) => y.rank - x.rank);
@@ -380,8 +383,23 @@ export async function GET(request) {
       departAt,
       exclude,
   };
+  // המקום שבחרו ועוד תחנות קרובות: בודקים בזמני נסיעה אמיתיים. יותר מ-40 דקות בין תחנות – מנסים תחנה אחרת
+  async function aroundWanted() {
+    const far = [];
+    let best = null;
+    for (let i = 0; i < 4; i++) {
+      const a = aroundPlace(offer, wanted, { base, build: (choice, avoid) => buildWith({ ...choice, avoid }), risky: [...risky, ...far], unpleasant, tried: list('tried', 40) });
+      if (!a?.stops?.length) break;
+      const plan = (await realTimes(a.plan, origin, a.stops, end, departAt)) || a.plan;
+      const hop = Math.max(0, ...(plan.between || []).map((l) => l?.minutes || 0));
+      if (!best || hop < best.hop) best = { a: { ...a, realPlan: plan }, hop };
+      if (hop <= MAX_HOP_REAL) break;
+      far.push(...a.stops.filter((s) => s.id !== wanted.id).map((s) => s.id));
+    }
+    return best?.a;
+  }
   let adv = wanted
-    ? aroundPlace(places, wanted, { base, build: (choice, avoid) => buildWith({ ...choice, avoid }), risky, unpleasant, tried: list('tried', 40) }) || build(base)
+    ? (await aroundWanted()) || build(base)
     : build(base);
   // ביקשו אזור שלם (צפון / מרכז / דרום): בונים הרפתקה בכל אחד מתתי-האזורים, ולוקחים את הכי רלוונטית –
   // שנכנסת בזמן, עם המקומות הכי טובים (לפי הדירוגים), והכי פחות נסיעה
@@ -392,7 +410,7 @@ export async function GET(request) {
       return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 3;
     };
     const rel = (a) =>
-      !a?.stops?.length ? -Infinity : (a.fit?.fits ? 100 : 0) + a.stops.reduce((n, s) => n + quality(s), 0) / a.stops.length * 6 + Math.min(a.stops.length, 3) * 3 - (a.plan?.outsideMinutes || 0) / 15 - (a.styleFallback ? 8 : 0) - (a.stops.some((s) => unpleasant.includes(s.id)) ? 20 : 0);
+      !a?.stops?.length ? -Infinity : (a.fit?.fits ? 100 : 0) + a.stops.reduce((n, s) => n + quality(s), 0) / a.stops.length * 6 + Math.min(a.stops.length, 3) * 3 - (a.plan?.outsideMinutes || 0) / 15 - misfit(a.plan, base.duration) / 5 - (a.styleFallback ? 8 : 0) - (a.stops.some((s) => unpleasant.includes(s.id)) ? 20 : 0);
     // מגוון: לא תמיד אותו תת-אזור. מכל תתי-האזורים שההרפתקה בהם טובה (קרובה לטובה ביותר) – מגרילים אחד,
     // וההגרלה נוטה לטובות יותר. אזור שכבר היה בהרפתקה הקודמת (?prevRegion=) – מקבל סיכוי קטן יותר
     const cands = [adv];
@@ -469,6 +487,7 @@ async function inRealTime(adv, real, again) {
   return out;
 }
 
+const MAX_HOP_REAL = 40;
 const MAX_DETOUR_MIN = 25;
 // התחנות שהסטייה אליהן מהדרך הכי מהירה ארוכה מדי (בדקות, עם פקקים).
 // כל תחנה נמדדת לבד (יציאה → תחנה → סיום), פחות זמן התחנות עצמן לא נספר – רק נסיעה

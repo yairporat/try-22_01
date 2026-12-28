@@ -22,6 +22,7 @@ import OriginPicker from '../../components/OriginPicker';
 import EndPicker from '../../components/EndPicker';
 import TabBar from '../../components/TabBar';
 import { T, useSite } from '../../components/Site';
+import HomeBird from '../../components/HomeBird';
 
 const AREA_ICON = { צפון: 'mountain', מרכז: 'waves', דרום: 'dune' };
 // הגלגלות: 30 הימים הקרובים, ושעות (ביום של היום – גם "עכשיו", ורק שעות שעוד לא עברו)
@@ -245,7 +246,7 @@ function NewAdventure() {
               </span>
             ) : null}
           </div>
-          {/* הפניקס מנפנף בכנפיים פתוחות (מתוך הסרטון): גיליון של 20 תמונות שמוחלפות ב-CSS – בלי הבזקים ובלי כנפיים חתוכות */}
+          {/* הפניקס מנפנף בכנפיים פתוחות (מתוך הסרטון), בתנועה רציפה */}
           <div className="flyer">
             {/* לחיצה על הציפור – ציוץ וקפיצה קטנה */}
             <button
@@ -259,7 +260,7 @@ function NewAdventure() {
               }}
               onAnimationEnd={(e) => e.animationName === 'thvHop' && setHop(false)}
             >
-              <span className="phxSprite" />
+              <HomeBird />
             </button>
           </div>
           <T k="new.title" as="h1" className="q" />
@@ -544,10 +545,6 @@ function NewAdventure() {
         .phxBtn { border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .phxBtn.hop { animation: thvHop .45s ease-out; }
         @keyframes thvHop { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-14px) scale(1.06); } 100% { transform: translateY(0) scale(1); } }
-        .phxSprite { display: block; width: 240px; height: 164px; background: url(/bird/home-hover.webp) 0 0 / 4800px 164px no-repeat; animation: thvHomeFlap .833s steps(20) infinite, thvHoverY 2.4s ease-in-out infinite; }
-        @keyframes thvHomeFlap { to { background-position: -4800px 0; } }
-        @keyframes thvHoverY { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -5px; } }
-        @media (prefers-reduced-motion: reduce) { .phxSprite { animation: none; } }
         .routeCard { display: grid; gap: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 4px 6px; }
         .routeCard > * { margin: 0 !important; }
         .routeCard > * + * { border-top: 1px solid var(--line); }

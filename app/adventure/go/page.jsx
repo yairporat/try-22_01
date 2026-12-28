@@ -19,7 +19,7 @@ import TypeIcon from '../../../components/TypeIcon';
 import Reviews from '../../../components/Reviews';
 import NavButtons from '../../../components/NavButtons';
 import WalkMap from '../../../components/WalkMap';
-import { BTN, BTN_SOFT } from '../../../lib/ui';
+import { BTN } from '../../../lib/ui';
 import PlaceInfo from '../../../components/PlaceInfo';
 import StopPitch, { detourText } from '../../../components/StopPitch';
 import { airKm, driveTime, estimateDrive, formatKm, formatMinutes, hasCoords, wazeLink, driveApps, openNavApp } from '../../../lib/travel';
@@ -40,7 +40,7 @@ import TabBar from '../../../components/TabBar';
 import { recordDoneAdventure, setDonePhoto } from '../../../lib/history';
 import { removeSaved } from '../../../lib/savedAdventures';
 import { GroupStrip, StopFaces, useGroup } from '../../../components/GroupProgress';
-import { groupPost } from '../../../lib/invitesClient';
+import { groupPost, hasOthers } from '../../../lib/invitesClient';
 
 const STORAGE_KEY = 'thv-trip';
 const FAR_MESSAGE_MS = 10000; // כמה זמן מוצגת ההודעה שעוד לא הגעת לנקודה
@@ -135,13 +135,17 @@ export default function GoPage() {
     const finished = !!trip.ended && trip.ended.status === 'completed' && reached.length === st.length;
     return { reached, atStop: trip.ended || open < 0 ? null : open, finished };
   }, [trip]);
-  const group = useGroup(trip?.invite || null, progress);
+  const groupState = useGroup(trip?.invite || null, progress);
+  // אף אחד לא הצטרף – לא מציגים כלום של קבוצה (גם בהרפתקה שכבר התחילה)
+  const alone = !!groupState?.isOwner && !hasOthers(groupState);
+  const group = alone ? null : groupState;
+  const isGroup = !!trip?.invite && !alone;
   // הרפתקה קבוצתית: מי שיצר אותה סיים – ההרפתקה מסתיימת לכולם (אי אפשר להצטרף או להמשיך)
   useEffect(() => {
-    if (!trip?.invite || !group || !trip.ended || !group.isOwner || trip.groupEndSent) return;
+    if (!trip?.invite || !groupState || !trip.ended || !groupState.isOwner || trip.groupEndSent) return;
     groupPost(trip.invite, { action: 'end' });
     update({ ...trip, groupEndSent: true });
-  }, [trip?.ended, group?.isOwner]);
+  }, [trip?.ended, groupState?.isOwner]);
   // משתתף: מי שיצר את ההרפתקה סיים אותה – גם אצלי היא מסתיימת
   useEffect(() => {
     if (!trip || trip.ended || !group?.ended || group.isOwner) return;
@@ -436,7 +440,7 @@ export default function GoPage() {
 
       <div style={st.modeBottom} ref={bottomRef}>
         {/* הרפתקה קבוצתית: הסטטוס של כל משתתף */}
-        {trip.invite ? <GroupStrip group={group} stops={stops} /> : null}
+        {isGroup ? <GroupStrip group={group} stops={stops} /> : null}
         {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
 
         {/* התחנות – גוללים לצדדים. התחנה הנוכחית מסומנת בכתום */}
@@ -594,7 +598,7 @@ export default function GoPage() {
       )}
       {/* סיימתם את כל התחנות – חלון: עוד עצירה באזור או בדרך הביתה (לא בהרפתקה קבוצתית – שם התחנות משותפות) */}
       {/* רק אחרי שדירגו ושלחו את המשוב על התחנה האחרונה */}
-      {allHandled && rateFor === null && stops.every((s) => skipped[s.id] || 'rating' in (trip.verified[s.id] || {})) && !trip.ended && !trip.extraAsked && !trip.invite ? (
+      {allHandled && rateFor === null && stops.every((s) => skipped[s.id] || 'rating' in (trip.verified[s.id] || {})) && !trip.ended && !trip.extraAsked && !isGroup ? (
         <ExtraStopModal
           lastStop={stops[stops.length - 1]}
           someSkipped={stops.some((s) => skipped[s.id])}
@@ -1226,6 +1230,12 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
     );
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))', paddingBottom: 30, gap: 14 }}>
+      {/* שיתוף: עיגול קבוע בצד המסך, נראה כל הזמן */}
+      {stops.some((s) => trip.verified[s.id]) ? (
+        <button type="button" style={{ ...st.shareFab, ...pop(1) }} onClick={() => slideState('fwd', () => setSharing(true))} aria-label="שיתוף ההרפתקה">
+          <Icon name="share" size={24} />
+        </button>
+      ) : null}
       <header style={st.cheerHead}>
         <span className="thv-cheerBird" aria-hidden="true" />
         <h1 style={st.cheerTitle} aria-label={title}>
@@ -1342,11 +1352,6 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
           </button>
           <HomeButton target={target} oneWay={oneWay} from={userPos || stops[stops.length - 1]} />
         </div>
-        {stops.some((s) => trip.verified[s.id]) ? (
-          <button type="button" style={BTN_SOFT} onClick={() => slideState('fwd', () => setSharing(true))}>
-            שיתוף ההרפתקה
-          </button>
-        ) : null}
       </div>
       <style>{`.thv-cheerBird { display: block; width: 168px; height: 115px; background: url(/bird/home-hover.webp) 0 0 / 3360px 115px no-repeat; animation: thvCheerFlap .833s steps(20) infinite, thvCheerY 2.4s ease-in-out infinite; }
         .thv-letter { display: inline-block; animation: thvLetter .55s cubic-bezier(.3,1.6,.5,1) both; }
@@ -1608,6 +1613,7 @@ const st = {
   tile: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 20, padding: '14px 4px 12px', display: 'grid', justifyItems: 'center', gap: 5 },
   tileVal: { fontSize: 20, fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 },
   tileLbl: { color: MUTED, fontSize: 13, fontWeight: 600 },
+  shareFab: { position: 'fixed', left: 14, top: 'calc(14px + env(safe-area-inset-top, 0px))', zIndex: 900, width: 52, height: 52, padding: 0, borderRadius: '50%', border: '2px solid #fff', background: '#E8782A', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 4px 14px rgba(31,42,51,.25)' },
   cheerHead: { position: 'relative', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
   cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
   recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
