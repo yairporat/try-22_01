@@ -1,6 +1,7 @@
 // מתנות מטבעות מהמנהל שמחכות למשתמש המחובר. GET – הרשימה. POST { ids } – "קיבלתי" (נמחקות מהשרת)
 import { ackGifts, getAccount } from '../../../lib/accounts';
 import { cookieUser } from '../../../lib/session';
+import { payRewards } from '../../../lib/suggestServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,9 @@ export async function GET(request) {
   if (!email) return Response.json({ gifts: [] });
   try {
     const a = await getAccount(email);
-    return Response.json({ gifts: a?.blocked ? [] : a?.profile?.coinGifts || [] });
+    if (!a || a.blocked) return Response.json({ gifts: [] });
+    const paid = await payRewards(a).catch(() => null); // מקום שהציעו, אושר מוסתר, ועכשיו פתוח לכולם
+    return Response.json({ gifts: (paid || a.profile)?.coinGifts || [] });
   } catch {
     return Response.json({ gifts: [] });
   }

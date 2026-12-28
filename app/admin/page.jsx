@@ -2,7 +2,7 @@
 
 // מסך הניהול: כניסה בסיסמה, ואז עריכה של המקומות, ההרפתקאות, הטקסטים והתמונות באתר, והמלצות המטיילים.
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { arrivalOf, baseRadius, missingSpot, reachesParking, walkMeters } from '../../lib/arrival';
 import PersonalAdmin from '../../components/PersonalAdmin';
@@ -14,6 +14,10 @@ import { TEXTS } from '../../lib/texts';
 import { useSite } from '../../components/Site';
 import { adjustCoins, loadWallet } from '../../lib/profile';
 import { AREAS } from '../../lib/regions';
+import { readPlaceText } from '../../lib/placeText';
+import { thumb } from '../../lib/img';
+import { usePhotoQueue } from '../../lib/photoQueue';
+import { PendingPhoto } from '../../components/PhotoAdd';
 import { SCORE_CRITERIA, scoreAverage } from '../../lib/scores';
 import AdminDashboard from '../../components/AdminDashboard';
 
@@ -228,20 +232,21 @@ async function shrink(file) {
   }
 }
 
-async function uploadImage(file) {
+async function sendImage(file) {
   const fd = new FormData();
-  fd.append('file', await shrink(file));
+  fd.append('file', file);
   return (await api('/api/admin/upload', { method: 'POST', body: fd })).url;
 }
 
 function ImageField({ value, onChange, label = 'תמונה' }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { pending, add, error } = usePhotoQueue({ prepare: shrink, send: sendImage, onAdd: (urls) => onChange(urls[urls.length - 1]) });
+  const busy = pending.length > 0;
+  const shown = pending[0]?.src || thumb(value, 256);
   return (
     <div style={st.field}>
       <span style={st.label}>{label}</span>
       <div style={st.imgRow}>
-        <span style={{ ...st.imgPrev, ...(value ? { backgroundImage: `url(${value})` } : null) }}>{value ? null : '🖼️'}</span>
+        <span style={{ ...st.imgPrev, ...(shown ? { backgroundImage: `url(${shown})` } : null) }}>{shown ? null : '🖼️'}</span>
         <div style={{ display: 'grid', gap: 6, flex: 1, minWidth: 0 }}>
           <label style={{ ...st.ghostSm, textAlign: 'center', opacity: busy ? 0.5 : 1 }}>
             {busy ? 'מעלים...' : '⬆️ העלאת תמונה'}
@@ -250,18 +255,10 @@ function ImageField({ value, onChange, label = 'תמונה' }) {
               accept="image/*"
               hidden
               disabled={busy}
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
+              onChange={(e) => {
+                const files = [...e.target.files].slice(0, 1);
                 e.target.value = '';
-                if (!f) return;
-                setBusy(true);
-                setError('');
-                try {
-                  onChange(await uploadImage(f));
-                } catch (err) {
-                  setError(err.message);
-                }
-                setBusy(false);
+                add(files);
               }}
             />
           </label>
@@ -276,10 +273,20 @@ function ImageField({ value, onChange, label = 'תמונה' }) {
 
 // כל התמונות של המקום ביחד: בוחרים כמה תמונות בבת אחת, והראשונה ברשימה היא התמונה הראשית.
 // ⭐ על תמונה – הופכת אותה לראשית. ✕ – מוחקת.
-function PhotosField({ value, onChange }) {
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+function PhotosField({ value, onChange, onBusy }) {
   const list = value || [];
+  const cur = useRef(list); // הרשימה העדכנית, גם באמצע ההעלאה
+  cur.current = list;
+  // מופיעות מיד ועולות ברקע, בסדר שנבחרו (lib/photoQueue.js)
+  const { pending, add, drop, error } = usePhotoQueue({
+    prepare: shrink,
+    send: sendImage,
+    onBusy,
+    onAdd: (urls) => {
+      cur.current = [...cur.current, ...urls];
+      onChange(cur.current);
+    },
+  });
   const makeMain = (i) => onChange([list[i], ...list.filter((_, j) => j !== i)]);
   return (
     <div style={st.field}>
@@ -287,7 +294,7 @@ function PhotosField({ value, onChange }) {
       <small style={st.muted}>אפשר לבחור כמה תמונות בבת אחת. התמונה עם ⭐ היא הראשית – לחצו על ☆ בתמונה אחרת כדי להחליף.</small>
       <div style={st.gallery}>
         {list.map((src, i) => (
-          <span key={src + i} style={{ ...st.photo, backgroundImage: `url(${src})`, ...(i === 0 ? st.photoMain : null) }}>
+          <span key={src + i} style={{ ...st.photo, backgroundImage: `url(${thumb(src, 256)})`, ...(i === 0 ? st.photoMain : null) }}>
             <button type="button" style={st.galX} onClick={() => onChange(list.filter((_, j) => j !== i))} aria-label="מחיקת התמונה">✕</button>
             <button
               type="button"
@@ -300,30 +307,20 @@ function PhotosField({ value, onChange }) {
             </button>
           </span>
         ))}
-        <label style={{ ...st.galAdd, width: 96, height: 96, opacity: busy ? 0.6 : 1, fontSize: busy ? 13 : 26 }}>
-          {busy || '+'}
+        {pending.map((x) => (
+          <PendingPhoto key={x.id} src={x.src} style={st.photo} xStyle={st.galX} onDrop={() => drop(x.id)} />
+        ))}
+        <label style={{ ...st.galAdd, width: 96, height: 96, fontSize: 26 }}>
+          +
           <input
             type="file"
             accept="image/*"
             multiple
             hidden
-            disabled={!!busy}
             onChange={async (e) => {
               const files = [...(e.target.files || [])];
               e.target.value = '';
-              if (!files.length) return;
-              setError('');
-              let next = [...list];
-              for (let k = 0; k < files.length; k++) {
-                setBusy(`${k + 1}/${files.length}`);
-                try {
-                  next = [...next, await uploadImage(files[k])];
-                  onChange(next);
-                } catch (err) {
-                  setError(err.message);
-                }
-              }
-              setBusy('');
+              if (files.length) add(files);
             }}
           />
         </label>
@@ -392,11 +389,17 @@ function PlacesTab({ imported, notify }) {
   if (editing) {
     return (
       <PlaceForm
+        key={editing.id || 'new'}
         place={editing}
         onCancel={() => setEditing(null)}
-        onSaved={(msg) => {
+        draft={!editing.id}
+        onOpen={(id) => {
+          const p = (places || []).find((x) => x.id === id);
+          if (p) setEditing({ ...EMPTY_PLACE, ...p, radius: p.radius || '' });
+        }}
+        onSaved={(msg, place, more) => {
           notify(msg);
-          setEditing(null);
+          if (!more) setEditing(null);
           load();
         }}
       />
@@ -495,32 +498,260 @@ function ScoresField({ value, onChange }) {
   );
 }
 
-function PlaceForm({ place, onCancel, onSaved }) {
+const DRAFT = 'thv-admin-place-draft'; // מקום חדש שעוד לא נשמר – נשאר בטלפון גם אם יוצאים לגוגל מפות
+const readDraft = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT));
+    return d && (d.name || d.location || d.description || d.image) ? d : null;
+  } catch {
+    return null;
+  }
+};
+const clearDraft = () => {
+  try {
+    localStorage.removeItem(DRAFT);
+  } catch {}
+};
+const TIME_OF = { 'מעיין': 60, 'תצפית': 60, 'מסלול': 120, 'היסטוריה': 90 }; // זמן ביקור רגיל לפי סוג, עד שמשנים
+const TIMES = [30, 45, 60, 90, 120, 180];
+const minutesText = (m) => (m < 60 ? `${m} דק'` : m === 60 ? 'שעה' : m === 90 ? 'שעה וחצי' : m === 120 ? 'שעתיים' : `${m / 60} שעות`);
+const FILLED = { name: 'שם', location: 'חניה', spotLocation: 'המקום עצמו', type: 'סוג', difficulty: 'קושי', visitMinutes: 'זמן', description: 'תיאור', directions: 'איך מגיעים', parking: 'פרטי חניה', hours: 'שעות', equipment: 'ציוד', season: 'עונה', tips: 'חשוב לדעת', notes: 'הערות' };
+const MORE = ['hours', 'parking', 'tips', 'equipment', 'season', 'notes', 'radius', 'roads'];
+
+function Picks({ label, options, value, onPick, text = (v) => v }) {
+  return (
+    <div style={st.field}>
+      <span style={st.label}>{label}</span>
+      <div role="radiogroup" aria-label={label} style={{ ...st.picks, gridTemplateColumns: `repeat(${options.length === 4 ? 2 : 3}, minmax(0, 1fr))` }}>
+        {options.map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={value === v} style={{ ...st.pick, ...(value === v ? st.pickOn : null) }} onClick={() => onPick(v)}>
+            {text(v)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// מדביקים את כל הטקסט על המקום, והפרטים מתחלקים לשדות (lib/placeText.js)
+function PasteBox({ onRead }) {
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState('');
+  const read = (v) => {
+    const got = onRead(v);
+    setMsg(got.length ? `מילאנו: ${got.join(', ')}. כדאי לעבור על הפרטים.` : 'לא מצאנו כאן פרטים. אפשר למלא ידנית למטה.');
+    if (got.length) setText('');
+  };
+  async function fromClipboard() {
+    try {
+      const v = await navigator.clipboard.readText();
+      if (v.trim()) read(v);
+      else setMsg('אין טקסט מועתק.');
+    } catch {
+      setMsg('הטלפון לא אישר להדביק. אפשר להדביק בתיבה כאן.');
+    }
+  }
+  return (
+    <div style={st.info}>
+      <b>יש לכם כבר טקסט על המקום?</b>
+      <span>מדביקים את הכול יחד, עם הקישורים, והפרטים מתמלאים לבד.</span>
+      <button type="button" style={{ ...st.saveSm, padding: '11px 16px', fontSize: 15 }} onClick={fromClipboard}>הדבקת הטקסט שהעתקתי</button>
+      <textarea
+        value={text}
+        rows={2}
+        onChange={(e) => setText(e.target.value)}
+        onPaste={(e) => {
+          const v = e.clipboardData?.getData('text');
+          if (!v?.trim()) return;
+          e.preventDefault();
+          read(v);
+        }}
+        placeholder="או להדביק כאן"
+        aria-label="טקסט על המקום"
+        style={st.input}
+      />
+      {text.trim() ? <button type="button" style={st.ghostSm} onClick={() => read(text)}>למלא מהטקסט</button> : null}
+      {msg ? <span role="status" style={{ fontWeight: 600 }}>{msg}</span> : null}
+    </div>
+  );
+}
+
+// קישור מיקום: בודקים אותו מיד, ואפשר גם "אני כאן עכשיו"
+function PointField({ label, hint, value, point, checking, onChange }) {
+  const [gps, setGps] = useState('');
+  const here = () => {
+    setGps('מאתרים...');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setGps(coords.accuracy > 60 ? `הדיוק כרגע כ-${Math.round(coords.accuracy)} מטר. כדאי לנסות שוב בשטח פתוח.` : '');
+        onChange(`${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`);
+      },
+      () => setGps('לא הצלחנו לאתר. בודקים שהמיקום מאושר לאתר.'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
+  return (
+    <div style={st.field}>
+      <Field label={label}>
+        <input value={value || ''} onChange={(e) => onChange(e.target.value)} style={st.input} dir="ltr" placeholder="https://maps.app.goo.gl/..." />
+      </Field>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <button type="button" style={st.ghostSm} onClick={here}>אני כאן עכשיו</button>
+        {value ? (
+          checking ? (
+            <span style={st.muted}>בודקים...</span>
+          ) : point ? (
+            <span style={{ ...st.muted, color: '#17784F', fontWeight: 700 }}>
+              המיקום זוהה ·{' '}
+              <a href={`https://www.google.com/maps?q=${point.lat},${point.lng}`} target="_blank" rel="noreferrer" style={{ color: '#1E6FD9' }}>לראות במפה</a>
+            </span>
+          ) : (
+            <span style={{ ...st.muted, color: '#C0392B', fontWeight: 700 }}>לא זיהינו מיקום. מעתיקים קישור שיתוף מגוגל מפות.</span>
+          )
+        ) : (
+          <span style={st.muted}>{hint}</span>
+        )}
+      </div>
+      {gps ? <span role="status" style={st.muted}>{gps}</span> : null}
+    </div>
+  );
+}
+
+function PlaceForm({ place, onCancel, onSaved, draft = false, onOpen }) {
+  const isNew = !place.id;
+  const [resumed, setResumed] = useState(false);
   const [p, setP] = useState(place);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [confirmDel, setConfirmDel] = useState(false);
-  const set = (k) => (e) => setP((x) => ({ ...x, [k]: e && e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));
-  const isNew = !place.id;
+  const [checking, setChecking] = useState(false);
+  const [near, setNear] = useState([]); // מקומות קיימים שנראים כמו המקום הזה
+  const [round, setRound] = useState(0); // "שמירה והוספת עוד": מתחילים טופס נקי
+  const touched = useRef({}); // מה שהמנהל בחר בעצמו לא מוחלף אוטומטית
+  const seen = useRef(place.id || typeof place.lat === 'number' ? `${place.location || ''}|${place.spotLocation || ''}` : '|');
+  const failed = useRef(false); // הבדיקה עצמה נכשלה (אין רשת): השרת יבדוק שוב בשמירה
+  const put = (patch) => {
+    setError('');
+    setP((x) => ({ ...x, ...patch }));
+  };
+  const set = (k) => (e) => put({ [k]: e && e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e });
   const base = useSite().t('arrival.radius'); // רדיוס האימות הכללי
 
-  async function save() {
+  useEffect(() => {
+    const d = draft && readDraft();
+    if (!d) return;
+    const { touched: t, ...rest } = d;
+    touched.current = t || {};
+    setP((x) => ({ ...x, ...rest }));
+    setResumed(true);
+  }, [draft]);
+  useEffect(() => {
+    if (!draft) return undefined;
+    const t = setTimeout(() => {
+      try {
+        if (p.name || p.location || p.description || p.image) localStorage.setItem(DRAFT, JSON.stringify({ ...p, touched: touched.current }));
+      } catch {}
+    }, 400);
+    return () => clearTimeout(t);
+  }, [p, draft]);
+
+  // בודקים את הקישורים ברגע שהם מודבקים: מיקום, אזור, ומקומות דומים שכבר קיימים
+  useEffect(() => {
+    const now = `${p.location || ''}|${p.spotLocation || ''}`;
+    const moved = now !== seen.current;
+    if (!moved) setChecking(false);
+    if (!moved && !isNew) return undefined;
+    if (!p.location && !p.spotLocation && !p.name) return undefined;
+    let alive = true;
+    if (moved) setChecking(true);
+    const t = setTimeout(async () => {
+      try {
+        const d = await api('/api/admin/places/check', { method: 'POST', body: JSON.stringify({ id: p.id, name: p.name, location: p.location, spotLocation: p.spotLocation }) });
+        if (!alive) return;
+        failed.current = false;
+        setNear(d.near || []);
+        if (moved) {
+          seen.current = now;
+          put({
+            lat: d.at?.lat, lng: d.at?.lng, spotLat: d.spot?.lat, spotLng: d.spot?.lng,
+            ...(d.region && REGIONS.includes(d.region) && !touched.current.region ? { region: d.region } : null),
+          });
+        }
+      } catch {
+        failed.current = true;
+      }
+      if (alive) setChecking(false);
+    }, 600);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [p.location, p.spotLocation, p.name, p.id, isNew]);
+
+  function pickType(type) {
+    touched.current.type = true;
+    put({ type, ...(isNew && !touched.current.visitMinutes ? { visitMinutes: TIME_OF[type] || 60 } : null) });
+  }
+
+  function read(text) {
+    const got = readPlaceText(text);
+    const patch = {};
+    for (const [k, v] of Object.entries(got)) {
+      const chosen = ['type', 'difficulty', 'visitMinutes'].includes(k);
+      if (chosen ? touched.current[k] : p[k]) continue; // לא דורסים מה שכבר מולא
+      patch[k] = v;
+      if (chosen) touched.current[k] = true;
+    }
+    if (patch.type && !patch.visitMinutes && !touched.current.visitMinutes) patch.visitMinutes = TIME_OF[patch.type];
+    put(patch);
+    return Object.keys(FILLED).filter((k) => patch[k] !== undefined && (k !== 'visitMinutes' || got.visitMinutes)).map((k) => FILLED[k]);
+  }
+
+  function fresh() {
+    clearDraft();
+    touched.current = {};
+    seen.current = '|';
+    setP({ ...EMPTY_PLACE });
+    setNear([]);
+    setError('');
+    setResumed(false);
+    setRound((n) => n + 1);
+    window.scrollTo({ top: 0 });
+  }
+
+  const point = typeof p.lat === 'number' ? { lat: p.lat, lng: p.lng } : null;
+  const spot = typeof p.spotLat === 'number' ? { lat: p.spotLat, lng: p.spotLng } : null;
+  const photos = [p.image, ...(p.gallery || [])].filter(Boolean);
+  const lacks = [!photos.length && 'תמונות', missingSpot(p) && 'נקודה מדויקת', !p.description && 'תיאור', !p.directions && 'איך מגיעים'].filter(Boolean);
+  const moreCount = MORE.filter((k) => String(p[k] ?? '').trim()).length + [p.needsMore, p.wayStop, p.recommended, p.hidden, p.walkPath?.length, Object.keys(p.scores || {}).length].filter(Boolean).length;
+
+  async function save(more) {
+    if (!p.name.trim()) return setError('חסר שם המקום');
+    if (!p.location && !p.spotLocation) return setError('חסר מיקום. מדביקים קישור מגוגל מפות, או לוחצים "אני כאן עכשיו".');
+    if (isNew && !point && !spot && !failed.current) return setError('המיקום לא זוהה, ובלי מיקום המקום לא יופיע בהרפתקאות. מדביקים קישור שיתוף מגוגל מפות.');
     setBusy(true);
     setError('');
     try {
-      const r = await api('/api/admin/places', { method: 'POST', body: JSON.stringify(p) });
-      onSaved(
-        r.missing?.length
-          ? `המקום נשמר, אבל חלק מהשדות לא נשמרו (${r.missing.join(', ')}). צריך להריץ ב-Supabase את קובץ ההגדרות החדש (ראו בצ'אט).`
-          : r.located
-            ? 'המקום נשמר'
-            : 'המקום נשמר, אבל לא זיהינו את המיקום מהקישור. הדביקו קישור שיתוף מגוגל מפס.',
-        r.place,
-      );
+      // יש רק את המקום עצמו, בלי חניה: מנווטים אליו
+      const body = p.location ? p : { ...p, location: p.spotLocation, lat: p.spotLat, lng: p.spotLng };
+      const r = await api('/api/admin/places', { method: 'POST', body: JSON.stringify(body) });
+      if (draft) clearDraft();
+      const msg = r.missing?.length
+        ? `המקום נשמר, אבל חלק מהשדות לא נשמרו (${r.missing.join(', ')}). צריך להריץ ב-Supabase את קובץ ההגדרות החדש (ראו בצ'אט).`
+        : r.located
+          ? `${p.name} נשמר`
+          : 'המקום נשמר, אבל לא זיהינו את המיקום מהקישור. הדביקו קישור שיתוף מגוגל מפות.';
+      onSaved(msg, r.place, more);
+      if (more) {
+        fresh();
+        setBusy(false);
+      }
     } catch (e) {
       setError(e.message);
       setBusy(false);
     }
+    return undefined;
   }
   async function remove() {
     setBusy(true);
@@ -532,76 +763,141 @@ function PlaceForm({ place, onCancel, onSaved }) {
       setBusy(false);
     }
   }
+  const wait = busy || uploading || checking;
 
   return (
-    <section style={st.form}>
+    <section style={st.form} key={round}>
       <div style={st.formHead}>
         <button type="button" style={st.link} onClick={onCancel}>→ חזרה לרשימה</button>
         <h2 style={st.h2}>{isNew ? 'מקום חדש' : p.name}</h2>
       </div>
+      {resumed ? (
+        <div style={{ ...st.warn, gridTemplateColumns: '1fr auto', alignItems: 'center' }}>
+          <span>המשכנו מהמקום שהתחלת ולא שמרת.</span>
+          <button type="button" style={st.ghostSm} onClick={fresh}>להתחיל מחדש</button>
+        </div>
+      ) : null}
+      {isNew && draft ? <PasteBox onRead={read} /> : null}
       <Field label="שם המקום"><input value={p.name} onChange={set('name')} style={st.input} /></Field>
-      <div style={st.grid3}>
-        <Field label="אזור">
-          <select value={p.region} onChange={set('region')} style={st.input}>
-            {Object.entries(AREAS).map(([area, list]) => (
-              <optgroup key={area} label={area}>
-                {list.map((r) => <option key={r}>{r}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </Field>
-        <Field label="סוג"><select value={p.type} onChange={set('type')} style={st.input}>{TYPES.map((r) => <option key={r}>{r}</option>)}</select></Field>
-        <Field label="רמת קושי"><select value={p.difficulty} onChange={set('difficulty')} style={st.input}>{LEVELS.map((r) => <option key={r}>{r}</option>)}</select></Field>
-      </div>
+      <PhotosField value={photos} onBusy={setUploading} onChange={(list) => put({ image: list[0] || '', gallery: list.slice(1) })} />
+
+      <PointField label="חניה (לכאן מנווטים)" hint="בגוגל מפות: שיתוף, העתקת קישור" value={p.location} point={point} checking={checking} onChange={(location) => put({ location, lat: undefined, lng: undefined })} />
+      <PointField label="המקום עצמו: המעיין, התצפית" hint="כאן מאמתים את ההגעה" value={p.spotLocation} point={spot} checking={checking} onChange={(spotLocation) => put({ spotLocation, spotLat: undefined, spotLng: undefined })} />
       <label style={st.check}>
-        <input type="checkbox" checked={!!p.needsMore} onChange={set('needsMore')} /> צריך לבוא עם עוד תחנה (לא מוצע לבד)
+        <input type="checkbox" checked={!!p.atCar} onChange={set('atCar')} /> המקום ליד הרכב, בלי הליכה ובלי ניווט ברגל
       </label>
-      <div style={st.grid2}>
-        <Field label="זמן ביקור (דקות)"><input type="number" min="5" step="5" value={p.visitMinutes} onChange={set('visitMinutes')} style={st.input} inputMode="numeric" /></Field>
-        <Field label="רדיוס האימות (מטרים)"><input type="number" min="20" step="10" value={p.radius} onChange={set('radius')} placeholder={String(Math.round(arrivalOf({ ...p, radius: null }, base).radius))} style={st.input} inputMode="numeric" /></Field>
-      </div>
-      <p style={st.muted}>ריק = הרדיוס הכללי. {missingSpot(p) ? 'למקום הזה אין עדיין נקודה מדויקת, ולכן הרדיוס נמדד מהחניה.' : p.atCar ? 'נמדד מהחניה.' : 'נמדד מהמקום עצמו.'}</p>
+      {near.length ? (
+        <div style={st.warn} role="status">
+          <b>אולי המקום כבר קיים:</b>
+          {near.map((x) => (
+            <span key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ flex: 1 }}>
+                {x.name} · {x.region}
+                {x.meters !== null && x.meters < 1000 ? ` · ${x.meters} מטר מכאן` : ''}
+                {x.hidden ? ' · מוסתר' : ''}
+              </span>
+              {onOpen && isNew ? <button type="button" style={st.ghostSm} onClick={() => onOpen(x.id)}>לפתוח</button> : null}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {reachesParking(p) ? <div style={st.warn}>החניה במרחק {Math.round(walkMeters(p))} מטר מהמקום, אז עם רדיוס כזה אפשר יהיה לאמת כבר מהרכב.</div> : null}
-      <Field label="🅿️ מיקום החניה / נקודת הניווט (גוגל מפס)" hint="אליו מנווטים מההתחלה. בגוגל מפס: שיתוף > העתקת קישור, ומדביקים כאן">
-        <input value={p.location} onChange={set('location')} style={st.input} dir="ltr" placeholder="https://maps.app.goo.gl/..." />
+
+      <Field label="אזור" hint={isNew && !touched.current.region ? (point || spot ? 'נבחר לפי המיקום' : 'ייבחר לבד אחרי שמוסיפים מיקום') : ''}>
+        <select
+          value={p.region}
+          onChange={(e) => {
+            touched.current.region = true;
+            put({ region: e.target.value });
+          }}
+          style={st.input}
+        >
+          {Object.entries(AREAS).map(([area, list]) => (
+            <optgroup key={area} label={area}>
+              {list.map((r) => <option key={r}>{r}</option>)}
+            </optgroup>
+          ))}
+        </select>
       </Field>
-      {typeof p.lat === 'number' && <p style={st.muted}>📍 מיקום שזוהה: {p.lat.toFixed(5)}, {p.lng.toFixed(5)}</p>}
-      <Field label="📍 מיקום המקום עצמו (המעיין, התצפית)" hint="כאן מאמתים את ההגעה. בלי זה האימות הוא לפי החניה. מופיע למשתמש רק בתוך ההרפתקה">
-        <input value={p.spotLocation || ''} onChange={set('spotLocation')} style={st.input} dir="ltr" placeholder="https://maps.app.goo.gl/..." />
-      </Field>
-      {typeof p.spotLat === 'number' && <p style={st.muted}>📍 המקום עצמו: {p.spotLat.toFixed(5)}, {p.spotLng.toFixed(5)}</p>}
-      <label style={st.check}>
-        <input type="checkbox" checked={!!p.atCar} onChange={set('atCar')} /> 🚗 המקום ליד הרכב – בלי ניווט לנקודה ברגל ובלי מסלול הליכה
-      </label>
-      {!p.atCar ? <WalkPathField value={p.walkPath} onChange={(walkPath) => setP((x) => ({ ...x, walkPath }))} /> : null}
+      <Picks label="סוג" options={TYPES} value={p.type} onPick={pickType} />
+      <Picks
+        label="רמת קושי"
+        options={LEVELS}
+        value={p.difficulty}
+        onPick={(difficulty) => {
+          touched.current.difficulty = true;
+          put({ difficulty });
+        }}
+      />
+      <Picks
+        label={`זמן ביקור${TIMES.includes(Number(p.visitMinutes)) ? '' : ` (${p.visitMinutes} דק')`}`}
+        options={TIMES}
+        value={Number(p.visitMinutes)}
+        text={minutesText}
+        onPick={(visitMinutes) => {
+          touched.current.visitMinutes = true;
+          put({ visitMinutes });
+        }}
+      />
       <Field label="על המקום (תיאור)"><textarea value={p.description} onChange={set('description')} rows={5} style={st.input} /></Field>
       <Field label="איך מגיעים"><textarea value={p.directions || ''} onChange={set('directions')} rows={3} style={st.input} /></Field>
-      <PhotosField
-        value={[p.image, ...(p.gallery || [])].filter(Boolean)}
-        onChange={(list) => setP((x) => ({ ...x, image: list[0] || '', gallery: list.slice(1) }))}
-      />
-      <Field label="שעות פתיחה"><input value={p.hours} onChange={set('hours')} style={st.input} /></Field>
-      <Field label="חניה"><textarea value={p.parking} onChange={set('parking')} rows={2} style={st.input} /></Field>
-      <Field label="חשוב לדעת (בטיחות, עונה, מזג אוויר)"><textarea value={p.tips} onChange={set('tips')} rows={2} style={st.input} /></Field>
-      <Field label="ציוד נדרש"><input value={p.equipment} onChange={set('equipment')} style={st.input} /></Field>
-      <Field label="עונה / זמן מומלץ"><input value={p.season || ''} onChange={set('season')} style={st.input} placeholder="למשל: אביב, בבוקר מוקדם" /></Field>
-      <Field label="הערות נוספות"><textarea value={p.notes || ''} onChange={set('notes')} rows={3} style={st.input} /></Field>
-      <div style={st.wayBox}>
-        <label style={st.check}><input type="checkbox" checked={!!p.wayStop} onChange={set('wayStop')} /> 🛣️ מתאים לעצירה בדרך</label>
-        <small style={st.muted}>האפליקציה מציעה לעצור כאן כשהנסיעה להרפתקה עוברת בסביבה, גם אם המקום לא באזור שנבחר. גם בלי הסימון היא מזהה מקומות שממש על הדרך.</small>
-        {p.wayStop && (
-          <Field label="על אילו כבישים (למשל: כביש 6, 90)">
-            <input value={p.roads || ''} onChange={set('roads')} style={st.input} placeholder="כביש 6, 90" />
-          </Field>
-        )}
-      </div>
-      <ScoresField value={p.scores || {}} onChange={(scores) => setP((x) => ({ ...x, scores }))} />
-      <label style={st.check}><input type="checkbox" checked={!!p.recommended} onChange={set('recommended')} /> מומלץ</label>
-      <label style={st.check}><input type="checkbox" checked={!!p.hidden} onChange={set('hidden')} /> להסתיר מהמשתמשים (לא מופיע בהרפתקאות – אבל אפשר להוסיף אותו למסע, כמקום סודי)</label>
-      {error && <p style={st.err}>{error}</p>}
-      <div style={st.formActions}>
-        <button type="button" style={st.primary} disabled={busy} onClick={save}>{busy ? 'שומרים...' : 'שמירה'}</button>
-        <button type="button" style={st.ghost} disabled={busy} onClick={onCancel}>ביטול</button>
+
+      <details style={st.group}>
+        <summary style={st.groupSum}>עוד פרטים{moreCount ? ` (${moreCount} מולאו)` : ' (לא חובה)'}</summary>
+        <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+          <Field label="שעות פתיחה"><input value={p.hours} onChange={set('hours')} style={st.input} /></Field>
+          <Field label="חניה"><textarea value={p.parking} onChange={set('parking')} rows={2} style={st.input} /></Field>
+          <Field label="חשוב לדעת (בטיחות, עונה, מזג אוויר)"><textarea value={p.tips} onChange={set('tips')} rows={2} style={st.input} /></Field>
+          <Field label="ציוד נדרש"><input value={p.equipment} onChange={set('equipment')} style={st.input} /></Field>
+          <Field label="עונה / זמן מומלץ" hint="אם כותבים חודשים (אוקטובר עד נובמבר), המקום יוצע רק בהם"><input value={p.season || ''} onChange={set('season')} style={st.input} placeholder="למשל: אביב, בבוקר מוקדם" /></Field>
+          <Field label="הערות נוספות"><textarea value={p.notes || ''} onChange={set('notes')} rows={3} style={st.input} /></Field>
+          <div style={st.grid2}>
+            <Field label="זמן ביקור מדויק (דקות)">
+              <input
+                type="number"
+                min="5"
+                step="5"
+                value={p.visitMinutes}
+                onChange={(e) => {
+                  touched.current.visitMinutes = true;
+                  put({ visitMinutes: e.target.value });
+                }}
+                style={st.input}
+                inputMode="numeric"
+              />
+            </Field>
+            <Field label="רדיוס האימות (מטרים)"><input type="number" min="20" step="10" value={p.radius} onChange={set('radius')} placeholder={String(Math.round(arrivalOf({ ...p, radius: null }, base).radius))} style={st.input} inputMode="numeric" /></Field>
+          </div>
+          <p style={st.muted}>רדיוס ריק = הרדיוס הכללי. {missingSpot(p) ? 'למקום הזה אין עדיין נקודה מדויקת, ולכן הרדיוס נמדד מהחניה.' : p.atCar ? 'נמדד מהחניה.' : 'נמדד מהמקום עצמו.'}</p>
+          {!p.atCar ? <WalkPathField value={p.walkPath} onChange={(walkPath) => put({ walkPath })} /> : null}
+          <label style={st.check}>
+            <input type="checkbox" checked={!!p.needsMore} onChange={set('needsMore')} /> צריך לבוא עם עוד תחנה (לא מוצע לבד)
+          </label>
+          <div style={st.wayBox}>
+            <label style={st.check}><input type="checkbox" checked={!!p.wayStop} onChange={set('wayStop')} /> מתאים לעצירה בדרך</label>
+            <small style={st.muted}>האפליקציה מציעה לעצור כאן כשהנסיעה להרפתקה עוברת בסביבה, גם אם המקום לא באזור שנבחר. גם בלי הסימון היא מזהה מקומות שממש על הדרך.</small>
+            {p.wayStop && (
+              <Field label="על אילו כבישים (למשל: כביש 6, 90)">
+                <input value={p.roads || ''} onChange={set('roads')} style={st.input} placeholder="כביש 6, 90" />
+              </Field>
+            )}
+          </div>
+          <ScoresField value={p.scores || {}} onChange={(scores) => put({ scores })} />
+          <label style={st.check}><input type="checkbox" checked={!!p.recommended} onChange={set('recommended')} /> מומלץ</label>
+          <label style={st.check}><input type="checkbox" checked={!!p.hidden} onChange={set('hidden')} /> להסתיר מהמשתמשים (לא מופיע בהרפתקאות – אבל אפשר להוסיף אותו למסע, כמקום סודי)</label>
+        </div>
+      </details>
+
+      <div style={st.saveBar}>
+        {error ? <p role="alert" style={st.err}>{error}</p> : lacks.length ? <span style={st.muted}>עוד חסר (אפשר לשמור גם בלי): {lacks.join(', ')}</span> : null}
+        <div style={{ ...st.formActions, gridTemplateColumns: draft ? '1fr 1fr' : '2fr 1fr' }}>
+          <button type="button" style={{ ...st.primary, opacity: wait ? 0.6 : 1 }} disabled={wait} onClick={() => save(false)}>{busy ? 'שומרים...' : uploading ? 'מעלים תמונות...' : checking ? 'בודקים מיקום...' : 'שמירה'}</button>
+          {draft ? (
+            <button type="button" style={{ ...st.ghost, opacity: wait ? 0.6 : 1 }} disabled={wait} onClick={() => save(true)}>שמירה ועוד מקום</button>
+          ) : (
+            <button type="button" style={st.ghost} disabled={busy} onClick={onCancel}>ביטול</button>
+          )}
+        </div>
       </div>
       {!isNew &&
         (confirmDel ? (
@@ -1283,6 +1579,10 @@ const st = {
   danger: { ...btn, background: '#C0392B', color: '#fff', padding: '12px 0', fontSize: 15 },
   link: { background: 'none', border: 0, padding: 0, color: '#1E6FD9', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: font, justifySelf: 'start', textDecoration: 'none' },
   err: { margin: 0, color: '#C0392B', fontSize: 14, whiteSpace: 'pre-line' },
+  picks: { display: 'grid', gap: 8 },
+  pick: { ...btn, minHeight: 44, background: '#fff', color: INK, border: '1.5px solid #D5DFEB', padding: '0 6px', fontSize: 15, fontWeight: 600 },
+  pickOn: { background: '#1E6FD9', border: '1.5px solid #1E6FD9', color: '#fff' },
+  saveBar: { position: 'sticky', bottom: 0, zIndex: 5, display: 'grid', gap: 8, background: '#fff', borderTop: `1px solid ${LINE}`, margin: '0 -16px', padding: '10px 16px calc(14px + env(safe-area-inset-bottom, 0px))' },
   imgRow: { display: 'flex', gap: 10, alignItems: 'center' },
   imgPrev: { width: 84, height: 84, borderRadius: 14, background: '#EEF1F5 center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, flex: '0 0 auto', border: `1px solid ${LINE}` },
   x: { width: 30, height: 30, borderRadius: '50%', border: `1px solid ${LINE}`, background: '#fff', cursor: 'pointer', flex: '0 0 auto', fontSize: 13 },

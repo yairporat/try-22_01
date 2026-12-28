@@ -1,37 +1,21 @@
 'use client';
 
-// הוספת תמונות: התמונות שכבר נבחרו (עם הסרה) וכפתור להוספה. onChange מקבל את הרשימה החדשה
-import { useRef, useState } from 'react';
+// הוספת תמונות: התמונות שכבר נבחרו (עם הסרה) וכפתור להוספה. onChange מקבל את הרשימה החדשה.
+// תמונה שנבחרה מופיעה מיד ועולה ברקע (lib/photoQueue.js)
+import { useRef } from 'react';
 import { thumb } from '../lib/img';
-import { uploadPhoto } from '../lib/uploadPhoto';
+import { usePhotoQueue } from '../lib/photoQueue';
 import Icon from './Icon';
 
 export default function PhotoAdd({ photos, onChange, max = 6, label = 'הוספת תמונה', onBusy }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const list = useRef(photos); // הרשימה העדכנית, גם באמצע העלאה של כמה תמונות
   list.current = photos;
   const put = (next) => {
     list.current = next;
     onChange(next);
   };
-
-  async function add(files) {
-    setErr('');
-    setBusy(true);
-    onBusy?.(true);
-    try {
-      for (const f of files) {
-        if (list.current.length >= max) break;
-        const url = await uploadPhoto(f);
-        put([...list.current, url]);
-      }
-    } catch (e) {
-      setErr(e.message);
-    }
-    setBusy(false);
-    onBusy?.(false);
-  }
+  const { pending, add, drop, error } = usePhotoQueue({ onBusy, onAdd: (urls) => put([...list.current, ...urls].slice(0, max)) });
+  const room = max - photos.length - pending.length;
 
   return (
     <div style={{ display: 'grid', gap: 6 }}>
@@ -41,27 +25,41 @@ export default function PhotoAdd({ photos, onChange, max = 6, label = 'הוספ�
             <button type="button" style={s.x} onClick={() => put(list.current.filter((x) => x !== u))} aria-label="הסרת התמונה">✕</button>
           </span>
         ))}
-        {photos.length < max ? (
-          <label style={{ ...s.add, opacity: busy ? 0.6 : 1 }}>
+        {pending.map((x) => (
+          <PendingPhoto key={x.id} src={x.src} style={s.pic} xStyle={s.x} onDrop={() => drop(x.id)} />
+        ))}
+        {room > 0 ? (
+          <label style={s.add}>
             <Icon name="camera" size={20} />
-            {busy ? 'מעלים...' : photos.length ? 'עוד' : label}
+            {photos.length + pending.length ? 'עוד' : label}
             <input
               type="file"
               accept="image/*"
               multiple
-              disabled={busy}
               style={s.file}
               onChange={(e) => {
                 const files = [...e.target.files];
                 e.target.value = '';
-                if (files.length) add(files);
+                add(files.slice(0, room));
               }}
             />
           </label>
         ) : null}
       </div>
-      {err ? <p role="alert" style={s.err}>{err}</p> : null}
+      {error ? <p role="alert" style={s.err}>{error}</p> : null}
     </div>
+  );
+}
+
+// תמונה שכבר רואים ועוד עולה: עיגול קטן בפינה, ובלי לחכות לה
+export function PendingPhoto({ src, style, xStyle, onDrop, children }) {
+  return (
+    <span style={{ ...style, ...(src ? { backgroundImage: `url(${src})` } : null) }} aria-label="התמונה עולה">
+      <button type="button" style={xStyle} onClick={onDrop} aria-label="הסרת התמונה">✕</button>
+      {children}
+      <span className="thv-up" aria-hidden="true" />
+      <style>{`.thv-up { position: absolute; bottom: 5px; inset-inline-end: 5px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(255,255,255,.65); border-top-color: #E8782A; box-shadow: 0 0 0 1px rgba(31,42,51,.25); animation: thvUp .8s linear infinite; } @keyframes thvUp { to { transform: rotate(360deg); } }`}</style>
+    </span>
   );
 }
 

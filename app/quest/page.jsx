@@ -5,7 +5,9 @@
 // בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
 
 import ProfileButton from '../../components/ProfileButton';
-import { thumb, shrinkPhoto } from '../../lib/img';
+import { thumb } from '../../lib/img';
+import { usePhotoQueue } from '../../lib/photoQueue';
+import SaveRing from '../../components/SaveRing';
 import Icon, { typeIcon, achIcon } from '../../components/Icon';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FlyingLoader from '../../components/FlyingLoader';
@@ -515,20 +517,14 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
     );
   }
 
-  async function addPhoto(file) {
-    setBusy(true);
-    try {
-      const fd = new FormData();
-      fd.append('file', new File([await shrinkPhoto(file)], 'photo.jpg', { type: 'image/jpeg' }));
-      const res = await fetch('/api/photos', { method: 'POST', body: fd });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error);
-      setPhoto(j.url);
-    } catch (e) {
-      setMsg(e.message || 'ההעלאה נכשלה');
-    }
-    setBusy(false);
-  }
+  // התמונה מופיעה מיד ועולה ברקע. לחצו שמירה לפני שהיא עלתה – מחכים לה עם העיגול
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(null);
+  const { pending, add, drop, error: photoError } = usePhotoQueue({ onBusy: (b, bad) => {
+    setUploading(b);
+    if (bad) setSaving(null);
+  }, onAdd: (urls) => setPhoto(urls[urls.length - 1]) });
+  const finish = (r) => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps', ...r });
 
   return (
     <div role="dialog" aria-modal="true" aria-label={place.name} style={st.overlay} onClick={onClose}>
@@ -583,10 +579,15 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                   </>
                 ) : (
                   <>
-                    {photo ? <img src={thumb(photo, 1080)} alt="התמונה שלך" style={{ width: '100%', borderRadius: 16 }} /> : null}
+                    {pending[0]?.src || photo ? <img src={pending[0]?.src || thumb(photo, 1080)} alt="התמונה שלך" style={{ width: '100%', borderRadius: 16 }} /> : null}
                     <label style={st.photoBtn}>
-                      {photo ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)'}
-                      <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={busy} onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
+                      {photo || pending.length ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)'}
+                      <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={(e) => {
+                        const files = [...e.target.files].slice(0, 1);
+                        e.target.value = '';
+                        for (const x of pending) drop(x.id);
+                        add(files);
+                      }} />
                     </label>
                     <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>הגעת ל{place.name}!</p>
                     {/* דירוג המקום, ואז מתקדמים */}
@@ -595,7 +596,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                       title="איך היה במקום?"
                       submitLabel="שמירה והתקדמות"
                       busy={busy}
-                      onSubmit={(r) => onVerified({ at: Date.now(), photo, by: msg.includes('מנהל') ? 'admin' : 'gps', ...r })}
+                      onSubmit={(r) => (uploading ? setSaving(r) : finish(r))}
                     />
                   </>
                 )}
@@ -604,6 +605,8 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
             )}
           </>
         )}
+        {photoError ? <p role="alert" style={{ margin: 0, textAlign: 'center', color: '#C0392B' }}>{photoError}</p> : null}
+        {saving ? <SaveRing done={!uploading} onEnd={() => finish(saving)} /> : null}
         <button type="button" style={st.close} onClick={onClose}>
           סגירה
         </button>

@@ -632,6 +632,9 @@ function Profile({ profile, onChange }) {
     setVisited(loadVisited());
     setAchievements(achievementStatus());
     setFavorites(loadFavorites());
+    const coins = () => setWallet(loadWallet());
+    window.addEventListener('thv-coins', coins);
+    return () => window.removeEventListener('thv-coins', coins);
   }, []);
 
   const places = Object.values(visited);

@@ -110,6 +110,8 @@ function NewAdventure() {
       if (p) setMeInitial((p.name || '').trim().charAt(0));
       setHud({ coins: loadWallet().coins || 0, places: Object.keys(loadVisited()).length, name: (p?.name || '').trim().split(' ')[0] });
     });
+    const coins = () => setHud((h) => h && { ...h, coins: loadWallet().coins || 0 });
+    window.addEventListener('thv-coins', coins);
     // בחירות שהגיעו בקישור (מאזור במסך הבית, או "בחירה אחרת")
     const r = normalizeRegion(params.get('region'));
     const d = normalizeDuration(params.get('duration'));
@@ -145,6 +147,7 @@ function NewAdventure() {
     const el = Number(params.get('elat'));
     const eg = Number(params.get('elng'));
     if (params.get('elat') && Number.isFinite(el) && Number.isFinite(eg)) setEnd({ lat: el, lng: eg, label: params.get('elabel') || 'נקודת הסיום' });
+    return () => window.removeEventListener('thv-coins', coins);
   }, [params, router]);
 
   // מעבר בין "הפתע אותי" ל"התאמה אישית" – השלבים מתחילים מהתחלה.
