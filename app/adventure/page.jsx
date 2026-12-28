@@ -916,7 +916,7 @@ savedFull ? (
       {/* 6. מפה מאוירת (כמו בעמוד המפה) עם הדרך בכבישים */}
       <section aria-label="מפה" style={{ display: 'grid', gap: 8 }}>
         <h2 style={st.h2}>המפה</h2>
-        <AdventureRouteMap stops={adventure.stops} route={adventure.route} origin={originRef.current} selected={selected} onSelect={setSelected} height={280} />
+        <AdventureRouteMap stops={adventure.stops} route={adventure.route} origin={originRef.current} end={adventure.plan?.end || null} selected={selected} onSelect={setSelected} height={280} />
       </section>
 
       {/* 7. לוח זמנים */}

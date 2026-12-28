@@ -2,43 +2,30 @@
 
 // מפת ההרפתקה בעיצוב המאויר של עמוד המפה: התחנות ממוספרות, נקודת היציאה, והדרך בכבישים.
 // כפתור "מרכוז" מחזיר את המפה כך שכל ההרפתקה נראית, וכפתור למסך מלא.
-// route: [[lat,lng],...] – הדרך בכבישים מהשרת. אם התחנות השתנו מאז (החלפה / הסרה) – קו מקווקו בין התחנות.
+// route: [[lat,lng],...] – הדרך בכבישים מהשרת. חסרה, או שהתחנות השתנו מאז – מביאים אותה (lib/roadLine.js), ורק אם זה נכשל: קו מקווקו.
+// end: נקודת סיום אחרת. onLine: הדרך שהבאנו, כדי לשמור אותה עם ההרפתקה
 
 import { useEffect, useRef, useState } from 'react';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { hasCoords } from '../lib/travel';
+import { keepMapSized } from '../lib/mapSize';
+import { useRoadLine } from '../lib/roadLine';
 import Icon from './Icon';
 import LocateButton from './LocateButton';
-
-const kmBetween = (a, b) => {
-  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
-  const dLng = ((b[1] - a[1]) * Math.PI) / 180;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos((a[0] * Math.PI) / 180) * Math.cos((b[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(x));
-};
-
-// הדרך מתאימה רק אם היא עוברת ליד כל התחנות (אחרת היא של הרפתקה לפני שינוי)
-function routeFits(route, stops) {
-  if (!route || route.length < 2) return false;
-  const step = Math.max(1, Math.floor(route.length / 1500));
-  return stops.filter(hasCoords).every((s) => {
-    for (let i = 0; i < route.length; i += step) if (kmBetween(route[i], [s.lat, s.lng]) < 3) return true;
-    return false;
-  });
-}
 
 // userPos: המיקום שלי (נקודה כחולה, במסך הניווט). focus: התחנה שאליה הולכים עכשיו –
 // שאר התחנות דהויות, קו מקווקו ממני אליה, ו"מרכוז" מראה אותי ואותה
 // bare: בלי מסגרת ופינות (מפה על כל המסך). controlsStyle: איפה הכפתורים (מרכוז / מסך מלא)
-export default function AdventureRouteMap({ stops, route = null, origin = null, selected = null, onSelect, height = 260, userPos = null, focus = null, bare = false, controlsStyle = null }) {
+export default function AdventureRouteMap({ stops, route: given = null, origin = null, end = null, onLine = null, selected = null, onSelect, height = 260, userPos = null, focus = null, bare = false, controlsStyle = null }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const markers = useRef([]);
   const [ready, setReady] = useState(false);
   const [full, setFull] = useState(false);
   const pts = stops.filter(hasCoords);
-  const useRoute = routeFits(route, pts);
+  const { line: route, failed } = useRoadLine({ route: given, stops: pts, origin, end, onLine });
+  const useRoute = !!route;
 
   const userMarker = useRef(null);
   const baseLine = useRef(null); // הקו של ההרפתקה (בכבישים / משוער)
@@ -63,10 +50,20 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
     return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
   };
 
+  // במסך ההרפתקה הכותרת והכרטיסים מכסים חלק מהמפה – ממרכזים בחלק שרואים
+  const padding = () => {
+    const h = box.current?.clientHeight || 0;
+    if (!bare || full || h < 420) return 50;
+    const under = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--thv-bottom')) || 300;
+    return { top: 110, bottom: Math.min(under + 20, h - 260), left: 45, right: 45 };
+  };
   const center = () => {
     const b = bounds();
-    if (b && mapRef.current) mapRef.current.fitBounds(b, { padding: 50, maxZoom: 14, duration: 500 });
+    if (b && mapRef.current) mapRef.current.fitBounds(b, { padding: padding(), maxZoom: 14, duration: 500 });
   };
+  const centerRef = useRef(center);
+  centerRef.current = center;
+  const unsize = useRef(null);
 
   // יצירת המפה פעם אחת
   useEffect(() => {
@@ -78,7 +75,7 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
         const map = new lib.Map({
           container: box.current,
           style: cartoonStyle(),
-          ...(b ? { bounds: b, fitBoundsOptions: { padding: 50, maxZoom: 14 } } : { center: [35, 31.5], zoom: 7 }),
+          ...(b ? { bounds: b, fitBoundsOptions: { padding: padding(), maxZoom: 14 } } : { center: [35, 31.5], zoom: 7 }),
           maxZoom: 18,
           dragRotate: false,
           cooperativeGestures: false,
@@ -87,6 +84,7 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
         map.touchZoomRotate.disableRotation();
         map.lib = lib;
         mapRef.current = map;
+        unsize.current = keepMapSized(map, box.current, () => centerRef.current());
         map.on('styleimagemissing', () => addCartoonImages(map));
         map.on('load', () => {
           addCartoonImages(map);
@@ -101,25 +99,28 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
       .catch(() => {});
     return () => {
       gone = true;
+      unsize.current?.();
       mapRef.current?.remove();
       mapRef.current = null;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // התחנות, נקודת היציאה והדרך (מתעדכנים כשמשנים תחנות)
-  const key = pts.map((s) => s.id).join(',') + (useRoute ? ':r' : '');
+  const key = pts.map((s) => s.id).join(',') + (useRoute ? `:r${route.length}` : failed ? ':x' : '');
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     const lib = map.lib;
     const line = useRoute
       ? { type: 'Feature', properties: { kind: 'road' }, geometry: { type: 'LineString', coordinates: route.map(([la, ln]) => [ln, la]) } }
-      : {
+      : !failed
+        ? null // הדרך האמיתית בדרך – לא מציירים בינתיים קווים ישרים
+        : {
           type: 'Feature',
           properties: { kind: 'straight' },
           geometry: { type: 'LineString', coordinates: [...(hasCoords(origin) ? [[origin.lng, origin.lat]] : []), ...pts.map((s) => [s.lng, s.lat])] },
         };
-    baseLine.current = focus !== null ? { ...line, properties: { kind: 'dim' } } : line;
+    baseLine.current = line && focus !== null && useRoute ? { ...line, properties: { kind: 'dim' } } : line;
     drawLines();
     markers.current.forEach((m) => m.remove());
     markers.current = [];
@@ -192,14 +193,14 @@ export default function AdventureRouteMap({ stops, route = null, origin = null, 
 
   return (
     <div style={full ? s.fullWrap : { ...s.wrap, height, ...(bare ? { borderRadius: 0, border: 0 } : null) }} data-noswipe>
-      <div ref={box} style={{ position: 'absolute', inset: 0 }} aria-label="מפת ההרפתקה: התחנות והדרך" role="region" />
+      <div ref={box} dir="ltr" style={{ position: 'absolute', inset: 0 }} aria-label="מפת ההרפתקה: התחנות והדרך" role="region" />
       <div style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : controlsStyle) }}>
         <LocateButton onClick={center} label={focus !== null ? 'מרכוז: אני והתחנה' : 'מרכוז המפה על ההרפתקה'} style={{ width: 42, height: 42 }} />
         <button type="button" style={{ ...s.btn, padding: '0 10px' }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
           {full ? '✕' : <Icon name="map" size={17} />}
         </button>
       </div>
-      {!useRoute && route ? <span style={s.note}>הקו בין התחנות משוער</span> : null}
+      {failed ? <span style={s.note}>הקו בין התחנות משוער</span> : null}
       <style>{`
         .thv-rpin-wrap { width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
         .thv-rpin { width: 32px; height: 32px; border-radius: 50%; background: #E8782A; color: #fff; font: 800 15px Rubik, system-ui, sans-serif;

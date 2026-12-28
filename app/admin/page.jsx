@@ -8,7 +8,7 @@ import { arrivalOf, baseRadius, missingSpot, reachesParking, walkMeters } from '
 import PersonalAdmin from '../../components/PersonalAdmin';
 import PersonalSent from '../../components/PersonalSent';
 import { useRouter } from '../../lib/slideRouter';
-import { REGIONS, LEVELS, TYPES } from '../../lib/adventure';
+import { REGIONS, LEVELS, TYPES, PICK_TYPES } from '../../lib/adventure';
 import SuggestionsAdmin from '../../components/SuggestionsAdmin';
 import { TEXTS } from '../../lib/texts';
 import { useSite } from '../../components/Site';
@@ -819,7 +819,7 @@ function PlaceForm({ place, onCancel, onSaved, draft = false, onOpen }) {
           ))}
         </select>
       </Field>
-      <Picks label="סוג" options={TYPES} value={p.type} onPick={pickType} />
+      <Picks label="סוג" options={TYPES.filter((t) => PICK_TYPES.includes(t) || t === place.type)} value={p.type} onPick={pickType} />
       <Picks
         label="רמת קושי"
         options={LEVELS}
@@ -885,6 +885,7 @@ function PlaceForm({ place, onCancel, onSaved, draft = false, onOpen }) {
           <ScoresField value={p.scores || {}} onChange={(scores) => put({ scores })} />
           <label style={st.check}><input type="checkbox" checked={!!p.recommended} onChange={set('recommended')} /> מומלץ</label>
           <label style={st.check}><input type="checkbox" checked={!!p.hidden} onChange={set('hidden')} /> להסתיר מהמשתמשים (לא מופיע בהרפתקאות – אבל אפשר להוסיף אותו למסע, כמקום סודי)</label>
+          {p.type === 'היסטוריה' && <p style={st.muted}>מקומות מסוג "היסטוריה" לא מוצגים באפליקציה. כדי להחזיר את המקום: לבחור סוג אחר ולבטל את הסימון של "להסתיר".</p>}
         </div>
       </details>
 

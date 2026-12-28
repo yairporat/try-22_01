@@ -7,6 +7,7 @@ import LocateButton from './LocateButton';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { formatMinutes } from '../lib/travel';
+import { keepMapSized } from '../lib/mapSize';
 
 export default function WalkMap({ stop, onClose }) {
   const box = useRef(null);
@@ -38,6 +39,7 @@ export default function WalkMap({ stop, onClose }) {
   useEffect(() => {
     if (!walk?.points?.length) return;
     let gone = false;
+    let unsize;
     loadLib().then((lib) => {
       if (gone || mapRef.current) return;
       const line = walk.points.map(([la, ln]) => [ln, la]);
@@ -54,6 +56,7 @@ export default function WalkMap({ stop, onClose }) {
       });
       map.touchZoomRotate.disableRotation();
       mapRef.current = map;
+      unsize = keepMapSized(map, box.current);
       map.on('styleimagemissing', () => addCartoonImages(map));
       map.on('load', () => {
         addCartoonImages(map);
@@ -80,6 +83,7 @@ export default function WalkMap({ stop, onClose }) {
     });
     return () => {
       gone = true;
+      unsize?.();
       mapRef.current?.remove();
       mapRef.current = null;
     };
