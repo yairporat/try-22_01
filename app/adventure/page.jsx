@@ -437,6 +437,16 @@ function AdventurePreview() {
 
   // חזרה למסך "הרפתקאה חדשה" עם אותן בחירות, כדי לשנות אותן
   const chooseOther = () => {
+    // הרפתקה סביב מקום שבחרו: נשארים עם המקום, ומחליפים את שאר התחנות
+    if (params.get('id') && params.get('untimed') === '1') {
+      const q = new URLSearchParams(query);
+      const old = (q.get('tried') || '').split(',').filter(Boolean);
+      const now = (adventure?.stops || []).map((s) => s.id).filter((x) => x !== q.get('id'));
+      q.set('tried', [...new Set([...old, ...now])].slice(-40).join(','));
+      q.set('n', String(Date.now())); // תמיד חיפוש חדש, גם כשכל המקומות בסביבה כבר הוצעו
+      router.replace(`/adventure?${q}`);
+      return;
+    }
     const q = new URLSearchParams({ mode: 'custom' });
     if (params.get('newOnly') !== '1') q.set('newOnly', '0');
     for (const k of ['region', 'duration', 'style', 'depart', 'types']) {
@@ -580,6 +590,7 @@ savedFull ? (
       <>
         <AdventureTeaser
           adventure={adventure}
+          include={params.get('untimed') === '1' ? adventure.stops.find((s) => s.id === params.get('id'))?.name : ''}
           date={params.get('date')}
           depart={params.get('depart')}
           onUnlock={() => {

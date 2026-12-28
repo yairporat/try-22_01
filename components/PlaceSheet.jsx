@@ -12,7 +12,7 @@ import TypeIcon from './TypeIcon';
 import PlaceInfo from './PlaceInfo';
 import GalleryModal from './GalleryModal';
 
-// onGo: רק אם מעבירים – כפתור "הרפתקה חדשה סביב המקום הזה" (במסך העריכה ובמפה אין)
+// onGo: רק אם מעבירים – כפתור קבוע למטה "לצאת להרפתקה עם המקום הזה" (במסך העריכה ובמפה אין)
 export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) {
   const router = useRouter();
   const [place, setPlace] = useState(null);
@@ -93,13 +93,16 @@ export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) 
 
         {error && <p style={s.muted}>{error}</p>}
         {!place && !error && <p style={s.muted}>טוען פרטים...</p>}
-        {place && <PlaceInfo place={place} />}
-        {place && onGo && (
-          <button type="button" style={s.again} onClick={() => onGo(place.id)}>
-            הרפתקה חדשה סביב המקום הזה
-          </button>
-        )}
+        {place && <PlaceInfo place={place} showSpot={!!onGo} />}
         {place && <Reviews placeIds={[place.id]} limit={3} />}
+        {onGo && !error ? (
+          <div style={s.goBar}>
+            <button type="button" style={s.go} onClick={() => onGo(id)}>
+              לצאת להרפתקה עם המקום הזה
+            </button>
+            <small style={s.goNote}>נוסיף לו עוד תחנות בסביבה</small>
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -128,5 +131,8 @@ const s = {
   navRow: { display: 'flex', gap: 10 },
   nav: { flex: 1, textAlign: 'center', background: '#EE7A16', color: '#fff', borderRadius: 999, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: 'none' },
   waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: 'none' },
-  again: { border: '2px solid #F26B1D', background: '#fff', color: '#C2520F', borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: font },
+  // נשאר למטה גם כשגוללים את הפרטים
+  goBar: { position: 'sticky', bottom: 'calc(-22px - env(safe-area-inset-bottom))', margin: '0 -18px calc(-22px - env(safe-area-inset-bottom))', padding: '12px 18px calc(14px + env(safe-area-inset-bottom))', background: '#fff', borderTop: '1px solid #E3EAF3', display: 'grid', gap: 6, justifyItems: 'center', zIndex: 1 },
+  go: { width: '100%', minHeight: 52, border: 0, background: '#E8782A', color: '#fff', borderRadius: 16, fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: font },
+  goNote: { color: '#5B6677', fontSize: 13.5 },
 };

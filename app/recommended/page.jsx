@@ -15,7 +15,7 @@ import Birds from '../../components/Birds';
 import { activeTrip } from '../../lib/history';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes } from '../../lib/travel';
-import PlaceInfo from '../../components/PlaceInfo';
+import PlaceSheet from '../../components/PlaceSheet';
 import { cachedRecommended, loadRecommended, loadRecommendedTimes } from '../../lib/recommended';
 
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -223,7 +223,7 @@ export default function Home() {
         ) : null}
       </main>
 
-      {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?mode=custom&id=${encodeURIComponent(id)}&untimed=1`)} /> : null}
+      {openPlace ? <PlaceSheet id={openPlace} rating={ratings.places?.[openPlace]?.count ? ratings.places[openPlace] : null} onClose={() => setOpenPlace(null)} onGo={(id) => router.push(`/adventure?mode=custom&id=${encodeURIComponent(id)}&untimed=1`)} /> : null}
       <TabBar active="home" />
 
       <style>{`
@@ -324,45 +324,6 @@ export default function Home() {
           .placeRow .placeCard { flex: 0 0 220px; }
         }
       `}</style>
-    </div>
-  );
-}
-
-// פרטי מקום מומלץ – בחלון מלמטה, עם "הרפתקה סביב המקום הזה"
-function PlaceSheet({ id, onClose, onGo }) {
-  const [place, setPlace] = useState(null);
-  useEffect(() => {
-    fetch(`/api/places?id=${encodeURIComponent(id)}`)
-      .then((r) => r.json())
-      .then(setPlace)
-      .catch(() => setPlace({ error: 'לא הצלחנו לטעון' }));
-  }, [id]);
-  return (
-    <div role="dialog" aria-modal="true" aria-label={place?.name || 'פרטי המקום'} dir="rtl" onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 3000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '12px 18px calc(20px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12, fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33' }}>
-        <div style={{ width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' }} aria-hidden="true" />
-        {!place ? (
-          <p style={{ textAlign: 'center', color: '#55687A' }}>טוען...</p>
-        ) : place.error ? (
-          <p style={{ textAlign: 'center', color: '#55687A' }}>{place.error}</p>
-        ) : (
-          <>
-            {place.image ? <div style={{ height: 190, borderRadius: 20, background: `#DDF0F7 url(${thumb(place.image, 828)}) center/cover` }} /> : null}
-            <h2 style={{ margin: 0, fontSize: 22 }}>{place.name}</h2>
-            <p style={{ margin: 0, color: '#55687A' }}>
-              {place.type} · {place.region}
-              {place.visitMinutes ? ` · כ-${formatMinutes(place.visitMinutes)} במקום` : ''}
-            </p>
-            <PlaceInfo place={place} showSpot />
-            <button type="button" onClick={() => onGo(place.id)} style={{ minHeight: 52, border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', boxShadow: 'none', fontWeight: 900, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' }}>
-              יוצאים להרפתקה ב{place.region || 'אזור הזה'}
-            </button>
-          </>
-        )}
-        <button type="button" onClick={onClose} style={{ minHeight: 48, border: '2px solid #E4ECF2', borderRadius: 16, background: '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' }}>
-          סגירה
-        </button>
-      </div>
     </div>
   );
 }

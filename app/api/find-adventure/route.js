@@ -1,6 +1,7 @@
 import { AREAS, areaOf, normalizeRegion } from '../../../lib/regions';
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning, durationLimit } from '../../../lib/adventure';
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
+import { aroundPlace } from '../../../lib/aroundPlace';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureOn } from '../../../lib/traffic';
@@ -83,7 +84,8 @@ export async function GET(request) {
   const chosen = q.get('curated') || q.get('pick') || (q.get('stops') && q.get('addOne') !== '1' && q.get('replace') === null);
   // באזור שבו מחפשים – תחזית לנקודה של כל מקום. בשאר הארץ מספיקה תחזית כללית
   const tripMinutes = durationLimit(q.get('duration')) || 480;
-  const around = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
+  const wanted = q.get('id') && q.get('untimed') === '1' ? places.find((p) => p.id === q.get('id')) : null; // הרפתקה שכוללת מקום מסוים
+  const around = wanted ? [wanted.region] : AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
   const wx = chosen ? new Map() : await weatherFor(places, departAt, tripMinutes, (p) => around.includes(p.region)).catch(() => new Map());
   const risky = places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id); // מסוכן – אף פעם לא מציעים
   const unpleasant = places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id); // רק אם אין טוב יותר
@@ -378,10 +380,12 @@ export async function GET(request) {
       departAt,
       exclude,
   };
-  let adv = build(base);
+  let adv = wanted
+    ? aroundPlace(places, wanted, { base, build: (choice, avoid) => buildWith({ ...choice, avoid }), risky, unpleasant, tried: list('tried', 40) }) || build(base)
+    : build(base);
   // ביקשו אזור שלם (צפון / מרכז / דרום): בונים הרפתקה בכל אחד מתתי-האזורים, ולוקחים את הכי רלוונטית –
   // שנכנסת בזמן, עם המקומות הכי טובים (לפי הדירוגים), והכי פחות נסיעה
-  if (AREAS[asked] && !AREAS[asked].includes(stopRegion)) {
+  if (!wanted && AREAS[asked] && !AREAS[asked].includes(stopRegion)) {
     const scored = new Map((await loadPlaces({ withScores: true }).catch(() => [])).map((p) => [p.id, p.scores || {}]));
     const quality = (s) => {
       const v = Object.values(scored.get(s.id) || {}).filter((x) => typeof x === 'number');

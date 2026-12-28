@@ -20,6 +20,15 @@ import { loadProfile } from '../../lib/profile';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../lib/achievements';
 import PhoenixRating from '../../components/PhoenixRating';
 import PlaceInfo from '../../components/PlaceInfo';
+import SpotTips, { useTips } from '../../components/SpotTips';
+
+// ההסבר בכניסה הראשונה: התחנה הבאה, איך מגיעים, ההתקדמות וכפתור העזרה
+const TIPS = [
+  { n: 1, at: '.thv-node-cur', up: 68 },
+  { n: 2, at: '[data-tip="current"]' },
+  { n: 3, at: '[data-tip="progress"]', img: '/art/chest.png' },
+  { n: 4, at: '[data-tip="help"]', round: true },
+];
 
 const postJson = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 
@@ -212,18 +221,7 @@ export default function QuestPage() {
     };
   }, [places]);
   // הסבר על המסך: בפעם הראשונה – לבד; אחר כך בכפתור "?"
-  const [help, setHelp] = useState(false);
-  useEffect(() => {
-    try {
-      if (!localStorage.getItem('thv-quest-help')) setHelp(true);
-    } catch {}
-  }, []);
-  const closeHelp = () => {
-    setHelp(false);
-    try {
-      localStorage.setItem('thv-quest-help', '1');
-    } catch {}
-  };
+  const [tips, openTips, closeTips] = useTips('quest', !!places?.length);
   // רוחב הלוח (אחרי שהמקומות נטענו והלוח מוצג)
   useEffect(() => {
     const w = () => box.current && setWidth(box.current.clientWidth);
@@ -281,30 +279,11 @@ export default function QuestPage() {
 
   return (
     <div dir="rtl" style={st.app}>
-      {help ? (
-        <div style={st.helpBack} role="dialog" aria-modal="true" aria-label="הסבר על המסע">
-          <div style={st.helpCard}>
-            <img src="/phoenix-pin-2.png" alt="" style={{ width: 84, height: 94, objectFit: 'contain', justifySelf: 'center' }} />
-            <h2 style={{ margin: 0, fontSize: 22, textAlign: 'center' }}>איך זה עובד?</h2>
-            <p style={st.helpP}>{t('quest.sub')}</p>
-            <ul style={st.helpList}>
-              <li>השביל מתחיל למטה ועולה למעלה. כל עיגול הוא תחנה – מקום אמיתי בארץ.</li>
-              <li>התחנה הבאה מסומנת בסימן שאלה, והפניקס מרחף מעליה. השאר נעולות.</li>
-              <li>לוחצים על התחנה כדי לראות איפה היא ואיך מגיעים.</li>
-              <li>כשמגיעים למקום לוחצים ״הגעתי – אימות מיקום״. התחנה נפתחת, השם שלה נחשף, והפניקס עף לתחנה הבאה.</li>
-              <li>בסוף השביל מחכה תיבת אוצר עם מטבעות.</li>
-            </ul>
-            <button type="button" style={st.helpOk} onClick={closeHelp}>
-              קיבלתי
-            </button>
-          </div>
-        </div>
-      ) : null}
       <main style={st.fullPage}>
         <header ref={headRef} style={st.headOverlay}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <ProfileButton size={36} />
-            <button type="button" style={st.helpBtn} onClick={() => setHelp(true)} aria-label="הסבר על המסע">
+            <button type="button" style={st.helpBtn} data-tip="help" onClick={openTips} aria-label="הסבר על המסע">
               ?
             </button>
           </div>
@@ -323,7 +302,7 @@ export default function QuestPage() {
           ) : null}
           {quest.completed?.length ? <p style={st.doneChip}>סיימת את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
           {n ? (
-            <div style={st.progressWrap}>
+            <div style={st.progressWrap} data-tip="progress">
               <div style={st.progress} role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={places.filter((p) => quest.done[p.id]).length} aria-label="התקדמות במסע">
                 <div style={{ ...st.progressFill, width: `${(places.filter((p) => quest.done[p.id]).length / n) * 100}%` }} />
               </div>
@@ -336,7 +315,7 @@ export default function QuestPage() {
           ) : null}
           {/* התחנה שאני בה עכשיו – עם כפתור לכל הפרטים על המקום (בלי לחפש אותה על השביל) */}
           {n && !allDone && places[current] ? (
-            <button type="button" style={st.curCard} onClick={() => setOpen(current)}>
+            <button type="button" data-tip="current" style={st.curCard} onClick={() => setOpen(current)}>
               <span style={{ ...st.curImg, ...(places[current].image ? { backgroundImage: `url(${thumb(places[current].image, 384)})` } : null) }} aria-hidden="true">
                 {places[current].image ? null : <Icon name="pin" size={24} />}
               </span>
@@ -475,6 +454,8 @@ export default function QuestPage() {
           </div>
         </div>
       )}
+
+      {tips ? <SpotTips id="quest" steps={TIPS} onClose={closeTips} /> : null}
 
       <TabBar active="quest" />
     </div>
@@ -672,11 +653,6 @@ const st = {
   app: { height: '100dvh', overflow: 'hidden', background: '#7CCB48', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 14px 104px', boxSizing: 'border-box', display: 'grid', gap: 10, alignContent: 'start' },
   helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
-  helpBack: { position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 },
-  helpCard: { width: '100%', maxWidth: 420, maxHeight: '86dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: 22, padding: '20px 18px 16px', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
-  helpP: { margin: 0, textAlign: 'center', color: '#6B6157', lineHeight: 1.5 },
-  helpList: { margin: 0, paddingInlineStart: 20, display: 'grid', gap: 6, lineHeight: 1.5, fontSize: 15 },
-  helpOk: { marginTop: 6, border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit' },
   title: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
   progress: { flex: 1, height: 12, borderRadius: 999, background: '#EFE8DC', overflow: 'hidden' },

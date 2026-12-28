@@ -118,7 +118,7 @@ export function TeaserMap({ stops, origin, height = 280, zoomIn = false }) {
 
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 
-export default function AdventureTeaser({ adventure, date, depart, onUnlock, onBack, onOther }) {
+export default function AdventureTeaser({ adventure, include = '', date, depart, onUnlock, onBack, onOther }) {
   const plan = adventure.plan || {};
   const total = plan.origin ? plan.totalMinutes : adventure.totalMinutes;
   const start = plan.departAt ? new Date(plan.departAt) : new Date();
@@ -143,8 +143,8 @@ export default function AdventureTeaser({ adventure, date, depart, onUnlock, onB
         ) : null}
       </div>
       <header style={{ display: 'grid', gap: 2 }}>
-        <span style={s.kicker}>התחנות נחשפות אחרי שמקבלים את ההרפתקה</span>
-        <h1 style={s.title}>{adventure.curatedId ? adventure.title : `הרפתקה מסתורית ב${adventure.region}`}</h1>
+        <span style={s.kicker}>{include && adventure.stops.length > 1 ? `ועוד ${adventure.stops.length === 2 ? 'תחנה אחת שתיחשף' : `${adventure.stops.length - 1} תחנות שייחשפו`} אחרי שמקבלים את ההרפתקה` : 'התחנות נחשפות אחרי שמקבלים את ההרפתקה'}</span>
+        <h1 style={s.title}>{include ? `הרפתקה עם ${include}` : adventure.curatedId ? adventure.title : `הרפתקה מסתורית ב${adventure.region}`}</h1>
       </header>
 
       <div style={s.mapWrap}>
