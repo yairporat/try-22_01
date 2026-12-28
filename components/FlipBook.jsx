@@ -196,7 +196,7 @@ export default function FlipBook({ count, index, start = 0, onIndex, renderPage,
   const open = lo > 0;
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div className="l-fb" style={{ display: 'grid', gap: 12 }}>
       <div
         ref={box}
         className="thv-fb"

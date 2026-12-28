@@ -68,7 +68,7 @@ export default function InviteAlerts() {
   }
 
   const bonusToast = bonus.length ? (
-    <div role="status" style={s.bonus}>
+    <div role="status" className="l-floatTop" style={s.bonus}>
       <span style={{ color: '#D9691C', display: 'flex' }} aria-hidden="true"><Icon name="gift" size={28} /></span>
       <span style={{ flex: 1 }}>
         <b>כולם סיימו את {bonus[0]}!</b>
@@ -88,7 +88,7 @@ export default function InviteAlerts() {
   return (
     <>
       {bonusToast}
-      <button type="button" style={s.tab} onClick={() => setOpen(true)} aria-label={`${joins.length} בקשות והצטרפויות להרפתקה שלך`}>
+      <button type="button" className="l-edgeR" style={s.tab} onClick={() => setOpen(true)} aria-label={`${joins.length} בקשות והצטרפויות להרפתקה שלך`}>
         <span style={s.badge}>{joins.length}</span>
         <span style={s.tabText}>
           {joins.length > 1 ? (asking.length ? 'מבקשים להצטרף!' : 'הצטרפו חדשים!') : first.status === 'pending' ? `${first.name || 'מישהו'} רוצה להצטרף` : `${first.name || 'מישהו'} הצטרף/ה!`}

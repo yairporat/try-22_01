@@ -228,8 +228,10 @@ export default function QuestPage() {
   useEffect(() => {
     const w = () => box.current && setWidth(box.current.clientWidth);
     w();
-    window.addEventListener('resize', w);
-    return () => window.removeEventListener('resize', w);
+    if (!box.current) return undefined;
+    const ro = new ResizeObserver(w); // גם כשמסובבים את הטלפון
+    ro.observe(box.current);
+    return () => ro.disconnect();
   }, [places]);
 
   // קודם מה ששמור במכשיר (מיד, בלי לחכות לרשת), ואז בודקים ברקע אם המנהל שינה משהו
@@ -281,7 +283,7 @@ export default function QuestPage() {
 
   return (
     <div dir="rtl" style={st.app}>
-      <main style={st.fullPage}>
+      <main className="l-quest" style={st.fullPage}>
         <header ref={headRef} style={st.headOverlay}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <ProfileButton size={36} />
@@ -333,7 +335,7 @@ export default function QuestPage() {
         {!n ? (
           <p style={{ ...st.sub, padding: '140px 20px 0', textAlign: 'center', color: '#fff', fontWeight: 700 }}>המסע עוד לא מוכן. בקרוב!</p>
         ) : (
-          <div ref={scroller} style={st.scroller}>
+          <div className="l-road" ref={scroller} style={st.scroller}>
           <div ref={box} style={{ ...st.board, ...st.boardFull, height: H, overflow: 'hidden' }}>
             <style>{CHEST_CSS}</style>
             <ForestScene width={width} height={H} d={d} pos={pos} n={n} />

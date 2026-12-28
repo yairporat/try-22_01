@@ -369,7 +369,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
         <span className="thv-cloud" style={{ top: 14, left: 64 }} />
         <span className="thv-cloud" style={{ top: 22, right: 70, transform: 'scale(.7)' }} />
       </div>
-      <div style={{ position: 'absolute', bottom: full ? 26 : controlsBottom, right: 10, zIndex: 500, display: 'flex', gap: 8 }}>
+      <div className={full ? undefined : 'l-mapbtns'} style={{ position: 'absolute', bottom: full ? 26 : controlsBottom, right: 10, zIndex: 500, display: 'flex', gap: 8 }}>
         <LocateButton onClick={fitAllPlaces} label="מרכוז המפה" />
         <button type="button" style={roundBtn} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? '✕' : '⛶'}</button>
       </div>

@@ -51,7 +51,7 @@ export default function AppInstall() {
   if (!show || path !== '/new') return null;
 
   return (
-    <div style={st.card} role="dialog" aria-label="הוספת האפליקציה למסך הבית">
+    <div className="l-float" style={st.card} role="dialog" aria-label="הוספת האפליקציה למסך הבית">
       <img src="/icons/icon-192.png" alt="" style={st.icon} />
       <div style={{ flex: 1, display: 'grid', gap: 2 }}>
         <b style={{ fontSize: 15 }}>THE HIDDEN VALLEY על המסך שלך</b>

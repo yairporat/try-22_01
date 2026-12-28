@@ -51,13 +51,13 @@ export default function IntroPage() {
   const last = i === SLIDES.length - 1;
 
   return (
-    <main dir="rtl" style={st.page}>
+    <main dir="rtl" className="l-intro" style={st.page}>
       <button type="button" style={st.skip} onClick={done}>
         דלג
       </button>
       <div ref={track} style={st.track} onScroll={onScroll} data-noswipe="">
         {SLIDES.map((s) => (
-          <section key={s.n} style={st.slide} aria-roledescription="דף" aria-label={`${s.n} מתוך ${SLIDES.length}`}>
+          <section key={s.n} className="l-slide" style={st.slide} aria-roledescription="דף" aria-label={`${s.n} מתוך ${SLIDES.length}`}>
             <div style={{ ...st.art, ...(s.bg ? { backgroundImage: `linear-gradient(180deg, rgba(20,33,61,0) 40%, rgba(20,33,61,.35)), url(${thumb(s.bg, 828)})` } : null) }}>
               <span style={st.icon} aria-hidden="true">
                 <Icon name={s.icon} size={34} />
@@ -68,7 +68,7 @@ export default function IntroPage() {
           </section>
         ))}
       </div>
-      <div style={st.dots} aria-hidden="true">
+      <div className="l-dots" style={st.dots} aria-hidden="true">
         {SLIDES.map((s, k) => (
           <span key={s.n} style={{ ...st.dot, ...(k === i ? st.dotOn : null) }} />
         ))}

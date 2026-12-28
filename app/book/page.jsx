@@ -33,7 +33,7 @@ export default function BookPage() {
   }, []);
   const [start, setStart] = useState(0); // לכאן הספר נפתח
   const onIndex = useCallback((i) => setPage(i), []);
-  if (trips === null) return <main className="thv-page" dir="rtl" style={st.page} />;
+  if (trips === null) return <main className="thv-page l-book" dir="rtl" style={st.page} />;
 
   const done = trips.length;
   const current = currentPuzzle(done);
@@ -76,7 +76,7 @@ export default function BookPage() {
   }
 
   return (
-    <main className="thv-page" dir="rtl" style={st.page}>
+    <main className="thv-page l-book" dir="rtl" style={st.page}>
       <header style={st.head}>
         <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה">
           ›

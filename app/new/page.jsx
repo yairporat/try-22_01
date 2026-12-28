@@ -4,6 +4,7 @@
 // בוחרים "הפתע אותי" או "התאמה אישית" (אזור, משך, סגנון ההרפתקה), מאיפה יוצאים ומתי – ומקבלים הרפתקה.
 // אפשר להגיע לכאן עם בחירות מוכנות: /new?region=גולן&duration=חצי יום&style=ברגוע&mode=custom
 
+import { isLying } from '../../lib/lying';
 import OneAdventure from '../../components/OneAdventure';
 import ProfileButton from '../../components/ProfileButton';
 import { chirp } from '../../lib/chirp';
@@ -191,7 +192,7 @@ function NewAdventure() {
       const top = el.getBoundingClientRect().top;
       const bottom = lastEl.getBoundingClientRect().bottom;
       const bar = document.querySelector('.findBar');
-      const visibleBottom = window.innerHeight - (bar ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).bottom) || 84) : 174);
+      const visibleBottom = window.innerHeight - (bar ? bar.offsetHeight + (isLying() ? 0 : parseFloat(getComputedStyle(bar).bottom) || 84) : 174);
       let by = bottom - visibleBottom + 8;
       if (top - by < 16) by = top - 16; // שורה גבוהה מהמסך: קודם רואים את ההתחלה שלה
       if (by > 4) window.scrollBy({ top: by, behavior: 'smooth' });

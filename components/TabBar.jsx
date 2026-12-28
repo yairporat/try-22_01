@@ -81,7 +81,7 @@ export default function TabBar({ active }) {
   };
 
   return (
-    <nav style={s.wrap} aria-label="ניווט ראשי">
+    <nav className="l-tabs" style={s.wrap} aria-label="ניווט ראשי">
       <style>{'@keyframes thvTripPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,160,107,.45)}50%{box-shadow:0 0 0 10px rgba(34,160,107,0)}}@media (prefers-reduced-motion: reduce){button{animation:none!important}}'}</style>
       <div style={s.bar}>
         {SIDE_A.map(tab)}
