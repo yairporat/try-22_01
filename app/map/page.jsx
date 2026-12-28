@@ -18,6 +18,15 @@ import ProfileButton from '../../components/ProfileButton';
 import { achievementStatus } from '../../lib/achievements';
 import { thumb } from '../../lib/img';
 import { PUZZLE_COUNT, PZ_TOTAL } from '../../components/Puzzle';
+import SpotTips, { useTips } from '../../components/SpotTips';
+
+// ההסבר בכניסה הראשונה: המפה עצמה, המספרים, הרשימה ומפות של אחרים
+const TIPS = [
+  { n: 1, area: (w, h) => ({ x: Math.max(10, (w - 500) / 2), y: Math.round(h * 0.2), w: Math.min(w - 20, 500), h: Math.round(h * 0.34) }) },
+  { n: 2, at: '[data-tip="stats"]' },
+  { n: 3, at: '[data-tip="lists"]' },
+  { n: 4, at: '[data-tip="others"]' },
+];
 
 export default function MapPage() {
   const router = useRouter();
@@ -33,6 +42,7 @@ export default function MapPage() {
   const [puzzles, setPuzzles] = useState(0); // כמה פאזלים השלמתי (הרפתקה שהושלמה = חלק)
   const [lists, setLists] = useState(false); // חלון "המקומות וההרפתקאות שלי"
   const [regionList, setRegionList] = useState(false); // רשימת כל המקומות באזור שנבחר
+  const [tips, openTips, closeTips] = useTips('map', visited !== null);
   const [ach, setAch] = useState({ earned: 0, total: 0 });
   useEffect(() => {
     try {
@@ -99,9 +109,10 @@ export default function MapPage() {
           <div style={st.head}>
             <ProfileButton />
             <h1 style={st.title}>המפה שלי</h1>
-            <a href="/users" style={st.others}>מפות של אחרים</a>
+            <a href="/users" data-tip="others" style={st.others}>מפות של אחרים</a>
+            <button type="button" style={st.helpBtn} onClick={openTips} aria-label="הסבר על המפה">?</button>
           </div>
-          <div style={st.stats}>
+          <div style={st.stats} data-tip="stats">
             <div style={st.stat}>
               <b style={st.statBig}>
                 {visited.length}
@@ -165,7 +176,7 @@ export default function MapPage() {
             })()
           : null}
 
-        <button type="button" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
+        <button type="button" data-tip="lists" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
           <Icon name="pin" size={18} /> המקומות שלי ({visited.length}) · ההרפתקאות ({done.length})
         </button>
       </main>
@@ -299,6 +310,8 @@ export default function MapPage() {
         />
       )}
 
+      {tips ? <SpotTips id="map" steps={TIPS} onClose={closeTips} /> : null}
+
       <TabBar active="map" />
     </div>
   );
@@ -331,6 +344,7 @@ const st = {
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hi: { margin: 0, color: MUTED, fontSize: '0.95rem' },
   others: { display: 'inline-block', padding: '7px 12px', borderRadius: 999, background: 'rgba(255,255,255,.92)', color: '#B4561B', fontWeight: 700, fontSize: 13, textDecoration: 'none', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', padding: 0, flex: '0 0 auto' },
   title: { margin: 0, flex: 1, fontSize: 22, fontWeight: 800, lineHeight: 1.15, textShadow: '0 1px 0 rgba(255,255,255,.8)' },
   stats: { display: 'flex', gap: 6, pointerEvents: 'auto' },
   stat: { flex: 1, background: 'rgba(255,255,255,.92)', borderRadius: 12, padding: '5px 4px', display: 'grid', justifyItems: 'center', gap: 0, boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
