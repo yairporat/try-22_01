@@ -113,6 +113,12 @@ export default function TourPage() {
         q.set('olng', origin.lng.toFixed(5));
         q.set('olabel', origin.label);
       }
+      // ההדרכה נפתחת בכל שעה. אחר הצהריים ובלילה – הרפתקה לבוקר, כי בחושך לא מציעים
+      const h = new Date().getHours();
+      if (h >= 13 || h < 7) {
+        q.set('depart', '09:00');
+        if (h >= 13) q.set('date', new Date(Date.now() + 86400000).toLocaleDateString('en-CA'));
+      }
       if (skip && shown.current.length) q.set('exclude', shown.current.join(','));
       const a = await (await fetch(`/api/find-adventure?${q}`)).json();
       return a?.stops?.length && !a.error ? a : null;

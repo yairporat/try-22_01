@@ -1,20 +1,22 @@
 import { AREAS, areaOf, inRegion, normalizeRegion } from '../../../lib/regions';
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning, durationLimit, misfit } from '../../../lib/adventure';
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
-import { similarAdventures, asSuggestion } from '../../../lib/similar';
+import { similarAdventures, asSuggestion, keyOf } from '../../../lib/similar';
 import { notOffered } from '../../../lib/offer';
+import { closedThatDay, dayProblems, dayWhy, tooLate } from '../../../lib/daylight';
 import { aroundPlace } from '../../../lib/aroundPlace';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
 import { departureOn } from '../../../lib/traffic';
 import { findBreakStop, findWayStops, LONG_DRIVE_MIN } from '../../../lib/waystops';
 import { routeLine } from '../../../lib/routeLine';
-import { hasCoords, osrmDrive } from '../../../lib/travel';
+import { formatMinutes, hasCoords, osrmDrive } from '../../../lib/travel';
 import { SCORE_CRITERIA } from '../../../lib/scores';
 import { getPublicRatings } from '../../../lib/runs';
 import { weatherFor, weatherSummary } from '../../../lib/weather';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // כמה מקומות יש באזור, וכמה מהם עוד לא ביקרתי – כדי להסביר אם באמת הייתי בכולם,
 // או שיש עוד מקומות חדשים שפשוט לא מתאימים למה שבחרתי (סגנון / סוגים)
@@ -25,6 +27,7 @@ function freshInfo(places, regions, exclude) {
 }
 
 export async function GET(request) {
+  const started = Date.now();
   let places;
   try {
     places = await loadPlaces();
@@ -63,7 +66,12 @@ export async function GET(request) {
   // מה שנלמד מהמשוב של המטיילים – משפיע על בחירת המקומות והשילובים
   // שעת היציאה (?depart=08:30), לפיה מחושבים הפקקים. בלי – יוצאים עכשיו
   // ובתאריך (?date=2026-12-20), ברירת מחדל – היום
-  const departAt = departureOn(q.get('date'), q.get('depart')).toISOString();
+  let departAt = departureOn(q.get('date'), q.get('depart')).toISOString();
+  // ממקום מומלץ לא בוחרים שעה. אחר הצהריים ובלילה – בונים לבוקר הקרוב, ולא לעכשיו בחושך
+  if (q.get('untimed') === '1' && !q.get('depart')) {
+    const h = Number(new Date(departAt).toLocaleString('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hourCycle: 'h23' }));
+    if (h >= 14 || h < 7) departAt = morning(h >= 14 ? Date.parse(departAt) + 86400000 : departAt);
+  }
   // טיול בכיוון אחד: הדרך הכי מהירה בשעת היציאה (TomTom, עם פקקים – כמו Waze). התחנות נבחרות לאורכה
   const fastest = end ? await fastestRoute(origin, end, departAt) : null;
   const learning = await getLearning(places).catch(() => null);
@@ -76,7 +84,8 @@ export async function GET(request) {
   const wanted = q.get('id') && q.get('untimed') === '1' ? places.find((p) => p.id === q.get('id')) : null; // הרפתקה שכוללת מקום מסוים
   const around = wanted ? [wanted.region] : AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
   const wx = chosen ? new Map() : await weatherFor(places, departAt, tripMinutes, (p) => around.includes(p.region)).catch(() => new Map());
-  const off = notOffered(places, departAt); // מקומות בדיקה, ומחוץ לעונה (lib/offer.js)
+  const off = notOffered(places, departAt); // מקומות בדיקה, מחוץ לעונה, או סגורים ביום הזה (lib/offer.js)
+  if (wanted && closedThatDay(wanted, departAt)) return Response.json({ error: `${wanted.name}: מותר לבקר כאן רק בשישי ובשבת. נסו שוב בסוף השבוע.` }, { status: 400 });
   const offer = places.filter((p) => p === wanted || !off.never.includes(p.id));
   const risky = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id), ...off.never])]; // מסוכן או לא מוצע – אף פעם
   const unpleasant = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id), ...off.later])]; // רק אם אין טוב יותר
@@ -84,43 +93,128 @@ export async function GET(request) {
     setTripEnd(to);
     setTripPath(to ? fastest?.points || null : null);
     setLearning(learning);
-    return findAdventure(offer, choice);
+    // ההמלצות נבנות כאן (similar), עם בדיקת אור יום ושעות – ולא בתוך המנוע
+    return findAdventure(offer, { ...choice, noSuggestion: true });
+  };
+  // ---- אור יום ושעות פתיחה (lib/daylight.js) ----
+  let dayIssue = null; // למה ירדו מקומות: ['dark' | 'closed']
+  const noted = (kinds) => (dayIssue = [...new Set([...(dayIssue || []), ...kinds])]);
+  // אותן תחנות בסדר אחר, אם רק הסדר גורם להגיע מאוחר מדי. null – אין סדר מתאים
+  const arrange = (a, at) => {
+    if (!dayProblems(a.stops, a.plan).length) return a;
+    const limit = a.fit?.fits ? a.fit.limitMinutes + 15 : Infinity;
+    const o = a.plan.origin || null;
+    let best = null;
+    for (const order of orders(a.stops.map((s) => s.id)).slice(1)) {
+      const c = buildCurated(places, { id: 'order', name: a.title, stops: order }, o, at);
+      if (c.stops.length !== order.length || dayProblems(c.stops, c.plan).length || c.plan.totalMinutes > Math.min(limit, a.plan.totalMinutes + 40)) continue;
+      if (!best || c.plan.totalMinutes < best.plan.totalMinutes) best = c;
+    }
+    if (!best) return null;
+    const way = new Map(a.stops.map((s) => [s.id, s]));
+    return { ...a, stops: best.stops.map((s) => way.get(s.id)), plan: best.plan, totalMinutes: best.totalMinutes, ...(a.fit ? { fit: { ...a.fit, totalMinutes: best.plan.totalMinutes, overMinutes: 0 } } : null) };
+  };
+  const nothing = (a, at) => ({ ...a, stops: [], surprise: undefined, styleFallback: undefined, fit: { ...a.fit, fits: false, reason: 'empty', overMinutes: 0, limitMinutes: a.fit?.limitMinutes || tripMinutes, suggestion: null, why: dayWhy(at, dayIssue || undefined) } });
+  // בונה הרפתקה שכולה באור יום ובשעות הפתיחה: משנה סדר, ואם לא מספיק – מחליפה את המקומות שלא מתאימים
+  const buildSafe = (choice, to = end, tries = 6) => {
+    const at = choice.departAt || departAt;
+    let a = buildWith(choice, to);
+    if (tooLate(at)) {
+      noted(['dark']);
+      return nothing(a, at);
+    }
+    const bad = [];
+    for (let i = 0; i < tries; i++) {
+      if (!a.stops?.length) return bad.length && a.fit && !a.noFresh ? nothing(a, at) : a;
+      const ok = arrange(a, at);
+      if (ok) return ok;
+      const found = dayProblems(a.stops, a.plan);
+      noted(found.map((x) => x.kind));
+      bad.push(...found.map((x) => x.id));
+      a = buildWith({ ...choice, avoid: [...(choice.avoid || []), ...bad] }, to);
+    }
+    return a.stops?.length && arrange(a, at) || nothing(a, at);
   };
   const worth = (a) => (!a.stops?.length ? 0 : a.surprise ? 3 : !a.fit?.fits ? 1 : a.styleFallback ? 2 : 3);
   const build = (choice) => {
-    const best = buildWith({ ...choice, avoid: [...risky, ...unpleasant] });
+    const best = buildSafe({ ...choice, avoid: [...risky, ...unpleasant] });
     if (!unpleasant.length || worth(best) === 3) return best;
-    const other = buildWith({ ...choice, avoid: risky });
+    const other = buildSafe({ ...choice, avoid: risky });
     if (worth(other) > worth(best)) return other;
     // אין הרפתקה גם כך וגם כך: הסיבה שמוצגת – האמיתית, ולא "מזג האוויר" בגלל מקום שהוא רק פחות מתאים
     return worth(best) <= 1 && best.fit && other.fit && !best.noFresh && !other.noFresh ? { ...best, fit: { ...best.fit, why: other.fit.why } } : best;
   };
+  // הזמן שמוצג הוא האמיתי (כבישים ופקקים), ולא הערכה. מי שחורגת מהזמן שביקשו, או מגיעה למקום בחושך – לא מוצעת (נכנסת ל-missed)
+  const vet = async (list, missed, more = 0) => {
+    const good = [];
+    for (let i = 0; i < Math.min(list.length, 6) && (i === 0 || good.length < 2); i += 3)
+      for (const o of await Promise.all(list.slice(i, i + 3).map(async (x) => {
+        const plan = (await realTimes(x.a.plan, x.a.plan?.origin, x.a.stops, x.a.plan?.end, x.a.plan?.departAt || departAt)) || x.a.plan;
+        return { ...x, a: { ...x.a, plan, totalMinutes: plan.visitMinutes + plan.betweenMinutes } };
+      }))) {
+        const max = durationLimit(o.a.duration) || tripMinutes;
+        const over = o.a.plan.totalMinutes - max;
+        const dark = dayProblems(o.a.stops, o.a.plan);
+        if (dark.length) noted(dark.map((x) => x.kind));
+        if (!dark.length && over <= (max >= 600 ? 30 : 15) + more) good.push({ ...o, over });
+        else missed.push({ ...o, over, dark: dark.length });
+      }
+    return good;
+  };
   // תמיד יש המלצה: ההרפתקאות הכי דומות למה שביקשו (lib/similar.js). קודם בלי מקומות שפחות נעימים היום,
   // אחר כך גם איתם. טיול לנקודת סיום שאין לאורכו כלום – הלוך וחזור. ואם היום מסוכן בכל מקום – ביום הקרוב שמתאים
-  const similar = async (choice, regions, count = 1) => {
+  const similar = async (choice, regions, count = 1, timeFirst = false) => {
     const nowhere = offer.filter((p) => !hasCoords(p)).map((p) => p.id); // בלי מיקום אי אפשר לבדוק מרחק ומזג אוויר
     const tries = [
       { avoid: [...risky, ...unpleasant], to: end },
       ...(unpleasant.length ? [{ avoid: risky, to: end }] : []),
       ...(end ? [{ avoid: [...risky, ...unpleasant], to: null }, { avoid: risky, to: null }] : []),
     ];
-    let late = null; // לא נכנסת בזמן – רק אם אין אף אחת שנכנסת
-    for (const t of tries) {
-      const found = similarAdventures({ places: offer, choice, regions, count, oneWay: !!t.to, build: (c) => buildWith({ ...c, avoid: [...t.avoid, ...nowhere] }, t.to) })
-        .map((x) => (end && !t.to ? { ...x, diffs: [...x.diffs, 'הלוך וחזור, בלי נקודת הסיום'], extra: { roundTrip: true } } : x));
-      if (found.some((x) => x.a.fit?.fits)) return found;
-      late ||= found.length ? found : null;
+    const missed = [];
+    // בזמנים האמיתיים. מה שלא עבר – מחפשים אחרות במקומו, קצרות יותר בכל פעם. dress: מה מוסיפים להמלצה (יום אחר, הלוך וחזור)
+    const attempt = async (args, dress = (x) => x) => {
+      const from = missed.length;
+      const dead = new Set();
+      for (const slack of [0, 30, 60, 90]) {
+        if (slack && Date.now() - started > 9000 && missed.some((m) => !m.dark)) break; // לא משאירים את המשתמש לחכות
+        const found = similarAdventures({ places: offer, regions, count, timeFirst, ...args, dead, skip: missed.slice(from).map((m) => keyOf(m.a)), choice: { ...args.choice, slack } });
+        const at = missed.length;
+        const good = await vet(found, missed);
+        for (let i = at; i < missed.length; i++) missed[i] = dress(missed[i]);
+        if (good.length) return good.map(dress);
+        if (!found.length) break;
+      }
+      return [];
+    };
+    for (const t of tooLate(departAt) ? [] : tries) {
+      const found = await attempt(
+        { choice, oneWay: !!t.to, build: (c) => buildSafe({ ...c, avoid: [...t.avoid, ...nowhere] }, t.to, 2) },
+        (x) => (end && !t.to ? { ...x, diffs: [...x.diffs, 'הלוך וחזור, בלי נקודת הסיום'], extra: { roundTrip: true } } : x),
+      );
+      if (found.length) return found;
     }
-    if (late) return late;
-    for (let d = 1; d <= 4; d++) {
-      const at = new Date(Date.parse(departAt) + d * 86400000);
-      const day = at.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
-      const wx2 = await weatherFor(places, at.toISOString(), tripMinutes, () => false).catch(() => new Map());
-      const bad = [...nowhere, ...off.never, ...places.filter((p) => wx2.get(p.id)?.level === 2).map((p) => p.id)];
-      const found = similarAdventures({ places: offer, choice: { ...choice, departAt: at.toISOString() }, regions, count, build: (c) => buildWith({ ...c, avoid: bad }, null) });
-      if (found.length) return found.map((x) => ({ ...x, diffs: [...x.diffs, `ב-${at.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' })}, בגלל מזג האוויר`], extra: { date: day, ...(end ? { roundTrip: true } : null) } }));
+    // לא נכנסת בזמן: הכי קצרה, ואומרים בכמה היא ארוכה. רק אם אין אף אחת שנכנסת
+    const late = () => missed.filter((m) => !m.dark).sort((x, y) => x.over - y.over).slice(0, 1).map((m) => ({ ...m, diffs: [...m.diffs.filter((d) => !/כולל נסיעות$/.test(d)), `ארוכה ב-${formatMinutes(m.over)} מ${m.a.duration}`] }));
+    if (!dayIssue && late().length) return late();
+    // מאוחר מדי, או מזג אוויר מסוכן: אותו דבר בבוקר של אותו יום (אם עוד לא עבר), או באחד הימים הקרובים
+    const early = new Date(departAt).toLocaleString('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hourCycle: 'h23' });
+    const keepHour = Number(early) >= 6 && Number(early) <= 9;
+    for (let d = 0; d <= 4; d++) {
+      const day0 = Date.parse(departAt) + d * 86400000;
+      const at = keepHour ? new Date(day0).toISOString() : morning(day0);
+      if (Date.parse(at) < Date.now() || at === departAt) continue;
+      const day = new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+      const wx2 = await weatherFor(places, at, tripMinutes, () => false).catch(() => new Map());
+      const bad = [...nowhere, ...notOffered(places, at).never, ...places.filter((p) => wx2.get(p.id)?.level === 2).map((p) => p.id)];
+      const depart = keepHour ? null : '09:00';
+      const when = `יוצאים ב-${new Date(at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' })}${depart ? ' ב-09:00' : ''}${dayIssue ? '' : ', בגלל מזג האוויר'}`;
+      const found = await attempt(
+        { choice: { ...choice, departAt: at }, build: (c) => buildSafe({ ...c, avoid: [...(c.avoid || []), ...bad] }, null, 2) },
+        (x) => ({ ...x, diffs: [...x.diffs, when, ...(end ? ['הלוך וחזור, בלי נקודת הסיום'] : [])], extra: { date: day, ...(depart ? { depart } : null), ...(end ? { roundTrip: true } : null) } }),
+      );
+      if (found.length) return found;
     }
-    return [];
+    return late();
   };
   setTripPath(fastest?.points || null);
   setLearning(learning);
@@ -150,6 +244,14 @@ export async function GET(request) {
         }
       } catch {}
     }
+    // רק עצירות שמתאימות לאור היום ולשעות הפתיחה, גם כשמוסיפים אותן להרפתקה
+    if (!chosen || q.get('pick'))
+      wayStops = wayStops.filter((w) => {
+        const ids = stops.map((s) => s.id);
+        ids.splice(Math.min(ids.length, w.insertAt ?? 0), 0, w.id);
+        const c = buildCurated(places, { id: 'way', name: '', stops: ids }, origin, departAt);
+        return !dayProblems(c.stops, c.plan).length;
+      });
     // הצעות לעצירה: עד 2. תחנה אחת – עד 2 הצעות, שתי תחנות – הצעה אחת, שלוש ומעלה – בלי
     wayStops = [...wayStops.filter((w) => w.breakLeg), ...wayStops.filter((w) => !w.breakLeg)].slice(0, Math.max(0, Math.min(2, 3 - stops.length))); // עצירה באמצע נסיעה ארוכה – קודם
     const [route, plan] = await Promise.all([q.get('noRoute') === '1' ? null : routeLine(origin, stops, end), adv.realPlan || realTimes(adv.plan, origin, stops, end, departAt)]);
@@ -191,11 +293,26 @@ export async function GET(request) {
   // מקומות שכבר ביקרתי בהם (כשמסומן "רק מקומות חדשים")
   const exclude = (q.get('exclude') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 500);
 
+  // הוספה / החלפה של תחנה: מנסים מקום אחר כל עוד החדש לא מתאים לאור היום או לשעות הפתיחה
+  const inDay = (ids, tried, find) => {
+    const skip = [...tried];
+    for (let i = 0; i < 8; i++) {
+      const next = find(skip);
+      if (!next) return null;
+      const c = buildCurated(places, { id: 'x', name: '', stops: next }, origin, departAt);
+      const fresh = next.filter((id) => !ids.includes(id));
+      const bad = dayProblems(c.stops, c.plan).map((x) => x.id);
+      if (!bad.length || !fresh.length) return next;
+      skip.push(...fresh);
+    }
+    return null;
+  };
+
   // הוספת תחנה: ?stops=a,b,c&addOne=1&title=...&style=&region=&duration=
   if (q.get('addOne') === '1' && q.get('stops')) {
     const ids = q.get('stops').split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
     const tried = (q.get('tried') || '').split(',').filter(Boolean).slice(0, 50).concat(risky);
-    const next = addStop(places, { stopIds: ids, style: q.get('style'), level: q.get('level'), region, duration: q.get('duration'), origin, exclude, tried, types: typesParam });
+    const next = inDay(ids, tried, (skip) => addStop(places, { stopIds: ids, style: q.get('style'), level: q.get('level'), region, duration: q.get('duration'), origin, exclude, tried: skip, types: typesParam }));
     if (!next) return Response.json({ error: 'לא מצאנו עוד מקום קרוב שמתאים להרפתקה הזו.' }, { status: 404 });
     const a = buildCurated(places, { id: `custom-${next.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: next }, origin, departAt);
     return withWay({ ...a, region: region || a.region, curatedId: null });
@@ -206,7 +323,7 @@ export async function GET(request) {
   if (replaceAt !== null && q.get('stops')) {
     const ids = q.get('stops').split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
     const tried = (q.get('tried') || '').split(',').filter(Boolean).slice(0, 50).concat(risky);
-    const next = replaceStop(places, { stopIds: ids, index: Number(replaceAt), level: q.get('level'), style: q.get('style'), region, onlyRegion: q.get('onlyRegion') === '1', duration: q.get('duration'), origin, exclude, tried, types: typesParam });
+    const next = inDay(ids, tried, (skip) => replaceStop(places, { stopIds: ids, index: Number(replaceAt), level: q.get('level'), style: q.get('style'), region, onlyRegion: q.get('onlyRegion') === '1', duration: q.get('duration'), origin, exclude, tried: skip, types: typesParam }));
     if (!next) return Response.json({ error: 'לא מצאנו מקום אחר שמתאים להרפתקה הזו באזור.' }, { status: 404 });
     const a = buildCurated(places, { id: `custom-${next.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: next }, origin, departAt);
     return withWay({ ...a, region: region || a.region, curatedId: null });
@@ -265,16 +382,37 @@ export async function GET(request) {
     let notice = null;
     // 1. בדיוק לפי מה שביקשו (אם הסגנון ירד – אחרי אלה שבסגנון המבוקש)
     // ביקשו אזור שלם (צפון / מרכז / דרום): בודקים את כל תתי-האזורים שבו, ולוקחים את ההרפתקאות הכי רלוונטיות מכולם
-    const subRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked].filter((r) => places.some((p) => p.region === r)) : null;
+    // (לנקודת סיום אחרת אין אזור – מחפשים לאורך הדרך, פעם אחת)
+    const subRegions = !end && AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked].filter((r) => places.some((p) => p.region === r)) : null;
+    const missed = []; // לא עברו את הבדיקה
     let found = (subRegions ? subRegions.flatMap((r) => collect({ ...choice, region: r }, fits, 8)) : collect(choice, fits))
       .sort((x, y) => y.rank - x.rank)
-      .sort((x, y) => !!x.a.styleFallback - !!y.a.styleFallback);
+      .sort((x, y) => !!x.a.styleFallback - !!y.a.styleFallback)
+      .filter((x, i, l) => l.findIndex((y) => sameStops(x.a, y.a)) === i);
+    if (found.length) {
+      found = await vet(found, missed);
+      if (!found.length) {
+        // הנסיעות האמיתיות ארוכות מההערכה: בונים שוב קצרות יותר, בהפרש שגילינו
+        const slack = Math.max(15, Math.min(...missed.map((m) => m.over)) + 15);
+        const again = subRegions ? subRegions.flatMap((r) => collect({ ...choice, region: r, slack }, fits, 6)) : collect({ ...choice, slack }, fits);
+        found = await vet(again.filter((x) => !missed.some((m) => sameStops(m.a, x.a))), missed);
+      }
+    }
+    // הסיבה שמוצגת. ביקשו אזור שלם – מדברים על כולו, ולא על אחד מתתי-האזורים
+    const reasonFor = (why) => {
+      // רק אם זה באמת בגלל השעה: בלי הגבלת האור והשעות כן הייתה הרפתקה
+      const without = () => (subRegions || [choice.region]).some((r) => fits(buildWith({ ...choice, region: r, noFallback: true, avoid: risky })));
+      if (dayIssue && (tooLate(departAt) || without())) return dayWhy(departAt, dayIssue);
+      if (!subRegions || /מזג האוויר/.test(why || '')) return why;
+      const kinds = { 'מעיין': 'מעיינות', 'תצפית': 'תצפיות', 'מסלול': 'מסלולים' };
+      return `לא מצאנו ב${asked} הרפתקה${choice.style ? ` בסגנון "${choice.style}"` : ''}${choice.types?.length ? ` עם ${choice.types.map((t) => kinds[t] || t).join(' או ')}` : ''} שנכנסת ב${choice.duration || 'זמן שבחרתם'}.`;
+    };
     // 2. אין – אוספים את הכי קרובות למה שביקשו, ומדרגים לפי כל הנתונים יחד: זמן, סגנון, מיקום וסוגי מקומות
     const styleDiff = (a) => (a.styleFallback ? [`בסגנון "${a.style}"`] : []);
     if (found.length) {
       // רק בסגנון קל יותר ממה שביקשו – זו לא בדיוק הבקשה, ואומרים את זה
       const onlyEasier = found.every(({ a }) => a.styleFallback);
-      if (onlyEasier) notice = found[0].a.styleFallback.why || `לא מצאנו הרפתקה בסגנון "${choice.style}".`;
+      if (onlyEasier) notice = reasonFor(found[0].a.styleFallback.why) || `לא מצאנו הרפתקה בסגנון "${choice.style}".`;
       found = found.map((o) => ({ ...o, diffs: styleDiff(o.a) }));
     }
     if (!found.length && choice.region) {
@@ -328,22 +466,26 @@ export async function GET(request) {
           return { ...o, diffs, penalty };
         })
         .sort((x, y) => x.penalty - y.penalty || y.rank - x.rank);
+      // חורגות בקצת מהזמן (עד שעה): כותבים בכרטיס את החריגה האמיתית
+      const longer = (await vet(found.filter((x) => !x.a.fit?.fits), missed, 45)).map((x) => ({ ...x, diffs: [...(x.over > 15 ? [`ארוכה ב-${x.over} דק' מהזמן שבחרתם`] : []), ...x.diffs.filter((d) => !d.startsWith('ארוכה'))] }));
+      found = [...(await vet(found.filter((x) => x.a.fit?.fits), missed)), ...longer].sort((x, y) => x.penalty - y.penalty || y.rank - x.rank);
       if (found.length) {
         const probe = build({ ...choice, noSuggestion: true });
         const why = probe.fit?.why || probe.styleFallback?.why;
-        notice = why || 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם.';
+        notice = reasonFor(why) || 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם.';
       }
     }
     // 3. גם קרובות אין – ההרפתקאות הכי דומות, בכל הארץ. אף פעם לא נשארים בלי המלצה
     if (!found.length) {
-      const why = build({ ...choice, noSuggestion: true }).fit?.why;
-      const rest = await similar(choice, subRegions || [regionParam], 3);
+      const { why, reason } = build(choice).fit || {};
+      const rest = await similar(choice, subRegions || [regionParam], 3, reason === 'far');
       found = rest.map(({ a, diffs, extra }) => ({ a, diffs, extra, scores: scoresOf(a) }));
-      if (found.length) notice = why || 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם.';
+      if (found.length) notice = reasonFor(why) || 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם.';
     }
     // התחזית שמוצגת: תמיד לתחנות עצמן, גם כשמציעים אזור סמוך
     const shown = found.slice(0, 3);
-    const exactWx = await weatherFor([...new Map(shown.flatMap(({ a }) => a.stops).map((s) => [s.id, s])).values()], departAt, tripMinutes).catch(() => new Map());
+    const shownAt = shown[0]?.a.plan?.departAt || departAt; // המלצה ליום אחר – התחזית של אותו יום
+    const exactWx = await weatherFor([...new Map(shown.flatMap(({ a }) => a.stops).map((s) => [s.id, s])).values()], shownAt, tripMinutes).catch(() => new Map());
     const options = shown.map(({ a, scores, diffs, extra }) => ({
       diffs: diffs || [],
       ...extra, // date – ביום אחר, roundTrip – הלוך וחזור במקום נקודת סיום אחרת
@@ -359,7 +501,7 @@ export async function GET(request) {
       driveMinutes: a.plan?.toStart?.minutes || null,
       areaMinutes: a.totalMinutes,
       scores,
-      weather: weatherSummary(a.stops, new Map([...wx, ...exactWx])),
+      weather: weatherSummary(a.stops, new Map([...(shownAt === departAt ? wx : []), ...exactWx])),
       // רק קואורדינטות (המפה מזיזה ומטשטשת אותן) – בלי שמות
       spots: a.stops.filter(hasCoords).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })),
     }));
@@ -430,6 +572,11 @@ export async function GET(request) {
       const a = aroundPlace(offer, wanted, { base, build: (choice, avoid) => buildWith({ ...choice, avoid }), risky: [...risky, ...far], unpleasant, tried: list('tried', 40) });
       if (!a?.stops?.length) break;
       const plan = (await realTimes(a.plan, origin, a.stops, end, departAt)) || a.plan;
+      const dark = dayProblems(a.stops, plan).filter((x) => x.id !== wanted.id).map((x) => x.id);
+      if (dark.length && i < 3) {
+        far.push(...dark);
+        continue;
+      }
       const hop = Math.max(0, ...(plan.between || []).map((l) => l?.minutes || 0));
       if (!best || hop < best.hop) best = { a: { ...a, realPlan: plan }, hop };
       if (hop <= MAX_HOP_REAL) break;
@@ -496,12 +643,15 @@ export async function GET(request) {
   }
   // הזמן האמיתי ארוך מהזמן שבחרו? בונים הרפתקה קצרה יותר
   // ביקשו אזור שלם (צפון / מרכז / דרום) ובתת-האזור הזה אין קצרה יותר – גם בשאר תתי-האזורים
-  const subs = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked].filter((r) => r !== adv.region && places.some((p) => p.region === r)).sort(() => Math.random() - 0.5) : [];
-  if (origin && !base.untimed) adv = await inRealTime(adv, (a) => realTimes(a.plan, origin, a.stops, end, departAt), (slack, i) => build({ ...base, region: i < 3 || !subs.length ? adv.region : subs[i % subs.length], style: adv.style || base.style, slack, noSuggestion: true, noFallback: true }));
+  const subs = !end && AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked].filter((r) => r !== adv.region && places.some((p) => p.region === r)).sort(() => Math.random() - 0.5) : [];
+  if (origin && !base.untimed) adv = await inRealTime(adv, (a) => realTimes(a.plan, origin, a.stops, end, departAt), (slack, i) => build({ ...base, region: i < 3 || !subs.length ? adv.region : subs[i % subs.length], style: adv.style || base.style, slack, noSuggestion: true, noFallback: true }), (a, at) => {
+      noted(['dark']);
+      return nothing(a, at);
+    });
   // לא נמצאה הרפתקה ואין המלצה – מביאים את הכי דומה
   const none = !adv.stops?.length || (adv.fit && !adv.fit.fits && adv.fit.reason !== 'over');
-  if (none && !adv.fit?.suggestion) {
-    const [rec] = await similar(base, askedRegions);
+  if (none) {
+    const [rec] = await similar(base, askedRegions, 1, adv.fit?.reason === 'far'); // האזור רחוק מדי לזמן – הזמן קודם, ומחפשים קרוב יותר
     if (rec) adv = { ...adv, fit: { reason: 'empty', ...adv.fit, fits: false, suggestion: asSuggestion(rec, rec.extra) } };
   }
   return withWay(adv);
@@ -509,9 +659,16 @@ export async function GET(request) {
 
 // המנוע בוחר תחנות לפי הערכת נסיעה. כאן בודקים בזמני הנסיעה האמיתיים, ואם ההרפתקה חורגת מהזמן שבחרו –
 // בונים שוב בתוך פחות זמן (עד 3 פעמים). אם אי אפשר – לוקחים את הכי קצרה, ושואלים את המשתמש (fit: over)
-async function inRealTime(adv, real, again) {
+async function inRealTime(adv, real, again, nothing) {
   const limit = adv?.fit ? adv.fit.limitMinutes : adv?.surprise && adv.plan?.origin ? durationLimit(adv.chosen) : null;
-  if (!limit || !adv.stops?.length || (adv.fit && !adv.fit.fits)) return adv;
+  if (!limit || !adv.stops?.length) return adv;
+  if (adv.fit && !adv.fit.fits) {
+    // חורגת בקצת, ושואלים אם להישאר איתה: גם היא בזמן האמיתי, ולא בחושך
+    if (adv.fit.reason !== 'over') return adv;
+    const plan = (await real(adv)) || adv.plan;
+    if (dayProblems(adv.stops, plan).length) return nothing(adv, plan.departAt);
+    return { ...adv, realPlan: plan, fit: { ...adv.fit, overMinutes: Math.max(1, plan.totalMinutes - limit) } };
+  }
   const allowed = limit >= 600 ? 30 : 15;
   let best = null;
   let slack = 0;
@@ -519,8 +676,9 @@ async function inRealTime(adv, real, again) {
   for (let round = 0; round < 4; round++) {
     const plan = (await real(a)) || a.plan;
     const over = plan.totalMinutes - limit;
-    if (!best || over < best.over) best = { a, plan, over };
-    if (over <= allowed || round === 3) break;
+    const dark = dayProblems(a.stops, plan).length > 0; // בזמנים האמיתיים מגיעים בחושך או למקום סגור
+    if (!best || dark < best.dark || (dark === best.dark && over < best.over)) best = { a, plan, over, dark };
+    if ((over <= allowed && !dark) || round === 3) break;
     // בכמה ההערכה טעתה – בזה מקצרים. (לפחות דקה: מבטל גם את החריגה שמותרת ביום שלם)
     slack = Math.max(slack + 5, plan.totalMinutes - a.plan.totalMinutes, 1);
     a = null;
@@ -530,6 +688,7 @@ async function inRealTime(adv, real, again) {
     }
     if (!a) break;
   }
+  if (best.dark) return nothing(adv, best.plan.departAt);
   const out = { ...best.a, realPlan: best.plan };
   if (best.a !== adv && adv.styleFallback) out.styleFallback = adv.styleFallback;
   if (out.fit) out.fit = { ...out.fit, limitMinutes: limit, overMinutes: Math.max(0, best.over), ...(best.over > allowed ? { fits: false, reason: 'over', suggestion: null } : null) };
@@ -592,4 +751,20 @@ function pickRegion(region, places, origin) {
   let x = Math.random() * options.reduce((n, o) => n + o.w, 0);
   for (const o of options) if ((x -= o.w) <= 0) return o.r;
   return options[0].r;
+}
+
+// 09:00 בבוקר, ביום של הזמן הזה (שעון ישראל)
+function morning(when) {
+  const day = new Date(when).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  const guess = Date.parse(`${day}T07:00:00Z`);
+  const h = Number(new Date(guess).toLocaleString('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hourCycle: 'h23' }));
+  return new Date(guess - (h - 9) * 3600000).toISOString();
+}
+
+const sameStops = (a, b) => a.stops.map((s) => s.id).sort().join() === b.stops.map((s) => s.id).sort().join();
+
+// כל הסדרים האפשריים של התחנות (עד 4; יותר מזה – רק הסדר הקיים). הראשון – הסדר הנוכחי
+function orders(ids) {
+  if (ids.length < 2 || ids.length > 4) return [ids];
+  return ids.flatMap((x, i) => orders([...ids.slice(0, i), ...ids.slice(i + 1)]).map((r) => [x, ...r]));
 }
