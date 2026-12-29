@@ -1,6 +1,7 @@
-import { AREAS, areaOf, normalizeRegion } from '../../../lib/regions';
+import { AREAS, areaOf, inRegion, normalizeRegion } from '../../../lib/regions';
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning, durationLimit, misfit } from '../../../lib/adventure';
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
+import { similarAdventures, asSuggestion } from '../../../lib/similar';
 import { notOffered } from '../../../lib/offer';
 import { aroundPlace } from '../../../lib/aroundPlace';
 import { getLearning } from '../../../lib/learning';
@@ -79,9 +80,9 @@ export async function GET(request) {
   const offer = places.filter((p) => p === wanted || !off.never.includes(p.id));
   const risky = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id), ...off.never])]; // מסוכן או לא מוצע – אף פעם
   const unpleasant = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id), ...off.later])]; // רק אם אין טוב יותר
-  const buildWith = (choice) => {
-    setTripEnd(end);
-    setTripPath(fastest?.points || null);
+  const buildWith = (choice, to = end) => {
+    setTripEnd(to);
+    setTripPath(to ? fastest?.points || null : null);
     setLearning(learning);
     return findAdventure(offer, choice);
   };
@@ -90,7 +91,36 @@ export async function GET(request) {
     const best = buildWith({ ...choice, avoid: [...risky, ...unpleasant] });
     if (!unpleasant.length || worth(best) === 3) return best;
     const other = buildWith({ ...choice, avoid: risky });
-    return worth(other) > worth(best) ? other : best;
+    if (worth(other) > worth(best)) return other;
+    // אין הרפתקה גם כך וגם כך: הסיבה שמוצגת – האמיתית, ולא "מזג האוויר" בגלל מקום שהוא רק פחות מתאים
+    return worth(best) <= 1 && best.fit && other.fit && !best.noFresh && !other.noFresh ? { ...best, fit: { ...best.fit, why: other.fit.why } } : best;
+  };
+  // תמיד יש המלצה: ההרפתקאות הכי דומות למה שביקשו (lib/similar.js). קודם בלי מקומות שפחות נעימים היום,
+  // אחר כך גם איתם. טיול לנקודת סיום שאין לאורכו כלום – הלוך וחזור. ואם היום מסוכן בכל מקום – ביום הקרוב שמתאים
+  const similar = async (choice, regions, count = 1) => {
+    const nowhere = offer.filter((p) => !hasCoords(p)).map((p) => p.id); // בלי מיקום אי אפשר לבדוק מרחק ומזג אוויר
+    const tries = [
+      { avoid: [...risky, ...unpleasant], to: end },
+      ...(unpleasant.length ? [{ avoid: risky, to: end }] : []),
+      ...(end ? [{ avoid: [...risky, ...unpleasant], to: null }, { avoid: risky, to: null }] : []),
+    ];
+    let late = null; // לא נכנסת בזמן – רק אם אין אף אחת שנכנסת
+    for (const t of tries) {
+      const found = similarAdventures({ places: offer, choice, regions, count, oneWay: !!t.to, build: (c) => buildWith({ ...c, avoid: [...t.avoid, ...nowhere] }, t.to) })
+        .map((x) => (end && !t.to ? { ...x, diffs: [...x.diffs, 'הלוך וחזור, בלי נקודת הסיום'], extra: { roundTrip: true } } : x));
+      if (found.some((x) => x.a.fit?.fits)) return found;
+      late ||= found.length ? found : null;
+    }
+    if (late) return late;
+    for (let d = 1; d <= 4; d++) {
+      const at = new Date(Date.parse(departAt) + d * 86400000);
+      const day = at.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+      const wx2 = await weatherFor(places, at.toISOString(), tripMinutes, () => false).catch(() => new Map());
+      const bad = [...nowhere, ...off.never, ...places.filter((p) => wx2.get(p.id)?.level === 2).map((p) => p.id)];
+      const found = similarAdventures({ places: offer, choice: { ...choice, departAt: at.toISOString() }, regions, count, build: (c) => buildWith({ ...c, avoid: bad }, null) });
+      if (found.length) return found.map((x) => ({ ...x, diffs: [...x.diffs, `ב-${at.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' })}, בגלל מזג האוויר`], extra: { date: day, ...(end ? { roundTrip: true } : null) } }));
+    }
+    return [];
   };
   setTripPath(fastest?.points || null);
   setLearning(learning);
@@ -199,8 +229,20 @@ export async function GET(request) {
     };
     // "רק מקומות חדשים" ואין אף מקום חדש – גם באף אחד מתתי-האזורים (כשביקשו אזור שלם)
     const checkRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [regionParam];
-    if (exclude.length && checkRegions.some((r) => places.some((p) => p.region === r)) && checkRegions.every((r) => !places.some((p) => p.region === r) || build({ ...choice, region: r }).noFresh)) return Response.json({ noFresh: true, region: AREAS[asked] ? asked : regionParam, ...freshInfo(places, checkRegions, exclude) });
+    if (exclude.length && checkRegions.some((r) => places.some((p) => p.region === r)) && checkRegions.every((r) => !places.some((p) => p.region === r) || build({ ...choice, region: r }).noFresh)) {
+      const [rec] = await similar(choice, checkRegions);
+      return Response.json({ noFresh: true, region: AREAS[asked] ? asked : regionParam, ...freshInfo(places, checkRegions, exclude), suggestion: rec ? asSuggestion(rec, rec.extra) : null });
+    }
     const scored = new Map((await loadPlaces({ withScores: true })).map((p) => [p.id, p.scores || {}]));
+    // ממוצע של כל מדד על פני התחנות שדורגו
+    const scoresOf = (a) => {
+      const scores = {};
+      for (const { key: k } of SCORE_CRITERIA) {
+        const vals = a.stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
+        scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
+      }
+      return scores;
+    };
     // בונים כמה הרפתקאות שונות לפי הבחירה, ומשאירים את אלה ש-accept מאשר
     const collect = (ch, accept, tries = 20) => {
       const seen = new Set();
@@ -211,12 +253,7 @@ export async function GET(request) {
         const key = a.stops.map((s) => s.id).sort().join(',');
         if (seen.has(key)) continue;
         seen.add(key);
-        // ממוצע של כל מדד על פני התחנות שדורגו
-        const scores = {};
-        for (const { key: k } of SCORE_CRITERIA) {
-          const vals = a.stops.map((s) => scored.get(s.id)?.[k]).filter((v) => typeof v === 'number');
-          scores[k] = vals.length ? Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 : null;
-        }
+        const scores = scoresOf(a);
         const known = Object.values(scores).filter((v) => v !== null);
         const rank = (known.length ? known.reduce((x, y) => x + y, 0) / known.length : 3) - misfit(a.plan, ch.duration) / 120; // הרבה נסיעה, או קצרה מדי – פחות טוב
         out.push({ a, scores, rank });
@@ -233,6 +270,13 @@ export async function GET(request) {
       .sort((x, y) => y.rank - x.rank)
       .sort((x, y) => !!x.a.styleFallback - !!y.a.styleFallback);
     // 2. אין – אוספים את הכי קרובות למה שביקשו, ומדרגים לפי כל הנתונים יחד: זמן, סגנון, מיקום וסוגי מקומות
+    const styleDiff = (a) => (a.styleFallback ? [`בסגנון "${a.style}"`] : []);
+    if (found.length) {
+      // רק בסגנון קל יותר ממה שביקשו – זו לא בדיוק הבקשה, ואומרים את זה
+      const onlyEasier = found.every(({ a }) => a.styleFallback);
+      if (onlyEasier) notice = found[0].a.styleFallback.why || `לא מצאנו הרפתקה בסגנון "${choice.style}".`;
+      found = found.map((o) => ({ ...o, diffs: styleDiff(o.a) }));
+    }
     if (!found.length && choice.region) {
       const center = (r) => {
         const ps = places.filter((p) => p.region === r && hasCoords(p));
@@ -273,7 +317,7 @@ export async function GET(request) {
             penalty += sd * 2;
           }
           if (a.region !== choice.region) {
-            diffs.push(`ב${a.region} (אזור סמוך)`);
+            diffs.push(`${inRegion(a.region)} (אזור סמוך)`);
             const c = center(a.region);
             penalty += 6 + (from && c ? km(from, c) / 30 : 2);
           }
@@ -290,11 +334,19 @@ export async function GET(request) {
         notice = why || 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם.';
       }
     }
+    // 3. גם קרובות אין – ההרפתקאות הכי דומות, בכל הארץ. אף פעם לא נשארים בלי המלצה
+    if (!found.length) {
+      const why = build({ ...choice, noSuggestion: true }).fit?.why;
+      const rest = await similar(choice, subRegions || [regionParam], 3);
+      found = rest.map(({ a, diffs, extra }) => ({ a, diffs, extra, scores: scoresOf(a) }));
+      if (found.length) notice = why || 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם.';
+    }
     // התחזית שמוצגת: תמיד לתחנות עצמן, גם כשמציעים אזור סמוך
     const shown = found.slice(0, 3);
     const exactWx = await weatherFor([...new Map(shown.flatMap(({ a }) => a.stops).map((s) => [s.id, s])).values()], departAt, tripMinutes).catch(() => new Map());
-    const options = shown.map(({ a, scores, diffs }) => ({
+    const options = shown.map(({ a, scores, diffs, extra }) => ({
       diffs: diffs || [],
+      ...extra, // date – ביום אחר, roundTrip – הלוך וחזור במקום נקודת סיום אחרת
       ids: a.stops.map((s) => s.id),
       title: a.title,
       region: a.region,
@@ -424,7 +476,11 @@ export async function GET(request) {
       }
     }
   }
-  if (adv.noFresh) return Response.json({ noFresh: true, region: adv.region || regionParam, ...freshInfo(places, [adv.region || regionParam], exclude) });
+  const askedRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [adv.region || regionParam];
+  if (adv.noFresh) {
+    const [rec] = await similar(base, askedRegions);
+    return Response.json({ noFresh: true, region: adv.region || regionParam, ...freshInfo(places, [adv.region || regionParam], exclude), suggestion: rec ? asSuggestion(rec, rec.extra) : null });
+  }
   // טיול בכיוון אחד: בודקים בזמני נסיעה אמיתיים (TomTom) כמה כל תחנה מאריכה את הדרך הכי מהירה.
   // תחנה שמאריכה ביותר מ-25 דקות – מחליפים (עד פעמיים)
   if (end && fastest && hasLiveRoutes()) {
@@ -442,6 +498,12 @@ export async function GET(request) {
   // ביקשו אזור שלם (צפון / מרכז / דרום) ובתת-האזור הזה אין קצרה יותר – גם בשאר תתי-האזורים
   const subs = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked].filter((r) => r !== adv.region && places.some((p) => p.region === r)).sort(() => Math.random() - 0.5) : [];
   if (origin && !base.untimed) adv = await inRealTime(adv, (a) => realTimes(a.plan, origin, a.stops, end, departAt), (slack, i) => build({ ...base, region: i < 3 || !subs.length ? adv.region : subs[i % subs.length], style: adv.style || base.style, slack, noSuggestion: true, noFallback: true }));
+  // לא נמצאה הרפתקה ואין המלצה – מביאים את הכי דומה
+  const none = !adv.stops?.length || (adv.fit && !adv.fit.fits && adv.fit.reason !== 'over');
+  if (none && !adv.fit?.suggestion) {
+    const [rec] = await similar(base, askedRegions);
+    if (rec) adv = { ...adv, fit: { reason: 'empty', ...adv.fit, fits: false, suggestion: asSuggestion(rec, rec.extra) } };
+  }
   return withWay(adv);
 }
 

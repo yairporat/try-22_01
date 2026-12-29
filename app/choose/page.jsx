@@ -14,6 +14,7 @@ import { resolveOrigin } from '../../lib/origin';
 import { loadVisited } from '../../lib/visited';
 import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
 import { T, useSite } from '../../components/Site';
+import Suggestion from '../../components/Suggestion';
 import NoFreshModal from '../../components/NoFreshModal';
 import { formatMinutes } from '../../lib/travel';
 import { dropCurrentNav, navBack } from '../../lib/nav';
@@ -67,7 +68,7 @@ function Choose() {
       .then((d) => {
         if (!alive) return;
         if (d.error) return setError(d.error);
-        if (d.noFresh) return setData({ options: [], noFresh: true, region: d.region, unvisited: d.unvisited || 0 });
+        if (d.noFresh) return setData({ options: [], noFresh: true, region: d.region, unvisited: d.unvisited || 0, suggestion: d.suggestion });
         // אין אפשרויות שנכנסות בזמן – ממשיכים כמו קודם (שם מוצעות חלופות)
         if (!d.noFresh && !d.options?.length) return router.replace(`/adventure?${query}`);
         setData(d);
@@ -83,6 +84,9 @@ function Choose() {
     q.set('pick', o.ids.join(','));
     q.set('title', o.title);
     if (o.style) q.set('style', o.style);
+    if (o.duration) q.set('duration', o.duration); // המלצה במשך אחר
+    if (o.date) q.set('date', o.date); // המלצה ליום אחר
+    if (o.roundTrip) for (const k of ['elat', 'elng', 'elabel']) q.delete(k);
     if (o.region) q.set('region', o.region); // אפשרות מאזור קרוב – זה האזור שלה
     q.set('t', Date.now().toString(36));
     dropCurrentNav(); // "חזרה" מההרפתקה – למסך הבחירה הראשי, לא לכאן
@@ -99,9 +103,10 @@ function Choose() {
   }
 
   // יש הודעה: מציגים רק אותה, וההרפתקאות מופיעות רק אם בוחרים לראות אותן
-  if (data?.noFresh) return <NoFreshModal region={data.region} unvisited={data.unvisited} query={query} />;
+  if (data?.noFresh) return <NoFreshModal region={data.region} unvisited={data.unvisited} suggestion={data.suggestion} query={query} />;
   if (data?.notice && !showNear) {
     const one = data.options.length === 1;
+    const top = data.options[0];
     return (
       <MessageBox
         full
@@ -113,7 +118,8 @@ function Choose() {
         ]}
       >
         <p style={MSG_TEXT}>{data.notice}</p>
-        <p style={MSG_TEXT}>{one ? 'מצאנו הרפתקה אחת שקרובה למה שביקשתם.' : `מצאנו ${data.options.length} הרפתקאות שקרובות למה שביקשתם.`}</p>
+        <p style={MSG_TEXT}>{one ? 'מצאנו הרפתקה אחת שקרובה למה שביקשתם:' : `מצאנו ${data.options.length} הרפתקאות שקרובות למה שביקשתם. הנה הכי קרובה:`}</p>
+        <Suggestion title={top.title} change={top.diffs?.length ? `מה שונה: ${top.diffs.join(' · ')}` : ''} meta={[top.region, top.duration, top.style].filter(Boolean).join(' · ')} stops={top.stopCount} totalMinutes={top.totalMinutes} />
       </MessageBox>
     );
   }
