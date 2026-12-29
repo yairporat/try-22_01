@@ -48,6 +48,8 @@ export function loadLib() {
 }
 
 const CLUSTER_PX = 54;
+const BIRD = '/phoenix-pin-2.png'; // למקום יכולה להיות דמות משלו (bird) – מפאזל שהושלם
+const lastSeen = (p) => Math.max(0, ...(p.visits || []).map((v) => v.date));
 
 // הפאזל מצויר מעל המפה: חלק שעוד לא הגיעו אליו – המפה שמתחתיו מטושטשת ודהויה (טשטוש אמיתי של הקנבס,
 // דרך backdrop-filter עם clip-path בצורת החלקים), וקווי הפאזל מעל, חדים
@@ -72,7 +74,7 @@ function worldRings(pieces) {
 // puzzle: { pieces } מ-lib/puzzle.js · fresh: חלקים שנחשפו עכשיו (מודגשים בכתום)
 // areas: האזורים של הארץ שמסומנים על המפה – [{ name, pct, seen }] (צבע לכל אזור, שם ואחוז). height: גובה המפה
 const AREA_COLORS = ['#F4A261', '#7FB3D5', '#A8D08D', '#E9C46A', '#C39BD3', '#F28B82', '#76D7C4', '#F7B267'];
-const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [], areas = null, height = 380, onArea, shownArea = null, bare = false, controlsBottom = 26 }, ref) {
+const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = null, fresh = [], areas = null, height = 380, onArea, shownArea = null, bare = false, controlsBottom = 26, onEdit = null }, ref) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const libRef = useRef(null);
@@ -82,6 +84,16 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   const [failed, setFailed] = useState(false);
   const placesRef = useRef(places);
   placesRef.current = places;
+  // עריכת הדמויות: לחיצה על ציפור (או קבוצה) מעבירה ל-onEdit את המקומות, במקום לפתוח או להגדיל
+  const onEditRef = useRef(onEdit);
+  onEditRef.current = onEdit;
+  const editing = (e, items) => {
+    if (!onEditRef.current) return false;
+    e.stopPropagation();
+    onEditRef.current(items.map((p) => p.id));
+    return true;
+  };
+  const drawnIds = useRef('');
   const fogRef = useRef(null); // { blur, edges, fresh, pieces, freshIds }
   const [ready, setReady] = useState(false);
   const [areasReady, setAreasReady] = useState(false);
@@ -285,7 +297,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   function addPlace(lib, map, p) {
     const el = document.createElement('div');
     el.className = 'thv-pin';
-    el.innerHTML = '<div class="thv-bird"><img src="/phoenix-pin-2.png" alt=""></div>';
+    el.innerHTML = `<div class="thv-bird${p.bird ? ' won' : ''}"><img src="${p.bird || BIRD}" alt=""></div>`;
     el.title = p.name;
     const box = document.createElement('div');
     const b = document.createElement('b');
@@ -295,7 +307,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
     box.append(b, small);
     const popup = new lib.Popup({ offset: 34, closeButton: false }).setDOMContent(box);
     const marker = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);
-    el.addEventListener('click', () => onSelect && onSelect(p.id));
+    el.addEventListener('click', (e) => editing(e, [p]) || onSelect?.(p.id));
     markersRef.current[p.id] = { marker };
     allMarkers.current.push(marker);
   }
@@ -303,11 +315,13 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   function addGroup(lib, map, g) {
     const el = document.createElement('div');
     el.className = 'thv-pin';
-    el.innerHTML = `<div class="thv-bird thv-group"><img src="/phoenix-pin-2.png" alt=""><b>${g.items.length}</b></div>`;
+    const last = [...g.items].sort((a, b) => lastSeen(b) - lastSeen(a))[0]; // בקבוצה – הציפור של המקום האחרון שהיו בו
+    el.innerHTML = `<div class="thv-bird thv-group${last.bird ? ' won' : ''}"><img src="${last.bird || BIRD}" alt=""><b>${g.items.length}</b></div>`;
     el.title = `${g.items.length} מקומות`;
     const at = map.unproject([g.x, g.y]);
     const marker = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).addTo(map);
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
+      if (editing(e, g.items)) return;
       const zoom = map.getZoom();
       if (zoom >= 16) {
         const box = document.createElement('div');
@@ -323,7 +337,10 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   }
 
   useEffect(() => {
-    draw(true);
+    // החליפו רק דמות: מציירים מחדש בלי להזיז את המפה
+    const ids = places.map((p) => p.id).join();
+    draw(ids !== drawnIds.current);
+    drawnIds.current = ids;
   }, [places]);
 
   // הפאזל: מעדכנים את החלקים, ומראים את החלק החדש
@@ -351,6 +368,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
   return (
     <div
       data-noswipe
+      className={onEdit ? 'thv-editing' : undefined}
       style={
         full
           ? { position: 'fixed', inset: 0, zIndex: 3000, background: '#CDEA9A' }
@@ -401,8 +419,12 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
         .thv-bird { position: relative; width: 46px; height: 46px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); animation: thvBob 2.6s ease-in-out infinite; }
         .thv-bird::after { content: ''; position: absolute; left: 50%; bottom: -3px; width: 26px; height: 8px; transform: translateX(-50%); border-radius: 50%; background: rgba(0,0,0,.22); z-index: -1; }
         @keyframes thvBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-        @media (prefers-reduced-motion: reduce) { .thv-bird { animation: none; } }
+        .thv-editing .thv-bird { animation: thvWiggle .45s ease-in-out infinite alternate; }
+        .thv-editing .thv-pin:nth-child(2n) .thv-bird { animation-delay: -.22s; }
+        @keyframes thvWiggle { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+        @media (prefers-reduced-motion: reduce) { .thv-bird, .thv-editing .thv-bird { animation: none; } .thv-editing .thv-bird { outline: 2px dashed #E8782A; border-radius: 12px; } }
         .thv-bird img { width: 46px; height: 46px; object-fit: contain; display: block; }
+        .thv-bird.won, .thv-bird.won img { width: 54px; height: 58px; }
         .thv-group { width: 58px; height: 58px; }
         .thv-group img { width: 58px !important; height: 58px !important; }
         .thv-group b {

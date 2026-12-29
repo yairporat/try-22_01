@@ -29,6 +29,7 @@ import { addVisitPhotos, loadVisited, recordVisit } from '../../../lib/visited';
 import ProfileButton from '../../../components/ProfileButton';
 import { playArrive, playFinish, recapCoins, recapEnd, recapPhoto, recapPuzzle, recapScore, recapStop, recapTime, recapTitle } from '../../../lib/sounds';
 import { haptic } from '../../../lib/haptics';
+import BirdWin from '../../../components/BirdWin';
 import { PuzzleBoard, PZ_TOTAL, puzzleState, puzzleTheme } from '../../../components/Puzzle';
 import { ACHIEVEMENT_REWARD, checkAchievements } from '../../../lib/achievements';
 import { adventurePoints, awardAdventure, loadProfile, loadWallet } from '../../../lib/profile';
@@ -1222,12 +1223,22 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
   const endAt = tilesAt + 3;
   const title = complete ? 'ההרפתקה הושלמה!' : 'ההרפתקה הסתיימה';
   const [beat, setBeat] = useState(0);
+  // החלק הזה השלים פאזל? אחרי שהוא מתיישב הפאזל בוהק, ולחיצה עליו פותחת את מסך הזכייה בדמות (BirdWin).
+  // הסיכום ממשיך כשסוגרים אותו. לא לחצו 9 שניות – הסיכום ממשיך, והפאזל נשאר בוהק ומחכה
+  const [glow, setGlow] = useState(0); // מספר הפאזל שמחכה ללחיצה
+  const [won, setWon] = useState(0); // מספר הפאזל
+  const afterWin = useRef(null);
   useEffect(() => {
+    let wins = 0;
     try {
-      setTripsDone(loadWallet().history.filter((h) => h.tripId).length);
+      const count = loadWallet().history.filter((h) => h.tripId).length;
+      setTripsDone(count);
+      const p = puzzleState(count);
+      if (complete && p.inPuzzle === PZ_TOTAL) wins = p.n;
     } catch {}
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setBeat(endAt);
+      setGlow(wins);
       return undefined;
     }
     // לכל דבר שמופיע – הצליל שלו (lib/sounds.js)
@@ -1244,14 +1255,25 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
     let id;
     const step = (k) => {
       // כמה מחכים לפני הדבר הבא: אחרי הכיתוב ואחרי הפאזל – יותר
-      const wait = k === 1 ? 1300 : complete && k === 2 ? 1900 : k === tilesAt ? 800 : k > tilesAt ? 900 : 550;
+      const wait = k === 1 ? 1300 : complete && k === 2 ? (wins ? 500 : 1900) : k === tilesAt ? 800 : k > tilesAt ? 900 : 550;
       id = setTimeout(() => {
         setBeat(k);
         sound(k);
         haptic(k === endAt ? 60 : 30);
         // במסך קטן: גוללים בעדינות אל מה שהופיע עכשיו
         document.querySelector(`[data-beat="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        if (k < endAt) step(k + 1);
+        if (k === 1 && wins) {
+          const next = () => {
+            afterWin.current = null;
+            step(2);
+          };
+          id = setTimeout(() => {
+            setGlow(wins);
+            haptic(40);
+            id = setTimeout(next, 9000);
+            afterWin.current = { hold: () => clearTimeout(id), next };
+          }, 1700);
+        } else if (k < endAt) step(k + 1);
       }, wait);
     };
     step(1);
@@ -1275,6 +1297,15 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
     );
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))', paddingBottom: 30, gap: 14 }}>
+      {won ? (
+        <BirdWin
+          n={won}
+          onClose={() => {
+            setWon(0);
+            afterWin.current?.next();
+          }}
+        />
+      ) : null}
       {/* שיתוף: עיגול קבוע בצד המסך, נראה כל הזמן */}
       {stops.some((s) => trip.verified[s.id]) ? (
         <button type="button" className="l-fabL" style={{ ...st.shareFab, ...pop(1) }} onClick={() => slideState('fwd', () => setSharing(true))} aria-label="שיתוף ההרפתקה">
@@ -1304,19 +1335,40 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
       </header>
 
       {complete ? (
-        <button type="button" style={{ ...st.rowCard, ...pop(1), justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', color: INK }} onClick={() => router.push('/book')}>
-          <b style={{ color: '#C9621A', fontSize: 17 }}>חלק חדש לפאזל!</b>
-          <span style={{ width: '100%', maxWidth: 'min(240px, 25dvh)' }}>
+        <button type="button" style={{ ...st.rowCard, ...pop(1), justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', color: INK }} className={glow ? 'thv-pzGlow' : undefined} aria-label={glow ? 'הפאזל הושלם! לחצו כדי לראות במה זכיתם' : undefined} onClick={() => {
+          if (!glow) return router.push('/book');
+          afterWin.current?.hold();
+          setGlow(0);
+          return setWon(glow);
+        }}>
+          <b style={{ color: '#C9621A', fontSize: glow ? 20 : 17 }}>{glow ? 'הפאזל הושלם!' : 'חלק חדש לפאזל!'}</b>
+          <span className="thv-pzBoard" style={{ position: 'relative', width: '100%', maxWidth: puzzleTheme(pz.n).pic ? 'min(190px, 21dvh)' : 'min(240px, 25dvh)' }}>
             {/* קודם הפאזל בלי החלק, ואז החלק עף למקום */}
             <PuzzleBoard key={on(1) ? 'new' : 'old'} have={Math.max(0, pz.inPuzzle - (on(1) ? 0 : 1))} n={pz.n} newIdx={on(1) ? pz.newIdx : null} idPrefix="rc" />
+            {glow ? <i className="thv-pzShine" aria-hidden="true" /> : null}
           </span>
-          <small style={st.small}>
-            {puzzleTheme(pz.n).name} ·{' '}
-            <bdi dir="ltr">
-              {pz.inPuzzle}/{PZ_TOTAL}
-            </bdi>{' '}
-            · לספר ההרפתקאות ›
-          </small>
+          {glow ? (
+            <span className="thv-pzTap">לחצו על הפאזל</span>
+          ) : (
+            <small style={st.small}>
+              {puzzleTheme(pz.n).name} ·{' '}
+              <bdi dir="ltr">
+                {pz.inPuzzle}/{PZ_TOTAL}
+              </bdi>{' '}
+              · לספר ההרפתקאות ›
+            </small>
+          )}
+          <style>{`
+            .thv-pzGlow { animation: thvPzCard 1.5s ease-in-out infinite !important; border-color: #FFB21E !important; }
+            @keyframes thvPzCard { 0%, 100% { box-shadow: 0 0 0 2px rgba(255,178,30,.45), 0 0 16px 2px rgba(255,178,30,.35); } 50% { box-shadow: 0 0 0 5px rgba(255,178,30,.5), 0 0 40px 12px rgba(255,178,30,.65); } }
+            .thv-pzGlow .thv-pzBoard { animation: thvPzPulse 1.5s ease-in-out infinite; }
+            @keyframes thvPzPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+            .thv-pzShine { position: absolute; inset: 4.5% 5.5%; overflow: hidden; pointer-events: none; }
+            .thv-pzShine::after { content: ''; position: absolute; top: -30%; bottom: -30%; left: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); transform: translateX(-160%) rotate(18deg); animation: thvPzShine 1.9s ease-in-out infinite; }
+            @keyframes thvPzShine { 0%, 20% { transform: translateX(-160%) rotate(18deg); } 75%, 100% { transform: translateX(340%) rotate(18deg); } }
+            .thv-pzTap { background: #E8782A; color: #fff; font-weight: 800; font-size: 15px; border-radius: 999px; padding: 7px 18px; }
+            @media (prefers-reduced-motion: reduce) { .thv-pzGlow, .thv-pzGlow .thv-pzBoard { animation: none !important; box-shadow: 0 0 0 4px rgba(255,178,30,.6); } .thv-pzShine { display: none; } }
+          `}</style>
         </button>
       ) : null}
 
