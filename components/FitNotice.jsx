@@ -1,6 +1,6 @@
 'use client';
 
-// חלון קופץ כשלא נמצאה הרפתקה שמתאימה לבחירה (לא נכנסת בזמן כולל נסיעות ופקקים, או שאין מקומות מתאימים).
+// מסך הודעה (בלי הרפתקה מאחוריו) כשלא נמצאה הרפתקה שמתאימה לבחירה (לא נכנסת בזמן כולל נסיעות ופקקים, או שאין מקומות מתאימים).
 // שלוש אפשרויות: מעבר להמלצה שכן מתאימה, בחירה אחרת, או יציאה ממקום אחר.
 
 import { useEffect, useState } from 'react';
@@ -16,7 +16,7 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
   const fit = adventure.fit;
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && fit?.reason !== 'empty' && onClose();
+    const onKey = (e) => e.key === 'Escape' && fit?.reason === 'over' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, fit]);
@@ -26,6 +26,7 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
   if (fit.reason === 'over') {
     return (
       <MessageBox
+        full
         icon="clock"
         title="ההרפתקה קצת ארוכה"
         label="ההרפתקה קצת ארוכה מהזמן שבחרתם"
@@ -64,6 +65,7 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
   return (
     <>
       <MessageBox
+        full
         title={<T k="nofit.title" as="span" />}
         label={t('nofit.title')}
         actions={[s ? { label: t('nofit.toSuggestion'), onClick: () => onPick(s) } : null, { label: t('nofit.other'), onClick: onChooseOther, soft: !!s }]}

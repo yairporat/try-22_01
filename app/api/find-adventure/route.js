@@ -287,7 +287,7 @@ export async function GET(request) {
       if (found.length) {
         const probe = build({ ...choice, noSuggestion: true });
         const why = probe.fit?.why || probe.styleFallback?.why;
-        notice = `${why ? `${why} ` : 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם. '}הנה הכי קרובות, מהכי מתאימה ומטה.`;
+        notice = why || 'לא מצאנו הרפתקה בדיוק לפי מה שביקשתם.';
       }
     }
     // התחזית שמוצגת: תמיד לתחנות עצמן, גם כשמציעים אזור סמוך

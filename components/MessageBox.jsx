@@ -1,14 +1,15 @@
 'use client';
 
 // חלון הודעה אחיד לאפליקציה: אותו גופן, אותם גדלים ואותם כפתורים בכל ההודעות
+// full – ההודעה היא המסך עצמו: רקע מלא, בלי שום דבר מאחוריה, עד שבוחרים.
 // ("לא נמצאה הרפתקה", "כבר הייתם בכל המקומות" וכו'). actions: [{ label, onClick, soft, danger, disabled }]
 import Icon from './Icon';
 import { BTN, BTN_SOFT } from '../lib/ui';
 
-export default function MessageBox({ icon = 'map', title, children, actions = [], label }) {
+export default function MessageBox({ icon = 'map', title, children, actions = [], label, full = false }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={label} style={st.back}>
-      <div style={st.sheet}>
+    <div role="dialog" aria-modal="true" aria-label={label} style={full ? { ...st.back, background: '#FBF8F3' } : st.back}>
+      <div style={full ? { ...st.sheet, background: '#fff', border: '1.5px solid #E6DED2', padding: '24px 18px 18px' } : st.sheet}>
         <span style={st.icon} aria-hidden="true">
           <Icon name={icon} size={34} />
         </span>
