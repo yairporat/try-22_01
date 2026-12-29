@@ -86,6 +86,7 @@ function Choose() {
     if (o.style) q.set('style', o.style);
     if (o.duration) q.set('duration', o.duration); // המלצה במשך אחר
     if (o.date) q.set('date', o.date); // המלצה ליום אחר
+    if (o.depart) q.set('depart', o.depart); // או לשעה אחרת
     if (o.roundTrip) for (const k of ['elat', 'elng', 'elabel']) q.delete(k);
     if (o.region) q.set('region', o.region); // אפשרות מאזור קרוב – זה האזור שלה
     q.set('t', Date.now().toString(36));

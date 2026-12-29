@@ -23,7 +23,7 @@ export function suggestionHref(sug, params) {
   if (sug.canAddMore) q.set('hint', '1'); // "אפשר להוסיף תחנה נוספת"
   if (sug.style) q.set('style', sug.style);
   if (sug.duration) q.set('duration', sug.duration);
-  if (params.get('depart')) q.set('depart', params.get('depart'));
+  if (sug.depart || params.get('depart')) q.set('depart', sug.depart || params.get('depart'));
   if (sug.date || params.get('date')) q.set('date', sug.date || params.get('date'));
   // נקודת סיום אחרת – ממשיכים איתה, חוץ מהמלצה שהיא הלוך וחזור
   if (!sug.roundTrip) for (const k of ['elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k));
