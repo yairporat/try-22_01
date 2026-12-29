@@ -21,6 +21,7 @@ const MAX_SAVED = 3; // אפשר לשמור עד 3 הרפתקאות
 import Timeline from '../../components/Timeline';
 import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
+import { suggestionHref } from '../../components/Suggestion';
 import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
 import { activeTrip } from '../../lib/history';
 import { resolveOrigin } from '../../lib/origin';
@@ -152,7 +153,7 @@ function AdventurePreview() {
         .then((data) => {
           if (!alive) return;
           if (data.error) return setError(data.error);
-          if (data.noFresh) return setNoFresh({ region: data.region, unvisited: data.unvisited || 0 });
+          if (data.noFresh) return setNoFresh({ region: data.region, unvisited: data.unvisited || 0, suggestion: data.suggestion });
           if (data.surprise) recordSurprise(data.surprise);
           try {
             if (data.region) localStorage.setItem('thv-last-region', data.region);
@@ -459,14 +460,7 @@ function AdventurePreview() {
     resetNavTo('/'); // "חזרה" מההמלצה – למסך הבית
     // עוברים בדיוק להרפתקה שהוצעה (אותן תחנות)
     if (sug.stopIds?.length) {
-      const q = new URLSearchParams({ stops: sug.stopIds.join(','), title: sug.title || '', region: sug.region || '' });
-      q.set('teaser', '1'); // ההמלצה נפתחת קודם בהצצה – בלי לחשוף את התחנות
-      if (sug.canAddMore) q.set('hint', '1'); // "אפשר להוסיף תחנה נוספת"
-      if (sug.style) q.set('style', sug.style);
-      if (sug.duration) q.set('duration', sug.duration);
-      if (params.get('depart')) q.set('depart', params.get('depart'));
-      if (params.get('date')) q.set('date', params.get('date'));
-      router.push(`/adventure?${q.toString()}`);
+      router.push(suggestionHref(sug, params));
       return;
     }
     const q = new URLSearchParams({ mode: 'custom', region: sug.region, duration: sug.duration, style: sug.style || '' });
@@ -508,7 +502,7 @@ function AdventurePreview() {
       </MessageBox>
     ) : null;
 
-  if (noFresh) return <NoFreshModal region={noFresh.region} unvisited={noFresh.unvisited} query={query} />;
+  if (noFresh) return <NoFreshModal region={noFresh.region} unvisited={noFresh.unvisited} suggestion={noFresh.suggestion} query={query} />;
   if (error || !adventure) {
     return (
       <main dir="rtl" className="l-page" style={st.page}>
