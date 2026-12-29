@@ -6,10 +6,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from '../../lib/slideRouter';
+import BirdPicker from '../../components/BirdPicker';
 import VisitedMap from '../../components/VisitedMap';
 import { REGIONS } from '../../lib/regions';
 import TabBar from '../../components/TabBar';
-import { formatDate, lastVisit, loadVisited, visitedList } from '../../lib/visited';
+import { formatDate, lastVisit, loadVisited, setVisitPin, visitedList } from '../../lib/visited';
 import { loadDoneAdventures } from '../../lib/history';
 import { loadWallet } from '../../lib/profile';
 import PlaceSheet from '../../components/PlaceSheet';
@@ -17,7 +18,7 @@ import Icon from '../../components/Icon';
 import ProfileButton from '../../components/ProfileButton';
 import { achievementStatus } from '../../lib/achievements';
 import { thumb } from '../../lib/img';
-import { PUZZLE_COUNT, PZ_TOTAL } from '../../components/Puzzle';
+import { PUZZLE_COUNT, PZ_TOTAL, withBirds, wonBirds } from '../../components/Puzzle';
 import SpotTips, { useTips } from '../../components/SpotTips';
 
 // ההסבר בכניסה הראשונה: המפה עצמה, המספרים, הרשימה ומפות של אחרים
@@ -40,6 +41,8 @@ export default function MapPage() {
   const [ratings, setRatings] = useState({ places: {} });
   const [shownRegion, setShownRegion] = useState(null); // האזור שמסומן על המפה
   const [puzzles, setPuzzles] = useState(0); // כמה פאזלים השלמתי (הרפתקה שהושלמה = חלק)
+  const [editBirds, setEditBirds] = useState(false); // עריכת הדמויות במפה
+  const [picking, setPicking] = useState(null); // המקומות שלחצו עליהם בעריכה
   const [lists, setLists] = useState(false); // חלון "המקומות וההרפתקאות שלי"
   const [regionList, setRegionList] = useState(false); // רשימת כל המקומות באזור שנבחר
   const [tips, openTips, closeTips] = useTips('map', visited !== null);
@@ -52,7 +55,7 @@ export default function MapPage() {
   }, []);
 
   useEffect(() => {
-    setVisited(visitedList(loadVisited()));
+    refreshBirds();
     setPuzzles(Math.floor((loadWallet().history || []).filter((h) => h.tripId).length / PZ_TOTAL));
     // הרפתקאות שסיימתי; הרפתקאות ישנות (לפני שהתחלנו לשמור) – מתוך היסטוריית המטבעות
     const list = loadDoneAdventures();
@@ -69,6 +72,10 @@ export default function MapPage() {
       })
       .catch(() => {});
   }, []);
+
+  function refreshBirds() {
+    setVisited(withBirds(visitedList(loadVisited()), loadWallet().history || []));
+  }
 
   if (visited === null) return <main dir="rtl" style={st.page} />;
 
@@ -94,7 +101,9 @@ export default function MapPage() {
           controlsBottom={160}
           areas={regionStats.map((r) => ({ name: r.name, pct: r.pct, seen: r.seen }))}
           shownArea={shownRegion}
+          onEdit={editBirds ? setPicking : null}
           onArea={(name) => {
+            if (editBirds) return;
             const next = shownRegion === name ? null : name;
             setShownRegion(next);
             mapRef.current?.showRegion(next, next ? allPlaces.filter((p) => p.region === next) : []);
@@ -176,9 +185,23 @@ export default function MapPage() {
             })()
           : null}
 
-        <button type="button" data-tip="lists" className="l-lists" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
+        {editBirds ? (
+          <div className="l-lists" style={{ ...st.listsBtn, ...st.listsFloat, cursor: 'default', borderColor: '#E8782A' }}>
+            <span style={{ flex: 1, fontWeight: 600, lineHeight: 1.35 }}>לחצו על ציפור במפה ובחרו לה דמות</span>
+            <button type="button" style={st.editDone} onClick={() => setEditBirds(false)}>
+              סיום
+            </button>
+          </div>
+        ) : null}
+        {!editBirds && visited.length && !shownRegion ? (
+          <button type="button" className="l-editBirds" style={st.editBtn} onClick={() => setEditBirds(true)}>
+            <img src={visited.find((p) => p.bird)?.bird || '/phoenix-pin-2.png'} alt="" style={{ width: 28, height: 30, objectFit: 'contain' }} />
+            עריכת הדמויות
+          </button>
+        ) : null}
+        {editBirds ? null : <button type="button" data-tip="lists" className="l-lists" style={{ ...st.listsBtn, ...st.listsFloat }} onClick={() => setLists(true)}>
           <Icon name="pin" size={18} /> המקומות שלי ({visited.length}) · ההרפתקאות ({done.length})
-        </button>
+        </button>}
       </main>
 
       {lists ? (
@@ -213,7 +236,7 @@ export default function MapPage() {
                   }}
                 >
                   <span style={st.check} aria-hidden="true">✓</span>
-                  <img src="/phoenix-pin-2.png" alt="" style={st.itemBird} />
+                  <img src={p.bird || '/phoenix-pin-2.png'} alt="" style={st.itemBird} />
                   <span style={st.itemText}>
                     <b style={st.itemName}>{p.name}</b>
                     <span style={st.itemMeta}>
@@ -310,6 +333,18 @@ export default function MapPage() {
         />
       )}
 
+      {picking ? (
+        <BirdPicker
+          places={visited.filter((p) => picking.includes(p.id))}
+          won={wonBirds(puzzles)}
+          onSet={(id, pin) => {
+            setVisitPin(id, pin);
+            refreshBirds();
+          }}
+          onClose={() => setPicking(null)}
+        />
+      ) : null}
+
       {tips ? <SpotTips id="map" steps={TIPS} onClose={closeTips} /> : null}
 
       <TabBar active="map" />
@@ -333,6 +368,8 @@ const st = {
   head: { display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'auto' },
   full: { position: 'relative', height: '100dvh', overflow: 'hidden' },
   topOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 600, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 0', display: 'grid', gap: 8, pointerEvents: 'none', maxWidth: 520, margin: '0 auto' },
+  editBtn: { position: 'absolute', left: 12, bottom: 'calc(160px + env(safe-area-inset-bottom, 0px))', zIndex: 600, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 48, padding: '6px 16px 6px 12px', borderRadius: 999, border: '1.5px solid #E6DED2', background: '#FFFBF4', color: '#B4561B', fontWeight: 800, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 4px 12px rgba(31,42,51,.16)' },
+  editDone: { border: 0, borderRadius: 12, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 15, padding: '9px 20px', cursor: 'pointer', fontFamily: 'inherit' },
   listsFloat: { position: 'absolute', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', width: 'auto', zIndex: 600, maxWidth: 496, margin: '0 auto', boxShadow: '0 4px 14px rgba(31,42,51,.16)' },
   listsBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 14, padding: '12px 14px', fontSize: 15, fontWeight: 700, color: '#1F2A33', cursor: 'pointer', fontFamily: 'inherit' },
   sheetBack: { position: 'fixed', inset: 0, zIndex: 2800, background: 'rgba(31,42,51,.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },

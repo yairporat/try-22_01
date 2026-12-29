@@ -111,6 +111,7 @@ const css = `
   html:has(.l-map) body { padding-left: 0; }
   .l-map .l-top { left: auto !important; right: 0 !important; width: 330px; margin: 0 !important; }
   .l-map .l-lists { left: auto !important; right: 12px !important; width: 306px !important; bottom: calc(12px + var(--sb)) !important; box-sizing: border-box; }
+  .l-map .l-editBirds { left: auto !important; right: 12px !important; bottom: calc(70px + var(--sb)) !important; }
   .l-map .l-region { left: auto !important; right: 12px !important; width: 306px; bottom: calc(70px + var(--sb)) !important; box-sizing: border-box; }
   .l-map .l-mapbtns { right: auto !important; left: calc(12px + var(--sl)) !important; bottom: calc(24px + var(--sb)) !important; }
 

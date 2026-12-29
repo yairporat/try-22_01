@@ -5,11 +5,12 @@
 import { useEffect, useState } from 'react';
 
 // ---- הפאזל של העמק: כל הרפתקה שהושלמה = עוד חלק. 12 חלקים משלימים תמונה ----
-export const PZ_COLS = 4;
-export const PZ_ROWS = 3;
-export const PZ_W = 320;
-export const PZ_H = 240;
-export const PZ_ORDER = [5, 2, 9, 0, 7, 11, 3, 8, 1, 10, 4, 6]; // באיזה סדר החלקים מתגלים
+// תמונה מצוירת – לוח לרוחב. תמונה אמיתית של הציפור (pic) – לוח לאורך, כמו התמונה. בשניהם 12 חלקים
+const WIDE = { cols: 4, rows: 3, w: 320, h: 240 };
+const TALL = { cols: 3, rows: 4, w: 240, h: 300 };
+const PZ_W = WIDE.w;
+const PZ_H = WIDE.h;
+const PZ_ORDER = [5, 2, 9, 0, 7, 11, 3, 8, 1, 10, 4, 6]; // באיזה סדר החלקים מתגלים
 // כיוון הבליטה של כל קצה (קבוע, כדי שהחלקים יתאימו זה לזה)
 const pzTab = (a, b) => (((a * 7 + b * 13) % 5) % 2 ? 1 : -1);
 function pzEdge(x1, y1, x2, y2, dir) {
@@ -24,7 +25,8 @@ function pzEdge(x1, y1, x2, y2, dir) {
   const p = (t, n) => `${(x1 + ux * L * t + nx * L * n).toFixed(1)},${(y1 + uy * L * t + ny * L * n).toFixed(1)}`;
   return ` L${p(0.36, 0)} C${p(0.4, 0.06)} ${p(0.3, 0.24)} ${p(0.5, 0.25)} C${p(0.7, 0.24)} ${p(0.6, 0.06)} ${p(0.64, 0)} L${p(1, 0)}`;
 }
-export function pzPath(i) {
+function pzPath(i, size) {
+  const { cols: PZ_COLS, rows: PZ_ROWS, w: PZ_W, h: PZ_H } = size;
   const c = i % PZ_COLS;
   const r = Math.floor(i / PZ_COLS);
   const w = PZ_W / PZ_COLS;
@@ -38,15 +40,16 @@ export function pzPath(i) {
   d += c === 0 ? ` L${x},${y}` : pzEdge(x, y + h, x, y, -pzTab(c * 2 - 1, r));
   return d + ' Z';
 }
-export const PZ_TOTAL = PZ_COLS * PZ_ROWS;
+export const PZ_TOTAL = 12;
 
 // כל פאזל – תמונה ושם משלו. הסדר חשוב: מי שכבר התחיל פאזל ממשיך את אותה תמונה, לכן מוסיפים רק בסוף
 const THEMES = [
-  { name: 'בוקר בעמק', sky: '#BFE3F2', sun: '#FFD66B', far: '#9BBFD6', hill: '#8CCB6A', near: '#6DB553', water: '#5DC2CB', tree: '#4E9A3E' },
-  { name: 'שקיעה בגלבוע', sky: '#FBC58E', sun: '#F7743B', far: '#C98C8C', hill: '#C9A65A', near: '#A9863F', water: '#E7A07A', tree: '#7C6A2F' },
-  { name: 'לילה בגולן', night: true, sky: '#2B3A67', sun: '#F4F1C9', far: '#45528A', hill: '#3E6B5A', near: '#2F5546', water: '#5A7BB0', tree: '#22443A' },
-  { name: 'אביב בגליל', sky: '#D7F0FF', sun: '#FFE07A', far: '#B6C9E8', hill: '#A6DB7A', near: '#F2A6C6', water: '#7FD3E0', tree: '#5FAF4A' },
-  { name: 'גלים בחוף הכרמל', scene: 'sea', sky: '#C9ECF7', sun: '#FFD66B', far: '#8FB98A', hill: '#3F9FC9', near: '#F3DDAE', water: '#6CC5DE', tree: '#4E9A3E' },
+  // pic: התמונה (public/album/<pic>.webp), והדמות שזוכים בה כשמשלימים (<pic>-bird.webp, חתוכה מהתמונה)
+  { name: 'יוצאים לטיול', pic: 'trail', bird: 'הציפור המטיילת' },
+  { name: 'מסיבה!', pic: 'party', bird: 'ציפור המסיבות' },
+  { name: 'רגע של שקט', pic: 'calm', bird: 'הציפור הרגועה' },
+  { name: 'ערב בקולנוע', pic: 'movie', bird: 'ציפור הפופקורן' },
+  { name: 'יום מתוק ביער', pic: 'honey', bird: 'ציפור הדבש' },
   { name: 'דיונות בנגב', scene: 'dunes', sky: '#FCE3B8', sun: '#F79B3B', far: '#E0A670', hill: '#EDBE7C', near: '#D99B55', water: '#6CC5C2', tree: '#5F8F4A' },
   { name: 'שלג בחרמון', scene: 'snow', sky: '#DCE9F5', sun: '#FFF1B8', far: '#8FA9C6', hill: '#F2F7FC', near: '#DDE9F4', water: '#A9D3EA', tree: '#3E7A62' },
   { name: 'מפל בבניאס', scene: 'falls', sky: '#CFEFE6', sun: '#FFE07A', far: '#7FB59A', hill: '#5FA567', near: '#3F8A52', water: '#5CC6D6', tree: '#2F7142' },
@@ -64,8 +67,20 @@ export const puzzleTheme = (n) => {
 
 const TREES = [30, 62, 260, 292];
 
-export function PuzzleArt({ n = 1 }) {
+// הדמות שזוכים בה: מהתמונה עצמה. בתמונות המצוירות – הציפור הרגילה
+export const puzzleBird = (n) => {
   const t = puzzleTheme(n);
+  return t.pic ? { src: `/album/${t.pic}-bird.webp`, name: t.bird } : { src: PLAIN_BIRD, name: '' };
+};
+export const PLAIN_BIRD = '/phoenix-pin-2.png';
+// כל הדמויות שאפשר לזכות בהן, ואלה שכבר זכו בהן (לפי מספר הפאזלים שהושלמו)
+const birdOf = (t) => ({ key: t.pic, src: `/album/${t.pic}-bird.webp`, name: t.bird, puzzle: t.name });
+export const puzzleBirds = () => THEMES.filter((t) => t.pic).map(birdOf);
+export const wonBirds = (finished) => THEMES.slice(0, finished).filter((t) => t.pic).map((t) => t.pic);
+
+function PuzzleArt({ n = 1 }) {
+  const t = puzzleTheme(n);
+  if (t.pic) return <image href={`/album/${t.pic}.webp`} width={TALL.w} height={TALL.h} preserveAspectRatio="xMidYMid slice" />;
   const dry = t.scene === 'dunes' || t.scene === 'mesa';
   return (
     <g>
@@ -139,9 +154,12 @@ export function PuzzleArt({ n = 1 }) {
   );
 }
 
+// fit – הלוח ממלא את המקום שיש לו (רוחב וגובה), ולא רק את הרוחב
 // לוח הפאזל: have = כמה חלקים יש, newIdx = החלק החדש (עף פנימה), n = מספר הפאזל
-export function PuzzleBoard({ have, n = 1, newIdx = null, idPrefix = 'pz' }) {
+export function PuzzleBoard({ have, n = 1, newIdx = null, idPrefix = 'pz', fit = false }) {
+  const size = puzzleTheme(n).pic ? TALL : WIDE;
   const owned = new Set(PZ_ORDER.slice(0, have));
+  const settled = [...owned].filter((i) => i !== newIdx);
   const [placed, setPlaced] = useState(newIdx === null);
   useEffect(() => {
     if (newIdx === null) return undefined;
@@ -149,25 +167,35 @@ export function PuzzleBoard({ have, n = 1, newIdx = null, idPrefix = 'pz' }) {
     return () => clearTimeout(id);
   }, [newIdx]);
   return (
-    <svg viewBox={`-14 -14 ${PZ_W + 28} ${PZ_H + 28}`} width="100%" style={{ display: 'block', overflow: 'visible' }} aria-label={`פאזל: ${have} מתוך ${PZ_TOTAL} חלקים`}>
+    <svg viewBox={`-14 -14 ${size.w + 28} ${size.h + 28}`} width="100%" height={fit ? '100%' : undefined} style={{ display: 'block', overflow: 'visible' }} aria-label={`פאזל: ${have} מתוך ${PZ_TOTAL} חלקים`}>
       <defs>
-        {Array.from({ length: PZ_TOTAL }, (_, i) => (
-          <clipPath key={i} id={`${idPrefix}${i}`}>
-            <path d={pzPath(i)} />
+        <clipPath id={`${idPrefix}all`}>
+          {settled.map((i) => (
+            <path key={i} d={pzPath(i, size)} />
+          ))}
+        </clipPath>
+        {newIdx !== null ? (
+          <clipPath id={`${idPrefix}new`}>
+            <path d={pzPath(newIdx, size)} />
           </clipPath>
-        ))}
+        ) : null}
       </defs>
-      {Array.from({ length: PZ_TOTAL }, (_, i) => (owned.has(i) ? null : <path key={`e${i}`} d={pzPath(i)} fill="#EFE6D8" stroke="#D9C8B4" strokeWidth="1.5" strokeDasharray="4 4" />))}
-      {Array.from({ length: PZ_TOTAL }, (_, i) =>
-        owned.has(i) ? (
-          <g key={i} className={i === newIdx ? `thv-pzNew${placed ? ' in' : ''}` : undefined}>
-            <g clipPath={`url(#${idPrefix}${i})`}>
-              <PuzzleArt n={n} />
-            </g>
-            <path d={pzPath(i)} fill="none" stroke={i === newIdx ? '#E8782A' : 'rgba(255,255,255,.75)'} strokeWidth={i === newIdx ? 3 : 1.4} />
+      {Array.from({ length: PZ_TOTAL }, (_, i) => (owned.has(i) ? null : <path key={`e${i}`} d={pzPath(i, size)} fill="#EFE6D8" stroke="#D9C8B4" strokeWidth="1.5" strokeDasharray="4 4" />))}
+      {/* החלקים שכבר במקום: תמונה אחת, חתוכה לפי כולם יחד. החלק החדש – לבד, כי הוא זז */}
+      <g clipPath={`url(#${idPrefix}all)`}>
+        <PuzzleArt n={n} />
+      </g>
+      {settled.map((i) => (
+        <path key={i} d={pzPath(i, size)} fill="none" stroke="rgba(255,255,255,.75)" strokeWidth="1.4" />
+      ))}
+      {newIdx !== null && owned.has(newIdx) ? (
+        <g className={`thv-pzNew${placed ? ' in' : ''}`}>
+          <g clipPath={`url(#${idPrefix}new)`}>
+            <PuzzleArt n={n} />
           </g>
-        ) : null,
-      )}
+          <path d={pzPath(newIdx, size)} fill="none" stroke="#E8782A" strokeWidth="3" />
+        </g>
+      ) : null}
       <style>{`
         .thv-pzNew { transform-box: fill-box; transform-origin: center; transform: translate(0, 90px) scale(1.25) rotate(-10deg); opacity: 0; transition: transform .8s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
         .thv-pzNew.in { transform: none; opacity: 1; animation: thvPzGlow 1.4s .8s ease-out; }
@@ -183,4 +211,20 @@ export function puzzleState(done) {
   const inPuzzle = done > 0 ? ((done - 1) % PZ_TOTAL) + 1 : 0;
   const n = done > 0 ? Math.floor((done - 1) / PZ_TOTAL) + 1 : 1;
   return { inPuzzle, n, newIdx: inPuzzle ? PZ_ORDER[inPuzzle - 1] : null };
+}
+
+// הציפור של כל מקום במפה: מקום שהגיעו אליו לראשונה אחרי שהשלימו פאזל – הדמות של הפאזל האחרון שהושלם עד אז.
+// בחרו דמות בעצמם (pin, בעריכה במפה) – היא קובעת.
+// לפני הפאזל הראשון (וגם המקומות של ההרפתקה שהשלימה אותו) – הציפור הרגילה, בלי bird
+export function withBirds(places, history = []) {
+  const ends = history.filter((h) => h.tripId).map((h) => h.date).sort((a, b) => a - b).filter((_, i) => (i + 1) % PZ_TOTAL === 0);
+  return places.map((p) => {
+    if (p.pin === 'plain') return { ...p, bird: '' };
+    const mine = p.pin && puzzleBirds().find((b) => b.key === p.pin);
+    if (mine) return { ...p, bird: mine.src };
+    const first = Math.min(...(p.visits || []).map((v) => v.date));
+    let n = ends.filter((d) => d < first).length;
+    while (n > 0 && !puzzleBird(n).name) n -= 1; // פאזל מצויר, בלי דמות משלו – ממשיכים עם הדמות הקודמת
+    return n > 0 ? { ...p, bird: puzzleBird(n).src } : p;
+  });
 }
