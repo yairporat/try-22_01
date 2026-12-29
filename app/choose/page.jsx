@@ -12,6 +12,8 @@ import { useRouter } from '../../lib/slideRouter';
 import { TeaserMap } from '../../components/AdventureTeaser';
 import { resolveOrigin } from '../../lib/origin';
 import { loadVisited } from '../../lib/visited';
+import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
+import { T, useSite } from '../../components/Site';
 import NoFreshModal from '../../components/NoFreshModal';
 import { formatMinutes } from '../../lib/travel';
 import { dropCurrentNav, navBack } from '../../lib/nav';
@@ -33,16 +35,19 @@ export default function ChoosePage() {
 }
 
 function Choose() {
+  const { t } = useSite();
   const router = useRouter();
   const params = useSearchParams();
   const query = params.toString();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [showNear, setShowNear] = useState(false); // אין בדיוק מה שביקשו, ובחרו לראות את הקרובות
 
   useEffect(() => {
     let alive = true;
     setData(null);
     setError('');
+    setShowNear(false);
     resolveOrigin()
       .then((origin) => {
         const q = new URLSearchParams(query);
@@ -84,6 +89,35 @@ function Choose() {
     router.replace(`/adventure?${q.toString()}`);
   }
 
+  // חזרה למסך הבחירה, עם אותן בחירות
+  function chooseOther() {
+    const q = new URLSearchParams({ mode: 'custom' });
+    if (params.get('newOnly') !== '1') q.set('newOnly', '0');
+    for (const k of ['region', 'duration', 'style', 'depart', 'types']) if (params.get(k)) q.set(k, params.get(k));
+    dropCurrentNav();
+    router.replace(`/new?${q.toString()}`);
+  }
+
+  // יש הודעה: מציגים רק אותה, וההרפתקאות מופיעות רק אם בוחרים לראות אותן
+  if (data?.noFresh) return <NoFreshModal region={data.region} unvisited={data.unvisited} query={query} />;
+  if (data?.notice && !showNear) {
+    const one = data.options.length === 1;
+    return (
+      <MessageBox
+        full
+        title={<T k="nofit.title" as="span" />}
+        label="לא נמצאה הרפתקה מתאימה"
+        actions={[
+          { label: one ? 'להראות לי אותה' : 'להראות לי אותן', onClick: () => setShowNear(true) },
+          { label: t('nofit.other'), onClick: chooseOther, soft: true },
+        ]}
+      >
+        <p style={MSG_TEXT}>{data.notice}</p>
+        <p style={MSG_TEXT}>{one ? 'מצאנו הרפתקה אחת שקרובה למה שביקשתם.' : `מצאנו ${data.options.length} הרפתקאות שקרובות למה שביקשתם.`}</p>
+      </MessageBox>
+    );
+  }
+
   return (
     <main dir="rtl" style={st.page} className="thv-page">
       <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה אחורה">→ חזרה</button>
@@ -92,9 +126,7 @@ function Choose() {
       </h1>
       <p style={st.sub}>{data?.options.length === 1 ? 'זו ההרפתקה שמצאנו.' : 'בחרו את מה שהכי מתאים.'} המקומות עצמם נחשפים רק אחרי שבוחרים</p>
 
-      {data?.notice ? <p style={st.notice}>{data.notice}</p> : null}
       {error ? <p style={st.status}>{error}</p> : null}
-      {data?.noFresh ? <NoFreshModal region={data.region} unvisited={data.unvisited} query={query} /> : null}
       {!data && !error ? <FlyingLoader text="מחפשים את ההרפתקאות הכי טובות..." /> : null}
 
       {data?.options.map((o, i) => (
@@ -176,7 +208,6 @@ const st = {
   back: { justifySelf: 'start', border: 0, background: '#fff', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit', color: 'inherit' },
   h1: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: '-8px 0 0', color: '#5B6475' },
-  notice: { margin: 0, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '12px 14px', fontSize: 15, color: '#6B6157', lineHeight: 1.5 },
   diff: { margin: 0, fontSize: 13, color: '#9A5B00', background: '#FFF4E5', borderRadius: 10, padding: '6px 10px' },
   status: { textAlign: 'center', color: '#6B6157', fontSize: 15, lineHeight: 1.5, padding: '40px 0' },
   card: { background: '#fff', borderRadius: 24, padding: 14, display: 'grid', gap: 12, boxShadow: '0 8px 24px rgba(20,33,61,.10)' },

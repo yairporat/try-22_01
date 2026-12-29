@@ -25,6 +25,7 @@ export default function NoFreshModal({ region, query, unvisited = 0 }) {
   const change = { label: filtered ? 'לשנות סגנון או סוגי מקומות' : 'לשנות את ההרפתקה', onClick: () => router.push('/new'), soft: !filtered };
   return (
     <MessageBox
+      full
       title={filtered ? `כבר הייתם בכל המקומות שמתאימים למה שבחרתם ${where}` : `כבר הייתם בכל המקומות ${where || 'שמתאימים'}!`}
       label="כבר הייתם בכל המקומות שמתאימים"
       actions={[again, change]}

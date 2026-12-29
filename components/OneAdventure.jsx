@@ -35,6 +35,7 @@ export default function OneAdventure({ redirect = false, children }) {
   if (!trip || redirect) return <FlyingLoader full text="" />;
   return (
     <MessageBox
+      full
       icon="route"
       title="אתם כבר באמצע הרפתקה"
       label="כבר באמצע הרפתקה"

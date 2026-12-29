@@ -78,7 +78,6 @@ function AdventurePreview() {
   const [removed, setRemoved] = useState([]); // תחנות שהסרתי (אפשר להחזיר)
   const [error, setError] = useState('');
   const [noFresh, setNoFresh] = useState(null); // אין מקומות חדשים – שואלים מה לעשות
-  const [fitClosed, setFitClosed] = useState(false);
   const [originVersion, setOriginVersion] = useState(0); // משתנה כשבוחרים נקודת יציאה אחרת
   const [swapping, setSwapping] = useState(null); // מספר התחנה שמחליפים עכשיו
   const [toast, setToast] = useState('');
@@ -112,7 +111,6 @@ function AdventurePreview() {
   useEffect(() => {
     let alive = true;
     setError('');
-    setFitClosed(false);
     triedRef.current = [];
     // טעינה מחדש של אותו עמוד – אותה הרפתקה בדיוק, עם השינויים שעשיתי (לא בונים חדשה)
     const saved = originVersion === 0 ? loadCurrent(query) : null;
@@ -245,7 +243,6 @@ function AdventurePreview() {
   const [beforeSwap, setBeforeSwap] = useState(null); // ההרפתקה לפני ההחלפה – כדי להחזיר
   const [visited, setVisited] = useState({}); // מקומות שכבר ביקרתי – מסומנים בקטן
   useEffect(() => setVisited(loadVisited()), []);
-  const [fallbackOk, setFallbackOk] = useState(false); // אישרו הרפתקה ברמה אחת פחות
   const savedKeyRef = useRef(null);
   const [pendingSave, setPendingSave] = useState(null); // הרפתקה שמחכה לשמירה עד שבוחרים איזו להחליף
   // הרפתקה שבחרו ("קנו") – נשמרת ב"ההרפתקאות שלי" (בפרופיל), כדי שאפשר יהיה לחזור אליה
@@ -308,7 +305,7 @@ function AdventurePreview() {
       // תחנות שהיו "בדרך" נשארות מסומנות כך
       const wayIds = new Set([...(adventure.wayStops || []).map((w) => w.id), ...adventure.stops.filter((x) => x.onTheWay).map((x) => x.id)]);
       const stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || wayIds.has(x.id) }));
-      setAdventure({ ...data, purchased: true, swapped: adventure.swapped, stops, wayStops: adventure.wayStops || [], fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+      setAdventure({ ...data, purchased: true, swapped: adventure.swapped, stops, wayStops: adventure.wayStops || [], fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback, accepted: true });
       setRemoved(removedNext);
       setSelected(null);
       setFav(false);
@@ -332,7 +329,7 @@ function AdventurePreview() {
       if (!res.ok || data.error) notify(data.error || 'לא מצאנו עוד תחנה');
       else {
         const added = data.stops.find((x) => !adventure.stops.some((y) => y.id === x.id));
-        setAdventure({ ...data, purchased: true, swapped: adventure.swapped, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: false, addedOne: true, styleFallback: adventure.styleFallback }); // מוסיפים תחנה רק פעם אחת
+        setAdventure({ ...data, purchased: true, swapped: adventure.swapped, fit: null, curatedId: null, title: adventure.title, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: false, addedOne: true, styleFallback: adventure.styleFallback, accepted: true }); // מוסיפים תחנה רק פעם אחת
         setFav(false);
         notify(added ? `נוספה תחנה: ${added.name}` : 'נוספה תחנה');
       }
@@ -427,7 +424,7 @@ function AdventurePreview() {
         const added = data.stops.find((s) => !adventure.stops.some((x) => x.id === s.id));
         // אפשר להחליף רק פעם אחת בהרפתקה – אבל אפשר להחזיר את התחנה הקודמת
         setBeforeSwap({ adventure, oldName: old, newName: added?.name || '' });
-        setAdventure({ ...data, purchased: true, swapped: true, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback });
+        setAdventure({ ...data, purchased: true, swapped: true, wayStops: adventure.wayStops || [], fit: null, curatedId: null, duration: adventure.duration || data.duration, style: adventure.style, region: adventure.region || data.region, canAddMore: adventure.canAddMore, addedOne: adventure.addedOne, styleFallback: adventure.styleFallback, accepted: true });
         setSelected(null);
         setFav(false);
         notify(added ? `${old} הוחלף ב${added.name}` : 'התחנה הוחלפה');
@@ -479,23 +476,29 @@ function AdventurePreview() {
     if (params.get('newOnly') === '1') q.set('newOnly', '1');
     router.push(`/adventure?${q.toString()}`);
   };
+  // בחרו להמשיך עם ההרפתקה שהוצעה בהודעה. נשמר איתה, כדי שלא נשאל שוב בטעינה מחדש
+  const accept = () => {
+    setAdventure({ ...adventure, fit: null, accepted: true });
+    window.scrollTo(0, 0);
+  };
   const fitModal =
-    adventure && adventure.fit && !adventure.fit.fits && !fitClosed ? (
+    adventure && adventure.fit && !adventure.fit.fits ? (
       <FitNotice
         adventure={adventure}
         onPick={pickSuggestion}
         onChooseOther={chooseOther}
         onOriginChange={() => setOriginVersion((v) => v + 1)}
-        onClose={() => setFitClosed(true)}
+        onClose={accept}
       />
-    ) : adventure?.styleFallback && !fallbackOk ? (
+    ) : adventure?.styleFallback && !adventure.accepted ? (
       // לא נמצאה הרפתקה בסגנון שבחרו – מציעים רמה אחת פחות, ושואלים אם רוצים אותה
       <MessageBox
+        full
         icon="boot"
         title={`לא מצאנו הרפתקה בסגנון "${adventure.styleFallback.from}"`}
         label="הרפתקה ברמה אחת פחות"
         actions={[
-          { label: 'כן, אני רוצה', onClick: () => setFallbackOk(true) },
+          { label: 'כן, אני רוצה', onClick: accept },
           { label: 'לבחור משהו אחר', onClick: chooseOther, soft: true },
         ]}
       >
@@ -515,13 +518,15 @@ function AdventurePreview() {
     );
   }
 
+  // יש הודעה: מציגים רק אותה. ההרפתקה מופיעה רק אחרי שבוחרים להמשיך איתה
+  if (fitModal) return fitModal;
+
   if (!adventure.stops.length) {
     return (
       <main dir="rtl" className="l-page" style={st.page}>
         <button type="button" style={st.back} onClick={() => router.push('/')}>→ חזרה</button>
         <p style={st.status}>עוד אין מקומות שמתאימים לבחירה הזו ב{adventure.region}. נסו סגנון אחר או אזור אחר.</p>
         <button type="button" style={st.start} onClick={chooseOther}>בחירה אחרת</button>
-        {fitModal}
       </main>
     );
   }
@@ -607,7 +612,6 @@ savedFull ? (
           onBack={goBack}
           onOther={chooseOther}
         />
-        {fitModal}
         {limitModal}
       </>
     );
@@ -714,7 +718,6 @@ savedFull ? (
 
       <WeatherBox stops={adventure.stops} date={params.get('date')} depart={params.get('depart')} minutes={total} />
 
-      {fitModal}
       {limitModal}
 
       {/* 3. מידע על ההרפתקה */}
