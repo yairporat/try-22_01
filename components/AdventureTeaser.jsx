@@ -10,6 +10,7 @@ import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { formatMinutes, hasCoords } from '../lib/travel';
 import Icon from './Icon';
 import { useWeather, weatherLine } from './WeatherBox';
+import NightNote from './NightNote';
 
 // עיגול לכל תחנה (בערך – המרכז מוזז כמה ק"מ, קבוע לכל תחנה), כדי שלא יהיה אפשר לדעת את המקום המדויק
 function areasOf(stops) {
@@ -118,7 +119,7 @@ export function TeaserMap({ stops, origin, height = 280, zoomIn = false }) {
 
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 
-export default function AdventureTeaser({ adventure, include = '', date, depart, night = false, onUnlock, onBack, onOther }) {
+export default function AdventureTeaser({ adventure, include = '', date, depart, onUnlock, onBack, onOther }) {
   const plan = adventure.plan || {};
   const total = plan.origin ? plan.totalMinutes : adventure.totalMinutes;
   const start = plan.departAt ? new Date(plan.departAt) : new Date();
@@ -161,11 +162,12 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
         ))}
       </div>
 
+      <NightNote dark={adventure.dark} sunset={adventure.sunset} />
+
       <section style={s.box} aria-label="לוח זמנים">
         <Row label="יציאה" value={time(start)} />
         {plan.toStart ? <Row label="לתחנה הראשונה" value={`${formatMinutes(plan.toStart.minutes)} · ${Math.round(plan.toStart.km)} ק"מ`} /> : null}
         {endAt ? <Row label={plan.back ? (plan.end ? `הגעה ל${plan.end.label}` : 'חזרה הביתה') : 'סיום משוער'} value={time(endAt)} strong /> : null}
-        {night ? <Row label="יוצאים בחושך" value="עם פנס, ולא לבד" strong /> : null}
         {weather ? <Row label="מזג האוויר" value={weatherLine(weather)} strong={weather.level > 0} /> : null}
         {types.length ? <Row label="מה מחכה" value={types.join(' · ')} last /> : null}
       </section>

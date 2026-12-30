@@ -280,7 +280,7 @@ function AdventurePreview() {
     }
     if (params.get('depart')) q.set('depart', params.get('depart'));
     if (params.get('date')) q.set('date', params.get('date'));
-    if (params.get('night') === '1') q.set('night', '1');
+    if (adventure?.night) q.set('night', '1'); // הרפתקה שנכנסת לחושך: גם אחרי שינוי בתחנות
     for (const k of ['elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // נקודת סיום אחרת
     if (params.get('newOnly') === '1') {
       const seen = Object.keys(loadVisited());
@@ -471,23 +471,6 @@ function AdventurePreview() {
     }
     router.push(`/new?${q.toString()}`);
   };
-  // "לשנות יום" (כשלא נשאר אור): אותו חיפוש בדיוק, ביום ובשעה החדשים
-  const changeDay = (date, depart) => {
-    const q = new URLSearchParams(query);
-    q.delete('night');
-    q.set('date', date);
-    if (depart) q.set('depart', depart);
-    else q.delete('depart');
-    q.set('t', Date.now().toString(36));
-    router.replace(`/adventure?${q}`);
-  };
-  // "לצאת גם בחושך": אותו חיפוש, בלי הבדיקה של אור היום
-  const goNight = () => {
-    const q = new URLSearchParams(query);
-    q.set('night', '1');
-    q.set('t', Date.now().toString(36));
-    router.replace(`/adventure?${q}`);
-  };
   const pickSuggestion = (sug) => {
     resetNavTo('/'); // "חזרה" מההמלצה – למסך הבית
     // עוברים בדיוק להרפתקה שהוצעה (אותן תחנות)
@@ -513,9 +496,6 @@ function AdventurePreview() {
         adventure={adventure}
         onPick={pickSuggestion}
         onChooseOther={chooseOther}
-        date={params.get('date') || israelToday()}
-        onDay={changeDay}
-        onNight={goNight}
         onOriginChange={() => setOriginVersion((v) => v + 1)}
         onClose={accept}
       />
@@ -582,7 +562,6 @@ function AdventurePreview() {
           include={params.get('untimed') === '1' ? adventure.stops.find((s) => s.id === params.get('id'))?.name : ''}
           date={params.get('date')}
           depart={params.get('depart')}
-          night={params.get('night') === '1'}
           onUnlock={() => {
             setAdventure({ ...adventure, purchased: true });
             window.scrollTo(0, 0);
@@ -691,7 +670,7 @@ function AdventurePreview() {
         <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(withCoins(adventure.stops))}</bdi></b>
       </div>
 
-      {params.get('night') === '1' ? <NightNote /> : null}
+      <NightNote dark={adventure.dark} sunset={adventure.sunset} />
       <WeatherBox stops={adventure.stops} date={params.get('date')} depart={params.get('depart')} minutes={total} />
 
 
