@@ -18,7 +18,7 @@ import { thumb } from '../../lib/img';
 import { navBack, resetNavTo } from '../../lib/nav';
 import { MY_LOCATION, loadOriginChoice, originLabel, resolveOrigin } from '../../lib/origin';
 import { loadProfile } from '../../lib/profile';
-import { loadSaved, saveAdventure } from '../../lib/savedAdventures';
+import { saveAdventure } from '../../lib/savedAdventures';
 import { useRouter } from '../../lib/slideRouter';
 import { playArrive } from '../../lib/sounds';
 import { formatMinutes } from '../../lib/travel';
@@ -169,9 +169,6 @@ export default function TourPage() {
   };
   const keep = () => {
     const key = `stops:${ids}`;
-    const list = loadSaved();
-    // כבר יש 3 שמורות: מסך ההרפתקה שואל איזו להחליף
-    if (list.length >= 3 && !list.some((a) => a.key === key)) return setOut();
     saveAdventure({ key, title: adv.title, href: href(), region: adv.region, stops: adv.stops.length });
     haptic();
     setSaved(true);

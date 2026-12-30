@@ -4,7 +4,6 @@
 // בוחרים "הפתע אותי" או "התאמה אישית" (אזור, משך, סגנון ההרפתקה), מאיפה יוצאים ומתי – ומקבלים הרפתקה.
 // אפשר להגיע לכאן עם בחירות מוכנות: /new?region=גולן&duration=חצי יום&style=ברגוע&mode=custom
 
-import { isLying } from '../../lib/lying';
 import OneAdventure from '../../components/OneAdventure';
 import ProfileButton from '../../components/ProfileButton';
 import { chirp } from '../../lib/chirp';
@@ -67,7 +66,6 @@ export default function NewAdventurePage() {
 }
 
 function NewAdventure() {
-  const [meInitial, setMeInitial] = useState(''); // האות הראשונה של השם – בעיגול ההגדרות
   const [meName, setMeName] = useState(''); // שם המשתמש – ל"ברוך שובך"
   useEffect(() => {
     const p = loadProfile();
@@ -91,10 +89,12 @@ function NewAdventure() {
   const [date, setDate] = useState(() => israelToday()); // תאריך היציאה – ברירת מחדל היום
   const [newOnly, setNewOnly] = useState(true); // רק מקומות שעוד לא ביקרתי בהם
   const [end, setEnd] = useState(null); // נקודת סיום אחרת (טיול בכיוון אחד). null = חוזרים לנקודת היציאה
-  // שלב אחרי שלב: בהתחלה רק "הפתע אותי" / "התאמה אישית", וכל בחירה פותחת את השורה הבאה
-  const [anyDuration, setAnyDuration] = useState(false); // "הפתע אותי": "לא משנה" במשך
-  const [originDone, setOriginDone] = useState(false); // אישרו מאיפה יוצאים
-  const [whenDone, setWhenDone] = useState(false); // אישרו מתי יוצאים
+  // סעיף אחד בכל פעם: כל בחירה מצטרפת לסיכום למעלה, האפשרויות שלה נעלמות, ונפתח הסעיף הבא
+  const [step, setStep] = useState('mode'); // mode / אחד הסעיפים / done
+  const [resume, setResume] = useState(null); // חזרו לשנות משהו מהסיכום – אחרי הבחירה ממשיכים מכאן
+  const [picked, setPicked] = useState(null); // הכפתור שנלחץ נצבע לרגע לפני שהוא מתקפל לסיכום
+  const pickTimer = useRef(null);
+  useEffect(() => () => clearTimeout(pickTimer.current), []);
   const [hop, setHop] = useState(false); // הציפור קופצת אחרי לחיצה
 
   useEffect(() => {
@@ -108,7 +108,6 @@ function NewAdventure() {
         } catch {}
         if (wait) router.replace('/intro');
       }
-      if (p) setMeInitial((p.name || '').trim().charAt(0));
       setHud({ coins: loadWallet().coins || 0, places: Object.keys(loadVisited()).length, name: (p?.name || '').trim().split(' ')[0] });
     });
     const coins = () => setHud((h) => h && { ...h, coins: loadWallet().coins || 0 });
@@ -134,13 +133,12 @@ function NewAdventure() {
       const likes = (loadProfile()?.likes || []).filter((x) => PICK_TYPES.includes(x));
       if (likes.length && likes.length < PICK_TYPES.length) setTypes(likes);
     }
-    if (m === 'surprise') setMode('surprise');
-    else if (m === 'custom' || r) setMode('custom');
-    if (m || r) {
-      // הגיעו עם בחירות מוכנות ("בחירה אחרת") – פותחים את כל השורות
-      setAnyDuration(true);
-      setOriginDone(true);
-      setWhenDone(true);
+    // הגיעו עם בחירות מוכנות ("בחירה אחרת") – הכל כבר בסיכום, או ממשיכים מהסעיף הראשון שחסר
+    const as = m === 'surprise' ? 'surprise' : m === 'custom' || r ? 'custom' : null;
+    if (as) {
+      setMode(as);
+      const okArea = REGIONS.includes(r) || isArea(r) || params.get('elat');
+      setStep(as === 'surprise' ? 'done' : !okArea ? 'area' : !DURATIONS.includes(d) ? 'duration' : !st ? 'style' : 'done');
     }
     if (/^\d{2}:\d{2}$/.test(params.get('depart') || '')) setDepart(params.get('depart'));
     if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') && params.get('date') >= israelToday()) setDate(params.get('date'));
@@ -151,54 +149,89 @@ function NewAdventure() {
     return () => window.removeEventListener('thv-coins', coins);
   }, [params, router]);
 
-  // מעבר בין "הפתע אותי" ל"התאמה אישית" – השלבים מתחילים מהתחלה.
-  // מאיפה ומתי יוצאים נשמרים: כשמגיעים שוב לשלב הזה – הפרטים שכבר בחרתם כבר שם (ומסומנים כמוכנים)
-  function pickMode(m) {
-    if (m === mode) return;
-    setMode(m);
-    setDuration('');
-    setAnyDuration(false);
-    setArea('');
-    setRegion('');
-    setStyle('');
+  // הסעיפים לפי הסדר. נקודת סיום אחרת – אין אזור, התחנות לאורך הדרך
+  const STEPS = mode === 'custom' ? ['mode', ...(end ? [] : ['area', 'sub']), 'duration', 'style', 'types', 'origin', 'when', 'done'] : ['mode', 'duration', 'origin', 'when', 'done'];
+  const at = Math.max(0, STEPS.indexOf(step));
+  const done = step === 'done';
+  const next = (from = step) => {
+    // שינוי של דבר אחד מהסיכום – חוזרים למקום שבו היינו (אחרי אזור עוד שואלים אם לדייק)
+    if (resume && from !== 'area') {
+      setStep(resume);
+      setResume(null);
+    } else setStep(STEPS[STEPS.indexOf(from) + 1]);
+  };
+  function pick(key, fn, go = next) {
+    if (pickTimer.current) return;
+    setPicked(key);
+    pickTimer.current = setTimeout(() => {
+      pickTimer.current = null;
+      setPicked(null);
+      fn?.();
+      go();
+    }, 180);
   }
-
-  // מה כבר מוצג (כל שורה נפתחת רק אחרי שענו על הקודמת)
-  const customArea = Boolean(region || end);
-  const showOrigin = mode === 'surprise' ? Boolean(duration || anyDuration) : mode === 'custom' && customArea && Boolean(duration) && Boolean(style);
-  const showWhen = showOrigin && originDone;
-  const showFind = showWhen && whenDone;
-  // פס ההתקדמות למעלה: כל שלב שהושלם נצבע בירוק
-  const STEP_NAMES = mode === 'custom' ? ['איך בוחרים', 'אזור', 'משך', 'סגנון', 'מאיפה יוצאים', 'מתי יוצאים'] : ['איך בוחרים', 'משך', 'מאיפה יוצאים', 'מתי יוצאים'];
-  const stepsDone =
-    mode === 'custom'
-      ? [true, customArea, Boolean(duration), Boolean(style), showOrigin && originDone, showWhen && whenDone]
-      : [Boolean(mode), Boolean(duration || anyDuration), showOrigin && originDone, showWhen && whenDone];
-  const doneCount = stepsDone.filter(Boolean).length;
-  const left = STEP_NAMES.length - doneCount;
-  const stage = !mode ? 0 : !showOrigin ? 1 + (mode === 'custom' ? (customArea ? 1 : 0) + (duration ? 1 : 0) : 0) : !showWhen ? 5 : !showFind ? 6 : 7;
-  // שורה חדשה נפתחה – גוללים אליה בעדינות
-  const revealCount = useRef(0);
+  // "הפתע אותי" / "התאמה אישית": החלפה מתחילה מחדש. מאיפה ומתי יוצאים נשמרים
+  function pickMode(m) {
+    if (m === mode && step !== 'mode') return;
+    pick(m, () => {
+      setResume(null);
+      if (m === mode) return;
+      setMode(m);
+      setDuration('');
+      setArea('');
+      setRegion('');
+      setStyle('');
+    }, () => setStep(m === 'custom' && !end ? 'area' : 'duration'));
+  }
+  // חזרה: מהמקום שאליו חזרו לשנות – בלי לשנות כלום. אחרת – לסעיף הקודם
+  const back = () => {
+    if (resume) {
+      if (region) setArea(areaOf(region) || region);
+      setStep(resume);
+      return setResume(null);
+    }
+    return setStep(STEPS[at - 1] === 'sub' && !area ? 'area' : STEPS[at - 1] || 'mode');
+  };
+  const change = (to) => {
+    setResume(resume || step);
+    setStep(to);
+  };
+  // הסיכום: כל מה שכבר נבחר, לפי הסדר
+  const passed = (name) => STEPS.indexOf(resume || step) > STEPS.indexOf(name);
+  const MANY = { מעיין: 'מעיינות', תצפית: 'תצפיות', מסלול: 'מסלולים' };
+  const from = originText.replace(/ עכשיו$/, '');
+  const summary = !mode || step === 'mode'
+    ? []
+    : [
+        mode === 'custom' && !end && region && passed('area') && { to: 'area', text: region },
+        passed('duration') && { to: 'duration', text: duration === DURATIONS[0] ? 'עד 4 שעות' : duration || 'כל משך' },
+        mode === 'custom' && passed('style') && { to: 'style', text: style },
+        mode === 'custom' && passed('types') && { to: 'types', text: !types.length || types.length === PICK_TYPES.length ? 'הכל' : types.map((x) => MANY[x]).join(' ו') },
+        passed('origin') && { to: 'origin', text: `${from === 'המיקום שלי' ? 'מכאן' : `מ${from}`}${end ? ` ל${end.label}` : ''}` },
+        passed('when') && { to: 'when', text: whenLabel(date, depart).replace(' · ', ' ב-') },
+      ].filter(Boolean);
+  // הסיכום תמיד בשורה אחת: האותיות קטנות כמה שצריך (ומתחת ל-11 – גוללים הצידה)
+  const lineRef = useRef(null);
+  const lineText = summary.map((x) => x.text).join('|');
   useEffect(() => {
-    if (!stage) return;
-    const t = setTimeout(() => {
-      const els = document.querySelectorAll('.reveal');
-      // גוללים לשורה הראשונה מבין אלה שנפתחו עכשיו (שלא תדלג על שורה)
-      const el = els[Math.min(revealCount.current, els.length - 1)];
-      const lastEl = els[els.length - 1];
-      revealCount.current = els.length;
-      if (!el) return;
-      // גוללים רק כמה שצריך כדי שהשורה החדשה תיראה כולה מעל כפתור "מצאו לי מסלול" – בלי להשאיר חלל למטה
-      const top = el.getBoundingClientRect().top;
-      const bottom = lastEl.getBoundingClientRect().bottom;
-      const bar = document.querySelector('.findBar');
-      const visibleBottom = window.innerHeight - (bar ? bar.offsetHeight + (isLying() ? 0 : parseFloat(getComputedStyle(bar).bottom) || 84) : 174);
-      let by = bottom - visibleBottom + 8;
-      if (top - by < 16) by = top - 16; // שורה גבוהה מהמסך: קודם רואים את ההתחלה שלה
-      if (by > 4) window.scrollBy({ top: by, behavior: 'smooth' });
-    }, 120);
-    return () => clearTimeout(t);
-  }, [stage]);
+    const el = lineRef.current;
+    if (!el) return undefined;
+    const fit = () => {
+      let size = 14;
+      do el.style.fontSize = `${size}px`;
+      while (el.scrollWidth > el.clientWidth && (size -= 0.5) >= 11);
+      el.scrollLeft = -el.scrollWidth; // לא נכנס גם ככה – רואים את מה שנבחר אחרון
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [lineText, step]);
+  // הסעיף שנפתח תמיד נראה כולו, גם בטלפון קטן
+  useEffect(() => {
+    if (step === 'mode') window.scrollTo(0, 0);
+    else document.querySelector('.cur')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [step]);
 
   // נקודת סיום אחרת: לא בוחרים אזור – התחנות לאורך הדרך
   const ready = mode === 'surprise' || (mode === 'custom' && (region || end) && duration && style);
@@ -224,19 +257,24 @@ function NewAdventure() {
     router.push(`/adventure?${q.toString()}`);
   }
 
-  const chips = (list, value, set) =>
-    list.map((label) => (
-      <button key={label} type="button" className={`chip${value === label ? ' on' : ''}`} aria-pressed={value === label} onClick={() => set(label)}>
-        {label}
-      </button>
-    ));
+  const chip = (key, label, on, onClick, cls = '') => (
+    <button key={key} type="button" className={`chip${cls}${(picked ? picked === key : on) ? ' on' : ''}`} aria-pressed={on} onClick={onClick}>
+      {label}
+    </button>
+  );
 
   return (
     <div dir="rtl" className="app">
-      <main className={`screen thv-page${mode ? '' : ' start'}`}>
+      <main className={`screen thv-page${step === 'mode' ? ' start' : ' ask'}`}>
         {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
         <header className="birdHead">
           <div className="topRow">
+            {/* באמצע הבחירות: חזרה לסעיף הקודם, למעלה מימין */}
+            {step !== 'mode' ? (
+              <button type="button" className="backBtn" onClick={back} aria-label="חזרה לסעיף הקודם">
+                <span aria-hidden="true">‹</span> חזרה
+              </button>
+            ) : null}
             {/* ימין למעלה: הפרופיל ו"ברוך שובך" עם שם המשתמש */}
             <ProfileButton size={38} />
             <span className="welcome">
@@ -271,154 +309,127 @@ function NewAdventure() {
         </header>
         <section className="hero">
 
-          {/* באיזה שלב אנחנו וכמה נשאר עד שיוצאים */}
-
-          {/* "הפתע אותי" / "התאמה אישית" – מתג אחד */}
+          {/* "הפתע אותי" / "התאמה אישית": נשארים תמיד למעלה, ומה שנבחר מסומן. אחרי הבחירה הם קטנים */}
           <div className="seg" role="radiogroup" aria-label="איך בוחרים">
-            <button type="button" role="radio" className={`segBtn${mode === 'surprise' ? ' on' : ''}`} aria-checked={mode === 'surprise'} onClick={() => pickMode('surprise')}>
-              <T k="new.surprise" />
-            </button>
-            <button type="button" role="radio" className={`segBtn${mode === 'custom' ? ' on' : ''}`} aria-checked={mode === 'custom'} onClick={() => pickMode('custom')}>
-              <T k="new.custom" />
-            </button>
+            {['surprise', 'custom'].map((m) => {
+              const on = ['surprise', 'custom'].includes(picked) ? picked === m : mode === m;
+              return (
+                <button key={m} type="button" role="radio" className={`segBtn${on ? ' on' : ''}`} aria-checked={on} onClick={() => pickMode(m)}>
+                  <T k={m === 'surprise' ? 'new.surprise' : 'new.custom'} />
+                </button>
+              );
+            })}
           </div>
 
-          {mode === 'surprise' && (
-            <div className="panel reveal">
-              <div className="group">
-                <span className="label">כמה זמן יש לכם?</span>
-                <div className="three">
-                  {DURATIONS.map((label) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className={`chip${duration === label ? ' on' : ''}`}
-                      aria-pressed={duration === label}
-                      onClick={() => {
-                        setDuration(duration === label ? '' : label);
-                        setAnyDuration(false);
-                      }}
-                    >
-                      {label}
+          {/* התקציר, בשורה אחת: כל בחירה מצטרפת לכאן. לחיצה על אחת חוזרת לשנות רק אותה */}
+          {step !== 'mode' ? (
+            <div className="sumRow">
+              <b className="sumName">תקציר:</b>
+              {summary.length ? (
+                <div className="sumLine" ref={lineRef} role="group" aria-label="תקציר הבחירות">
+                  {summary.map((x) => (
+                    <button key={x.to} type="button" className={`pickd${step === x.to ? ' now' : ''}`} onClick={() => step !== x.to && change(x.to)} aria-label={`${x.text}. לחיצה כדי לשנות`}>
+                      {x.text}
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className={`chip any${anyDuration && !duration ? ' on' : ''}`}
-                  aria-pressed={anyDuration && !duration}
-                  onClick={() => {
-                    setDuration('');
-                    setAnyDuration(true);
-                  }}
-                >
-                  לא משנה
-                </button>
-              </div>
+              ) : (
+                <span className="sumHint">כאן יופיע מה שתבחרו</span>
+              )}
             </div>
-          )}
-
-          {mode === 'custom' && (
-            <div className="panel reveal">
-              <div className="group">
-                <span className="label">אזור</span>
-                {end ? (
-                  <p style={{ margin: 0, fontSize: 14, color: '#3A4658' }}>התחנות יהיו לאורך הדרך עד {end.label} – בלי סטייה גדולה ממנה.</p>
-                ) : (
-                  <>
-                    {/* קודם צפון / מרכז / דרום, ואז אפשר (לא חובה) לדייק לאזור */}
-                    <div className="three">
-                      {Object.keys(AREAS).map((a) => (
-                        <button
-                          key={a}
-                          type="button"
-                          className={`chip area${area === a ? ' on' : ''}`}
-                          aria-pressed={area === a}
-                          onClick={() => {
-                            setArea(a);
-                            setRegion(a);
-                          }}
-                        >
-                          <Icon name={AREA_ICON[a]} size={28} stroke={1.8} />
-                          {a}
-                        </button>
-                      ))}
-                    </div>
-                    {area ? (
-                      <div className="subAreas">
-                        <span className="subLabel">רוצים לדייק? (לא חובה)</span>
-                        <div className="wrap">
-                          <button type="button" className={`chip sub${region === area ? ' on' : ''}`} aria-pressed={region === area} onClick={() => setRegion(area)}>
-                            כל ה{area}
-                          </button>
-                          {AREAS[area].map((r) => (
-                            <button key={r} type="button" className={`chip sub${region === r ? ' on' : ''}`} aria-pressed={region === r} onClick={() => setRegion(r)}>
-                              {r}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-                  </>
-                )}
-              </div>
-              {customArea ? (
-                <div className="group reveal">
-                  <span className="label">משך</span>
-                  <div className="three">{chips(DURATIONS, duration, setDuration)}</div>
-                </div>
-              ) : null}
-              {customArea && duration ? (
-                <div className="group reveal">
-                  <span className="label">סגנון ההרפתקה</span>
-                  <div className="three">{chips(STYLES, style, setStyle)}</div>
-                </div>
-              ) : null}
-              {showOrigin ? (
-              <div className="group reveal">
-                <span className="label">מה בא לכם? (אפשר לסמן כמה. בלי סימון – הכל)</span>
-                <div className="three">
-                  {PICK_TYPES.map((t) => {
-                    const on = types.includes(t);
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={on}
-                        className={`chip check${on ? ' on' : ''}`}
-                        onClick={() => setTypes(on ? types.filter((x) => x !== t) : [...types, t])}
-                      >
-                        <span className="box" aria-hidden="true">{on ? '✓' : ''}</span>
-                        {t}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              ) : null}
-            </div>
-          )}
-
-          {/* מאיפה יוצאים ואיפה מסיימים – כפתור אחד. לחיצה פותחת את שתי הבחירות */}
-          {showOrigin ? (
-          <div className="whenCard reveal">
-            <span className="label">מאיפה יוצאים?</span>
-            <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
-              <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
-              <span>
-                {originText}
-                {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
-              </span>
-            </button>
-            {!originDone ? (
-              <button type="button" className="okBtn" onClick={() => setOriginDone(true)}>
-                <Icon name="check" size={20} stroke={2.6} />
-                כן, יוצאים מכאן
-              </button>
-            ) : null}
-          </div>
           ) : null}
+
+          {/* הסעיף שנמצאים בו: רק הוא על המסך, עם מסגרת מסביב */}
+          {step !== 'mode' && !done ? (
+            <div className="cur panel" key={step}>
+              {step === 'area' ? (
+                <div className="group">
+                  <span className="label">לאיזה אזור?</span>
+                  <div className="three">
+                    {Object.keys(AREAS).map((a) =>
+                      chip(a, <><Icon name={AREA_ICON[a]} size={28} stroke={1.8} />{a}</>, area === a, () =>
+                        pick(a, () => {
+                          setArea(a);
+                          if (areaOf(region) !== a) setRegion(a); // אותו אזור גדול – הדיוק הקודם נשאר מסומן
+                        }), ' area')
+                    )}
+                  </div>
+                </div>
+              ) : null}
+              {step === 'sub' ? (
+                <div className="group">
+                  <span className="label">רוצים לדייק?</span>
+                  {chip('all', `לא, כל ה${area}`, region === area, () => pick('all', () => setRegion(area)), ' any')}
+                  <div className="wrap">{AREAS[area]?.map((r) => chip(r, r, region === r, () => pick(r, () => setRegion(r)), ' sub'))}</div>
+                </div>
+              ) : null}
+              {step === 'duration' ? (
+                <div className="group">
+                  <span className="label">כמה זמן יש לכם?</span>
+                  <div className="three">{DURATIONS.map((d) => chip(d, d, duration === d, () => pick(d, () => setDuration(d))))}</div>
+                  {mode === 'surprise' ? chip('any', 'לא משנה', false, () => pick('any', () => setDuration('')), ' any') : null}
+                </div>
+              ) : null}
+              {step === 'style' ? (
+                <div className="group">
+                  <span className="label">באיזה סגנון?</span>
+                  <div className="three">{STYLES.map((x) => chip(x, x, style === x, () => pick(x, () => setStyle(x))))}</div>
+                </div>
+              ) : null}
+              {step === 'types' ? (
+                <div className="group">
+                  <span className="label">מה בא לכם לראות?</span>
+                  <small className="subLabel">אפשר לסמן כמה. בלי סימון – הכל</small>
+                  <div className="three">
+                    {PICK_TYPES.map((x) => {
+                      const on = types.includes(x);
+                      return (
+                        <button key={x} type="button" role="checkbox" aria-checked={on} className={`chip check${on ? ' on' : ''}`} onClick={() => setTypes(on ? types.filter((y) => y !== x) : [...types, x])}>
+                          <span className="box" aria-hidden="true">{on ? '✓' : ''}</span>
+                          {x}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button type="button" className="okBtn" onClick={() => next()}>
+                    המשך
+                  </button>
+                </div>
+              ) : null}
+              {step === 'origin' ? (
+                <div className="group">
+                  <span className="label">מאיפה יוצאים?</span>
+                  <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
+                    <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
+                    <span>
+                      {originText}
+                      {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
+                    </span>
+                    <b className="chg">שינוי</b>
+                  </button>
+                  <button type="button" className="okBtn" onClick={() => next()}>
+                    <Icon name="check" size={20} stroke={2.6} />
+                    כן, יוצאים מכאן
+                  </button>
+                </div>
+              ) : null}
+              {step === 'when' ? (
+                <div className="group">
+                  <span className="label">מתי יוצאים?</span>
+                  <button type="button" className="whenBtn" onClick={() => setWhenOpen(true)} aria-haspopup="dialog">
+                    <Icon name="clock" size={18} style={{ color: 'var(--or-ink)' }} />
+                    <span>{whenLabel(date, depart)}</span>
+                    <b className="chg">שינוי</b>
+                  </button>
+                  <button type="button" className="okBtn" onClick={() => next()}>
+                    <Icon name="check" size={20} stroke={2.6} />
+                    כן, יוצאים {whenLabel(date, depart) === 'עכשיו' ? 'עכשיו' : 'בזמן הזה'}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {routeOpen ? (
             <div className="sheetBack" onClick={() => setRouteOpen(false)}>
               <div className="sheet" role="dialog" aria-modal="true" aria-label="נקודת יציאה וסיום" onClick={(e) => e.stopPropagation()}>
@@ -433,7 +444,7 @@ function NewAdventure() {
                   className="find ready"
                   onClick={() => {
                     setRouteOpen(false);
-                    setOriginDone(true);
+                    next();
                   }}
                 >
                   אישור
@@ -442,22 +453,6 @@ function NewAdventure() {
             </div>
           ) : null}
 
-          {/* מתי יוצאים: כפתור אחד ("עכשיו"). לחיצה פותחת שתי גלגלות – תאריך ושעה */}
-          {showWhen ? (
-          <div className="whenCard reveal">
-            <span className="label">מתי יוצאים?</span>
-            <button type="button" className="whenBtn" onClick={() => setWhenOpen(true)} aria-haspopup="dialog">
-              <Icon name="clock" size={18} style={{ color: 'var(--or-ink)' }} />
-              <span>{whenLabel(date, depart)}</span>
-            </button>
-            {!whenDone ? (
-              <button type="button" className="okBtn" onClick={() => setWhenDone(true)}>
-                <Icon name="check" size={20} stroke={2.6} />
-                כן, יוצאים {whenLabel(date, depart) === 'עכשיו' ? 'עכשיו' : 'בזמן הזה'}
-              </button>
-            ) : null}
-          </div>
-          ) : null}
           {whenOpen ? (
             <div className="sheetBack" onClick={() => setWhenOpen(false)}>
               <div className="sheet" role="dialog" aria-modal="true" aria-label="מתי יוצאים" onClick={(e) => e.stopPropagation()}>
@@ -472,7 +467,7 @@ function NewAdventure() {
                   className="find ready"
                   onClick={() => {
                     setWhenOpen(false);
-                    setWhenDone(true);
+                    next();
                   }}
                 >
                   אישור
@@ -481,25 +476,17 @@ function NewAdventure() {
             </div>
           ) : null}
 
-          {showFind ? (
-            <label className="newOnly reveal">
+          {done ? (
+            <label className="newOnly">
               <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
               <T k="new.newOnly" />
             </label>
           ) : null}
 
-          {/* הכפתור הוא גם פס ההתקדמות: מתמלא בכתום בכל שלב, ונפתח ללחיצה כשהכל מוכן.
-              נשאר תמיד בתחתית המסך (מעל סרגל הלשוניות) */}
-          {mode ? (
+          {/* הכפתור מופיע כשהכל מוכן, בתחתית המסך (מעל סרגל הלשוניות) */}
+          {done ? (
             <div className="findBar">
-              <button
-                type="button"
-                className={`find main${showFind && ready ? ' ready' : ''}`}
-                disabled={!(showFind && ready)}
-                onClick={find}
-                aria-label={showFind && ready ? t('new.find') : `${t('new.find')} – עוד ${left} ${left === 1 ? 'שלב' : 'שלבים'}`}
-              >
-                <span className="findFill" style={{ width: `${(doneCount / STEP_NAMES.length) * 100}%` }} aria-hidden="true" />
+              <button type="button" className={`find main${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
                 <span className="findText">{t('new.find')}</span>
               </button>
             </div>
@@ -529,21 +516,47 @@ function NewAdventure() {
         .q { margin: 0; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
         /* הפניקס: מרחף למעלה-למטה, הכנפיים מנפנפות סביב הכתפיים */
         /* הפס נשאר למעלה כל הזמן, גם כשגוללים */
-        .steps { position: sticky; top: 0; z-index: 30; display: grid; gap: 7px; margin: 0 -18px; padding: calc(10px + env(safe-area-inset-top, 0px)) 18px 10px; background: rgba(251, 248, 243, .94); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-        .stepsBar { display: flex; gap: 5px; }
-        .stepSeg { flex: 1; height: 8px; border-radius: 99px; background: #E9E2D7; transition: background .35s; }
-        .stepSeg.now { background: #F3D9BF; }
-        .stepSeg.done { background: #3FAE5A; }
-        .reveal { animation: thvReveal .35s ease-out both; }
-        @keyframes thvReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+        /* הסיכום שנבנה למעלה */
+        .screen.ask .hero { gap: 16px; }
+        .screen.ask .segBtn { padding: 9px 0; font-size: 15px; border-width: 2px; border-radius: 13px; }
+        .screen.ask .segBtn:not(.on) { border-color: var(--line); color: #5E5347; }
+        .sumRow { display: flex; align-items: center; gap: 6px; min-height: 34px; margin: -4px 0; }
+        .sumName { flex: none; font-size: 13px; color: #5E5347; }
+        .backBtn { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 11px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .backBtn span { font-size: 19px; line-height: 1; margin-top: -3px; color: var(--or-ink); }
+        .sumLine { flex: 1; min-width: 0; display: flex; white-space: nowrap; overflow-x: auto; scrollbar-width: none; font-size: 14px; }
+        .sumLine::-webkit-scrollbar { display: none; }
+        .sumHint { font-size: 13px; color: #7A6E60; }
+        .pickd { flex: none; min-height: 34px; padding: 0; border: 0; background: none; color: var(--or-ink); font-size: inherit; font-weight: 700; cursor: pointer; animation: thvPick .32s cubic-bezier(.3,1.4,.5,1); }
+        .pickd + .pickd::before { content: '·'; display: inline-block; color: #B9A994; margin: 0 .38em; }
+        .pickd.now { text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 5px; }
+        @keyframes thvPick { from { opacity: 0; transform: translateY(22px) scale(.9); } }
+        .backBtn:focus-visible, .pickd:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+        .chg { color: var(--or-ink); font-weight: 700; margin-inline-start: 4px; }
+        .screen.ask .hero .cur.panel { margin-top: 6px; scroll-margin: 90px 0 110px; animation: thvCurIn .3s ease-out; }
+        @keyframes thvCurIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+        .screen.ask .hero .cur .group { gap: 11px; }
+        .screen.ask .hero .cur .label { font-size: 19px; font-weight: 800; color: var(--ink); text-align: center; }
+        .screen.ask .hero .cur .subLabel { text-align: center; font-size: 14px; color: #5E5347; margin-top: -6px; }
+        .screen.ask .hero .cur .chip { min-height: 54px; font-size: 15px; font-weight: 700; color: var(--ink); }
+        .screen.ask .hero .cur .chip.on { color: var(--or-ink); border: 2px solid var(--or); }
+        .screen.ask .hero .cur .chip.area { min-height: 84px; font-size: 17px; }
+        .screen.ask .hero .cur .chip.sub { min-height: 44px; }
+        .screen.ask .hero .cur .chip.any { margin-top: 0; }
+        .screen.ask .hero .cur .wrap { justify-content: center; }
+        .screen.ask .hero .cur .whenBtn { min-height: 52px; font-size: 16px; color: var(--ink); }
+        @media (max-height: 700px) { .screen.ask .flyer { height: 112px; } .screen.ask .phxBtn { zoom: .57; } .screen.ask .q { font-size: 26px; } .screen.ask .hero .cur .chip.sub { min-height: 42px; padding: 5px 9px; } }
+        /* החלק שנמצאים בו: מסגרת כתומה מסביב, בלי להזיז את מה שלידו */
+        .cur { position: relative; isolation: isolate; }
+        .cur::before { content: ''; position: absolute; inset: -11px -11px; z-index: -1; border: 2.5px solid var(--or); border-radius: 20px; background: #fff; box-shadow: 0 6px 20px rgba(232,120,42,.18); animation: thvCur .3s ease-out; }
+        @keyframes thvCur { from { opacity: 0; transform: scale(1.03); } }
+        @media (prefers-reduced-motion: reduce) { .cur, .pickd, .cur::before { animation: none; } }
         /* "כן, יוצאים מכאן": כפתור כתום מלא ובולט, שברור שצריך ללחוץ עליו כדי להתקדם */
         .okBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--or); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--or-dark), 0 6px 14px rgba(232,120,42,.35); animation: okPulse 1.8s ease-in-out infinite; }
         .okBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--or-dark); animation: none; }
         .okBtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         @keyframes okPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
         @media (prefers-reduced-motion: reduce) { .okBtn { animation: none; } }
-        .okLink { justify-self: center; border: 0; background: none; color: var(--or-ink, #B4561B); font: inherit; font-size: 14px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
         .chip.any { margin-top: 8px; width: 100%; }
         .flyer { display: flex; justify-content: center; height: 196px; padding-top: 4px; }
         .phxBtn { border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -557,10 +570,8 @@ function NewAdventure() {
         .segBtn { flex: 1; border: 2.5px solid var(--or); background: #fff; border-radius: 16px; padding: 16px 0; font-weight: 800; font-size: 17px; color: var(--or-ink); cursor: pointer; }
         .segBtn.on { background: var(--or); color: #fff; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
         .segBtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-        .whenCard { display: grid; gap: 6px; }
-        .whenCard > .label { font-size: 13px; font-weight: 600; }
         /* הבחירות בתוך "הפתע אותי" / "התאמה אישית" (משך, סגנון...) – פחות בולטות מהמתג */
-        .hero .panel { background: transparent; border: 0; padding: 0; }
+        .hero .panel { background: transparent; border: 0; padding: 0; gap: 26px; }
         .hero .panel .chip { min-height: 38px; padding: 6px 8px; font-size: 13px; font-weight: 600; border-width: 1px; color: #5E5347; }
         .hero .panel .chip.on { color: var(--or-ink); font-weight: 700; }
         .hero .panel .label { font-size: 13px; font-weight: 600; }
@@ -571,7 +582,7 @@ function NewAdventure() {
         .sheetTitle { text-align: center; font-size: 17px; }
         .wheels { display: flex; gap: 8px; direction: rtl; }
         .q { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.08; text-wrap: balance; }
-        .hero { display: flex; flex-direction: column; gap: 14px; }
+        .hero { display: flex; flex-direction: column; gap: 26px; }
         /* מסך הפתיחה (עוד לא בחרו): הציפור, הכותרת והכפתורים באמצע הגובה – בלי חלל ריק למטה */
         .screen.start { min-height: 100dvh; }
         .screen.start .birdHead { flex: 1 1 auto; display: flex; flex-direction: column; }
@@ -591,7 +602,6 @@ function NewAdventure() {
         .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
         .dateIn { width: 100%; box-sizing: border-box; text-align: center; font-weight: 800; min-height: 46px; }
-        .subAreas { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 16px; background: #F4EFE7; animation: thvIn .25s ease-out; }
         .subLabel { font-size: 13px; font-weight: 800; color: #6B859A; }
         .chip.sub { font-size: 14px; min-height: 40px; }
         @keyframes thvIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -607,7 +617,6 @@ function NewAdventure() {
         .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); box-shadow: none; border-radius: 18px; padding: 12px 14px; }
         .newOnly input { width: 22px; height: 22px; accent-color: var(--or); }
         .find { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 14px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #6B6157; background: #EAE3D8; cursor: not-allowed; font-family: inherit; }
-        .findFill { position: absolute; inset-block: 0; inset-inline-start: 0; background: #F4A261; transition: width .5s ease; }
         .findText { position: relative; z-index: 1; }
         .find:not(.ready) .findText { color: #1F2A33; mix-blend-mode: normal; }
         /* כשיש מעט שורות הכפתור יושב בתחתית המסך, ולא נוצר מתחתיו חלל */
@@ -621,7 +630,6 @@ function NewAdventure() {
         /* "מצאו לי מסלול" – הכפתור הראשי של המסך: גדול, עם עומק, ופועם כשאפשר ללחוץ */
         .find.main { min-height: 66px; border-radius: 18px; font-size: 21px; font-weight: 900; border: 2.5px solid #F0C49F; }
         .find.main.ready { border-color: var(--or); background: linear-gradient(180deg, #F28C3E, #E06D1C); box-shadow: 0 5px 0 var(--or-dark), 0 10px 22px rgba(232,120,42,.45); animation: okPulse 1.8s ease-in-out infinite; }
-        .find.main.ready .findFill { display: none; }
         .find.main.ready:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--or-dark); animation: none; }
         @media (prefers-reduced-motion: reduce) { .find.main.ready { animation: none; } }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }

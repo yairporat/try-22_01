@@ -6,7 +6,7 @@ import SortList from '../../components/SortList';
 import Icon from '../../components/Icon';
 import { formatDate, lastVisit, loadVisited, visitedList } from '../../lib/visited';
 import { loadProfile } from '../../lib/profile';
-import { loadSaved, saveAdventure } from '../../lib/savedAdventures';
+import { saveAdventure } from '../../lib/savedAdventures';
 import { airKm, hasCoords } from '../../lib/travel';
 import { navBack } from '../../lib/nav';
 import { thumb } from '../../lib/img';
@@ -65,9 +65,6 @@ export default function BuildPage() {
   const open = () => router.push(href());
   const keep = () => {
     const key = `stops:${picked.join(',')}`;
-    const list = loadSaved();
-    // כבר יש 3 שמורות: מסך ההרפתקה שואל איזו להחליף
-    if (list.length >= 3 && !list.some((a) => a.key === key)) return open();
     saveAdventure({ key, title: name, href: href(), region: chosen[0]?.region || '', stops: picked.length });
     setSaved(true);
     return undefined;
