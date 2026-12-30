@@ -41,6 +41,7 @@ import { bestInsertAt } from '../../lib/waystops';
 import StopPitch, { detourText } from '../../components/StopPitch';
 import SwipeRow from '../../components/SwipeRow';
 import WeatherBox from '../../components/WeatherBox';
+import NightNote from '../../components/NightNote';
 import { loadCurrent, saveCurrent } from '../../lib/currentAdventure';
 import { navBack, resetNavTo } from '../../lib/nav';
 
@@ -198,6 +199,9 @@ function AdventurePreview() {
   const [busy, setBusy] = useState(null); // ההרפתקה שבאמצע
   const [busyOpen, setBusyOpen] = useState(false);
   useEffect(() => setBusy(activeTrip()), []);
+  // הרפתקה שבנו ממקומות שכבר היו בהם (?built=1): מקום שכבר היו בו לא שווה מטבעות. מקום חדש שנוסף – כן
+  const built = params.get('built') === '1';
+  const withCoins = (stops) => (built ? stops.map((s) => (loadVisited()[s.id] ? { ...s, noCoins: true } : s)) : stops);
   const handleStart = async () => {
     const mid = activeTrip();
     if (mid) {
@@ -232,7 +236,7 @@ function AdventurePreview() {
     }
     if (invite) rememberGroup(invite, adventure.title);
     try {
-      localStorage.setItem('thv-trip', JSON.stringify({ adventure, runId, current: 0, verified: {}, startedAt: Date.now(), invite: invite || null }));
+      localStorage.setItem('thv-trip', JSON.stringify({ adventure: { ...adventure, stops: withCoins(adventure.stops) }, runId, current: 0, verified: {}, startedAt: Date.now(), invite: invite || null }));
     } catch {}
     router.push('/adventure/go');
   };
@@ -251,6 +255,7 @@ function AdventurePreview() {
     const key = `stops:${stopIdsKey}`;
     const q = new URLSearchParams({ pick: stopIdsKey, title: adventure.title || 'ההרפתקה שלי' });
     for (const k of ['region', 'style', 'duration']) if (adventure[k]) q.set(k, adventure[k]);
+    for (const k of ['built', 'elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // גם נקודת הסיום נשמרת
     const item = { key, title: adventure.title, href: `/adventure?${q.toString()}`, region: adventure.region, stops: adventure.stops.length };
     saveAdventure(item, savedKeyRef.current);
     savedKeyRef.current = key;
@@ -275,6 +280,7 @@ function AdventurePreview() {
     }
     if (params.get('depart')) q.set('depart', params.get('depart'));
     if (params.get('date')) q.set('date', params.get('date'));
+    if (params.get('night') === '1') q.set('night', '1');
     for (const k of ['elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // נקודת סיום אחרת
     if (params.get('newOnly') === '1') {
       const seen = Object.keys(loadVisited());
@@ -465,6 +471,23 @@ function AdventurePreview() {
     }
     router.push(`/new?${q.toString()}`);
   };
+  // "לשנות יום" (כשלא נשאר אור): אותו חיפוש בדיוק, ביום ובשעה החדשים
+  const changeDay = (date, depart) => {
+    const q = new URLSearchParams(query);
+    q.delete('night');
+    q.set('date', date);
+    if (depart) q.set('depart', depart);
+    else q.delete('depart');
+    q.set('t', Date.now().toString(36));
+    router.replace(`/adventure?${q}`);
+  };
+  // "לצאת גם בחושך": אותו חיפוש, בלי הבדיקה של אור היום
+  const goNight = () => {
+    const q = new URLSearchParams(query);
+    q.set('night', '1');
+    q.set('t', Date.now().toString(36));
+    router.replace(`/adventure?${q}`);
+  };
   const pickSuggestion = (sug) => {
     resetNavTo('/'); // "חזרה" מההמלצה – למסך הבית
     // עוברים בדיוק להרפתקה שהוצעה (אותן תחנות)
@@ -490,6 +513,9 @@ function AdventurePreview() {
         adventure={adventure}
         onPick={pickSuggestion}
         onChooseOther={chooseOther}
+        date={params.get('date') || israelToday()}
+        onDay={changeDay}
+        onNight={goNight}
         onOriginChange={() => setOriginVersion((v) => v + 1)}
         onClose={accept}
       />
@@ -556,6 +582,7 @@ function AdventurePreview() {
           include={params.get('untimed') === '1' ? adventure.stops.find((s) => s.id === params.get('id'))?.name : ''}
           date={params.get('date')}
           depart={params.get('depart')}
+          night={params.get('night') === '1'}
           onUnlock={() => {
             setAdventure({ ...adventure, purchased: true });
             window.scrollTo(0, 0);
@@ -657,10 +684,14 @@ function AdventurePreview() {
       {/* כמה נקודות ההרפתקה שווה – לפי התחנות (ברגוע 20 · קצת מזיעים 30 · באים לעבוד 40). משתנה כשמורידים או מחליפים תחנה */}
       <div style={st.points} role="status" aria-live="polite">
         <img src="/coin.png" alt="" style={st.pointsCoin} />
-        <span style={{ flex: 1 }}>כמה מרוויחים בהרפתקה</span>
-        <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(adventure.stops)}</bdi></b>
+        <span style={{ flex: 1 }}>
+          כמה מרוויחים בהרפתקה
+          {built ? <small style={{ display: 'block', fontWeight: 400, fontSize: 13, color: '#6B6157' }}>על מקומות שכבר הייתם בהם לא מקבלים מטבעות שוב</small> : null}
+        </span>
+        <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(withCoins(adventure.stops))}</bdi></b>
       </div>
 
+      {params.get('night') === '1' ? <NightNote /> : null}
       <WeatherBox stops={adventure.stops} date={params.get('date')} depart={params.get('depart')} minutes={total} />
 
 
@@ -722,7 +753,7 @@ function AdventurePreview() {
               <small style={st.stopType}>
                 <TypeIcon type={s.type} /> {s.type}
                 {s.onTheWay ? <span style={st.onWay}>תחנה בדרך</span> : null}
-                <span style={st.stopPts}>+{stopPoints(s)}</span>
+                {stopPoints(withCoins([s])[0]) ? <span style={st.stopPts}>+{stopPoints(s)}</span> : null}
               </small>
               {visited[s.id] ? <small style={st.beenHere}>ביקרת כאן כבר</small> : null}
               {/* לקרוא על התחנה: תמונות, תיאור, איך מגיעים. לחיצה בכל מקום על התחנה פותחת */}

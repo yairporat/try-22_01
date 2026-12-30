@@ -867,7 +867,7 @@ function Profile({ profile, onChange }) {
                 <b style={st.itemTitle}>{h.reason}</b>
                 <span style={st.itemDate}>{formatDate(h.date)}</span>
               </div>
-              <span style={st.plus} dir="ltr">+{h.amount}</span>
+              {h.amount ? <span style={st.plus} dir="ltr">+{h.amount}</span> : null}
             </li>
           ))}
         </ul>

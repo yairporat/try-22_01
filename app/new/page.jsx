@@ -18,6 +18,7 @@ import WheelPicker from '../../components/WheelPicker';
 import { originLabel } from '../../lib/origin';
 import { AREAS, areaOf, isArea, normalizeRegion } from '../../lib/regions';
 import { israelToday } from '../../lib/traffic';
+import { DATE_ITEMS, timeItems, whenLabel } from '../../lib/when';
 import OriginPicker from '../../components/OriginPicker';
 import EndPicker from '../../components/EndPicker';
 import TabBar from '../../components/TabBar';
@@ -25,35 +26,6 @@ import { T, useSite } from '../../components/Site';
 import HomeBird from '../../components/HomeBird';
 
 const AREA_ICON = { צפון: 'mountain', מרכז: 'waves', דרום: 'dune' };
-// הגלגלות: 30 הימים הקרובים, ושעות (ביום של היום – גם "עכשיו", ורק שעות שעוד לא עברו)
-const DAY = 24 * 60 * 60 * 1000;
-const dayLabel = (iso) => {
-  const t = israelToday();
-  if (iso === t) return 'היום';
-  if (iso === new Date(new Date(`${t}T12:00:00`).getTime() + DAY).toISOString().slice(0, 10)) return 'מחר';
-  return new Date(`${iso}T12:00:00`).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' });
-};
-const DATE_ITEMS = () => {
-  const t = new Date(`${israelToday()}T12:00:00`).getTime();
-  return Array.from({ length: 30 }, (_, i) => {
-    const iso = new Date(t + i * DAY).toISOString().slice(0, 10);
-    return { value: iso, label: dayLabel(iso) };
-  });
-};
-const timeItems = (date) => {
-  const today = date === israelToday();
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const list = TIMES.filter((x) => !today || Number(x.slice(0, 2)) * 60 + Number(x.slice(3)) > nowMin).map((x) => ({ value: x, label: x }));
-  return [{ value: '', label: today ? 'עכשיו' : 'בבוקר (08:00)' }, ...list];
-};
-const whenLabel = (date, depart) => {
-  const today = date === israelToday();
-  if (today && !depart) return 'עכשיו';
-  return `${dayLabel(date)} · ${depart || '08:00'}`;
-};
-const TIMES = [];
-for (let m = 5 * 60; m <= 18 * 60; m += 30) TIMES.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`);
 
 export default function NewAdventurePage() {
   return (

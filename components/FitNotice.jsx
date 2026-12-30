@@ -10,11 +10,18 @@ import { loadOriginChoice } from '../lib/origin';
 import { T, useSite } from './Site';
 import Suggestion from './Suggestion';
 import MessageBox, { MSG_TEXT } from './MessageBox';
+import WheelPicker from './WheelPicker';
+import { DATE_ITEMS, timeItems } from '../lib/when';
+import { israelToday } from '../lib/traffic';
 
-export default function FitNotice({ adventure, onPick, onChooseOther, onOriginChange, onClose }) {
+export default function FitNotice({ adventure, onPick, onChooseOther, onOriginChange, onClose, date, onDay, onNight }) {
   const { t } = useSite();
   const [originOpen, setOriginOpen] = useState(false);
   const fit = adventure.fit;
+  const [stay, setStay] = useState(false); // לא נשאר אור, ובחרו לראות מקום אחר שעוד מספיקים
+  const [dayOpen, setDayOpen] = useState(false); // בוחרים יום אחר
+  const [day, setDay] = useState(() => DATE_ITEMS().find((x) => x.value > (date || israelToday()))?.value || DATE_ITEMS()[1].value);
+  const [hour, setHour] = useState('');
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && fit?.reason === 'over' && onClose();
@@ -43,6 +50,46 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
     );
   }
   const s = fit.suggestion;
+  // מאוחר ולא נשאר אור: קודם שואלים – לצאת גם בחושך, לבחור מקום אחר, או לצאת ביום אחר
+  if (fit.late && onDay && !stay) {
+    const today = !date || date === israelToday();
+    const still = s && (!s.date || s.date === date || (today && s.date === israelToday())); // יש משהו שעוד אפשר באותו יום
+    if (dayOpen)
+      return (
+        <MessageBox
+          full
+          icon="clock"
+          title="לאיזה יום לשנות?"
+          label="בחירת יום אחר"
+          actions={[
+            { label: 'לחפש הרפתקה ליום הזה', onClick: () => onDay(day, hour) },
+            { label: 'חזרה', onClick: () => setDayOpen(false), soft: true },
+          ]}
+        >
+          <div style={{ display: 'flex', gap: 8, direction: 'rtl' }}>
+            <WheelPicker label="תאריך" items={DATE_ITEMS().filter((x) => x.value !== israelToday())} value={day} onChange={setDay} />
+            <WheelPicker label="שעה" items={timeItems(day)} value={hour} onChange={setHour} />
+          </div>
+        </MessageBox>
+      );
+    return (
+      <MessageBox
+        full
+        icon="clock"
+        title="מאוחר, ולא נשאר מספיק אור"
+        label="לא נשאר מספיק אור יום"
+        actions={[
+          { label: 'לצאת גם בחושך', onClick: onNight },
+          // יש מקום אחר שעוד מספיקים באור – מציעים אותו. אחרת חוזרים לבחירות
+          { label: 'לבחור מקום אחר', onClick: still ? () => setStay(true) : onChooseOther, soft: true },
+          { label: 'לצאת ביום אחר', onClick: () => setDayOpen(true), soft: true },
+        ]}
+      >
+        <p style={MSG_TEXT}>{fit.why.split('. השקיעה').length > 1 ? `השקיעה${fit.why.split('. השקיעה')[1]}` : fit.why.replace(/, ואנחנו.*/, '.')} מה תרצו לעשות?</p>
+        <p style={{ ...MSG_TEXT, fontSize: 14 }}>בחושך קשה לראות את השביל. אם יוצאים – עם פנס, ולא לבד.</p>
+      </MessageBox>
+    );
+  }
   const empty = fit.reason === 'empty' || !adventure.stops.length;
   const what =
     !s
@@ -69,12 +116,14 @@ export default function FitNotice({ adventure, onPick, onChooseOther, onOriginCh
     <>
       <MessageBox
         full
-        title={<T k="nofit.title" as="span" />}
-        label={t('nofit.title')}
+        title={stay && s ? 'זו ההרפתקה שמתאימה' : <T k="nofit.title" as="span" />}
+        label={stay && s ? 'זו ההרפתקה שמתאימה' : t('nofit.title')}
         actions={[s ? { label: t('nofit.toSuggestion'), onClick: () => onPick(s) } : null, { label: t('nofit.other'), onClick: onChooseOther, soft: !!s }]}
       >
         <p style={MSG_TEXT}>
-          {fit.why
+          {stay && s
+            ? 'הכי קרובה למה שביקשתם, ובאור יום:'
+            : fit.why
             ? `${fit.why}${s ? ' הנה הכי קרובה למה שביקשתם:' : ''}`
             : fit.reason === 'corridor'
             ? `לא מצאנו הרפתקה לאורך הדרך ל${adventure.plan?.end?.label || 'נקודת הסיום'} שנכנסת בזמן ובסגנון שבחרתם.${s ? ' הנה הכי קרובה:' : ' נסו משך ארוך יותר או סגנון אחר.'}`
