@@ -3,7 +3,7 @@ import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGI
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
 import { similarAdventures, asSuggestion, keyOf } from '../../../lib/similar';
 import { notOffered } from '../../../lib/offer';
-import { closedThatDay, dayProblems, dayWhy, tooLate } from '../../../lib/daylight';
+import { closedThatDay, dayProblems as problemsOf, dayWhy as whyOf, notAtNight, tooLate as lateAt } from '../../../lib/daylight';
 import { aroundPlace } from '../../../lib/aroundPlace';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
@@ -40,6 +40,11 @@ export async function GET(request) {
   }
 
   const q = request.nextUrl.searchParams;
+  // ?night=1: שאלנו, והמטייל בחר לצאת גם בחושך. בודקים רק שהמקום פתוח, ובלי מקומות קשים ושמורות (notAtNight)
+  const night = q.get('night') === '1';
+  const dayProblems = (stops, plan) => problemsOf(stops, plan).filter((x) => !night || x.kind !== 'dark');
+  const tooLate = (at) => !night && lateAt(at);
+  const dayWhy = (at, kinds) => (night ? 'לא מצאנו עכשיו מקום פתוח שמתאים גם לחושך.' : whyOf(at, kinds));
   // נקודת היציאה (המיקום שלי או עיר), אם ידועה
   const olat = Number(q.get('olat'));
   const olng = Number(q.get('olng'));
@@ -86,6 +91,7 @@ export async function GET(request) {
   const wx = chosen ? new Map() : await weatherFor(places, departAt, tripMinutes, (p) => around.includes(p.region)).catch(() => new Map());
   const off = notOffered(places, departAt); // מקומות בדיקה, מחוץ לעונה, או סגורים ביום הזה (lib/offer.js)
   if (wanted && closedThatDay(wanted, departAt)) return Response.json({ error: `${wanted.name}: מותר לבקר כאן רק בשישי ובשבת. נסו שוב בסוף השבוע.` }, { status: 400 });
+  if (night) off.never.push(...places.filter((p) => notAtNight(p)).map((p) => p.id));
   const offer = places.filter((p) => p === wanted || !off.never.includes(p.id));
   const risky = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id), ...off.never])]; // מסוכן או לא מוצע – אף פעם
   const unpleasant = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id), ...off.later])]; // רק אם אין טוב יותר
@@ -114,7 +120,7 @@ export async function GET(request) {
     const way = new Map(a.stops.map((s) => [s.id, s]));
     return { ...a, stops: best.stops.map((s) => way.get(s.id)), plan: best.plan, totalMinutes: best.totalMinutes, ...(a.fit ? { fit: { ...a.fit, totalMinutes: best.plan.totalMinutes, overMinutes: 0 } } : null) };
   };
-  const nothing = (a, at) => ({ ...a, stops: [], surprise: undefined, styleFallback: undefined, fit: { ...a.fit, fits: false, reason: 'empty', overMinutes: 0, limitMinutes: a.fit?.limitMinutes || tripMinutes, suggestion: null, why: dayWhy(at, dayIssue || undefined) } });
+  const nothing = (a, at) => ({ ...a, stops: [], surprise: undefined, styleFallback: undefined, fit: { ...a.fit, fits: false, reason: 'empty', overMinutes: 0, limitMinutes: a.fit?.limitMinutes || tripMinutes, suggestion: null, why: dayWhy(at, dayIssue || undefined), late: !night && (!dayIssue || dayIssue.includes('dark')) } }); // late – לא נשאר אור: קודם שואלים אם לשנות יום
   // בונה הרפתקה שכולה באור יום ובשעות הפתיחה: משנה סדר, ואם לא מספיק – מחליפה את המקומות שלא מתאימים
   const buildSafe = (choice, to = end, tries = 6) => {
     const at = choice.departAt || departAt;
@@ -651,11 +657,20 @@ export async function GET(request) {
   if (origin && !base.untimed) adv = await inRealTime(adv, (a) => realTimes(a.plan, origin, a.stops, end, departAt), (slack, i) => build({ ...base, region: i < 3 || !subs.length ? adv.region : subs[i % subs.length], style: adv.style || base.style, slack, noSuggestion: true, noFallback: true }), (a, at) => {
       noted(['dark']);
       return nothing(a, at);
-    });
+    }, dayProblems);
   // לא נמצאה הרפתקה ואין המלצה – מביאים את הכי דומה
   const none = !adv.stops?.length || (adv.fit && !adv.fit.fits && adv.fit.reason !== 'over');
   if (none) {
-    const [rec] = await similar(base, askedRegions, 1, adv.fit?.reason === 'far'); // האזור רחוק מדי לזמן – הזמן קודם, ומחפשים קרוב יותר
+    // "הפתע אותי": לא בחרו אזור או סגנון, אז כל הרפתקה קרובה טובה – ואין "מה שונה" באזור ובסגנון
+    const any = base.mode === 'surprise' && !wanted;
+    const [rec] = await similar(base, any ? [] : askedRegions, 1, adv.fit?.reason === 'far'); // האזור רחוק מדי לזמן – הזמן קודם, ומחפשים קרוב יותר
+    if (rec && any) rec.diffs = rec.diffs.filter((d) => !d.startsWith('בסגנון') && !(d.startsWith('הרפתקה של') && !base.duration));
+    // נמצאה בדיוק מה שביקשו (באותו יום, בלי שום הבדל) – זו ההרפתקה, ולא "לא נמצאה"
+    if (rec && !rec.diffs.length && !rec.extra) {
+      const ids = rec.a.stops.map((x) => x.id);
+      region = rec.a.region || region;
+      return withWay({ ...rec.a, fit: null, styleFallback: undefined, realPlan: rec.a.plan, ...(any ? { chosen: base.duration, surprise: { region: rec.a.region, anchor: ids[0], combo: [...ids].sort().join('+'), count: ids.length } } : null) });
+    }
     if (rec) adv = { ...adv, fit: { reason: 'empty', ...adv.fit, fits: false, suggestion: asSuggestion(rec, rec.extra) } };
   }
   return withWay(adv);
@@ -663,7 +678,7 @@ export async function GET(request) {
 
 // המנוע בוחר תחנות לפי הערכת נסיעה. כאן בודקים בזמני הנסיעה האמיתיים, ואם ההרפתקה חורגת מהזמן שבחרו –
 // בונים שוב בתוך פחות זמן (עד 3 פעמים). אם אי אפשר – לוקחים את הכי קצרה, ושואלים את המשתמש (fit: over)
-async function inRealTime(adv, real, again, nothing) {
+async function inRealTime(adv, real, again, nothing, dayProblems) {
   const limit = adv?.fit ? adv.fit.limitMinutes : adv?.surprise && adv.plan?.origin ? durationLimit(adv.chosen) : null;
   if (!limit || !adv.stops?.length) return adv;
   if (adv.fit && !adv.fit.fits) {

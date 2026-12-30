@@ -7,14 +7,14 @@ import Icon from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES } from '../lib/origin';
 
-export default function EndPicker({ value, onChange }) {
+export default function EndPicker({ value, onChange, label = 'מסיימים ב:' }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" style={s.row} onClick={() => setOpen(true)} aria-haspopup="dialog">
         <Icon name="flag" size={16} style={{ color: '#B4561B' }} />
-        <span style={s.muted}>מסיימים ב:</span>
-        <b style={s.value}>{value ? value.label : 'חוזרים לנקודת היציאה'}</b>
+        <span style={s.muted}>{label}</span>
+        <b style={s.value}>{value ? value.label : label.startsWith('חוזרים') ? 'נקודת היציאה' : 'חוזרים לנקודת היציאה'}</b>
         <span style={s.change}>שינוי</span>
       </button>
       {open && (

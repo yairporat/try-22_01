@@ -11,17 +11,24 @@ import { airKm, hasCoords } from '../../lib/travel';
 import { navBack } from '../../lib/nav';
 import { thumb } from '../../lib/img';
 import { useRouter } from '../../lib/slideRouter';
+import OriginPicker from '../../components/OriginPicker';
+import EndPicker from '../../components/EndPicker';
+import { resolveOrigin } from '../../lib/origin';
 
 const MAX = 6;
 
-// הסדר הקצר ביותר בין המקומות (עד 6 – בודקים את כל האפשרויות)
-function shortest(list) {
-  if (list.length < 3 || !list.every(hasCoords)) return list;
+// הסדר הקצר ביותר בין המקומות (עד 6 – בודקים את כל האפשרויות), מנקודת היציאה ועד נקודת החזרה
+function shortest(list, from, to) {
+  if (list.length < 2 || !list.every(hasCoords)) return list;
   let best = { km: Infinity, order: list };
   const walk = (order, left, km) => {
     if (km >= best.km) return;
-    if (!left.length) best = { km, order };
-    left.forEach((p, i) => walk([...order, p], left.filter((_, j) => j !== i), km + (order.length ? airKm(order[order.length - 1], p) : 0)));
+    if (!left.length) {
+      const all = km + (to ? airKm(order[order.length - 1], to) : 0);
+      if (all < best.km) best = { km: all, order };
+      return;
+    }
+    left.forEach((p, i) => walk([...order, p], left.filter((_, j) => j !== i), km + (order.length ? airKm(order[order.length - 1], p) : from ? airKm(from, p) : 0)));
   };
   walk([], list, 0);
   return best.order;
@@ -33,6 +40,7 @@ export default function BuildPage() {
   const [picked, setPicked] = useState([]); // מזהים, לפי הסדר
   const [title, setTitle] = useState('');
   const [saved, setSaved] = useState(false);
+  const [end, setEnd] = useState(null); // נקודת החזרה. null – חוזרים לנקודת היציאה
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -58,9 +66,18 @@ export default function BuildPage() {
   };
   const name = title.trim() || 'ההרפתקה שלי';
   const href = () => {
-    const q = new URLSearchParams({ pick: picked.join(','), title: name });
+    const q = new URLSearchParams({ pick: picked.join(','), title: name, built: '1' });
+    if (end) {
+      q.set('elat', end.lat.toFixed(5));
+      q.set('elng', end.lng.toFixed(5));
+      q.set('elabel', end.label);
+    }
     if (chosen[0]?.region) q.set('region', chosen[0].region);
     return `/adventure?${q}`;
+  };
+  const sortShort = async () => {
+    const from = await resolveOrigin(undefined, 3000).catch(() => null);
+    change(shortest(chosen, from, end || from).map((p) => p.id));
   };
   const open = () => router.push(href());
   const keep = () => {
@@ -76,7 +93,7 @@ export default function BuildPage() {
         <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה">›</button>
         <h1 style={st.h1}>בונים הרפתקה</h1>
       </header>
-      <p style={st.lead}>בחרו עד {MAX} מקומות שכבר הייתם בהם. אפשר לחזור אליהם, או לקחת לשם חברים.</p>
+      <p style={st.lead}>בחרו עד {MAX} מקומות שכבר הייתם בהם. אפשר לחזור אליהם, או לקחת לשם חברים. על מקומות שכבר הייתם בהם לא מקבלים מטבעות שוב.</p>
 
       {error ? <p role="alert" style={st.err}>{error}</p> : null}
       {!places && !error ? <p style={st.lead}>טוען...</p> : null}
@@ -95,10 +112,14 @@ export default function BuildPage() {
             שם ההרפתקה
             <input value={title} onChange={(e) => { setTitle(e.target.value); setSaved(false); }} maxLength={50} placeholder="ההרפתקה שלי" style={st.input} />
           </label>
+          <div style={st.route}>
+            <OriginPicker onChange={() => setSaved(false)} />
+            <EndPicker value={end} onChange={(v) => { setEnd(v); setSaved(false); }} label="חוזרים ל:" />
+          </div>
           <SortList items={chosen} onChange={change} onRemove={(id) => change(picked.filter((x) => x !== id))} />
           {chosen.length > 1 ? <small style={st.hint}>גוררים מקום למעלה או למטה כדי לשנות את הסדר.</small> : null}
-          {chosen.length > 2 ? (
-            <button type="button" style={st.soft} onClick={() => change(shortest(chosen).map((p) => p.id))}>
+          {chosen.length > 1 ? (
+            <button type="button" style={st.soft} onClick={sortShort}>
               <Icon name="route" size={18} /> לסדר לפי הדרך הקצרה
             </button>
           ) : null}
@@ -150,6 +171,7 @@ const st = {
   box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 20, padding: 14, display: 'grid', gap: 12 },
   label: { display: 'grid', gap: 6, fontWeight: 700, fontSize: 14 },
   input: { font: 'inherit', fontSize: 16, fontWeight: 400, padding: '12px 14px', borderRadius: 14, border: '1.5px solid #E6DED2', background: '#FBF8F3', color: 'inherit', width: '100%', boxSizing: 'border-box' },
+  route: { display: 'grid', justifyItems: 'start', background: '#FBF8F3', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '2px 6px' },
   hint: { color: '#6B6157', fontSize: 14, marginTop: -6 },
   soft: { minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   warn: { margin: 0, background: '#FFF8EC', border: '1px solid #F1D9B5', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5 },
