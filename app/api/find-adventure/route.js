@@ -3,7 +3,7 @@ import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGI
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
 import { similarAdventures, asSuggestion, keyOf } from '../../../lib/similar';
 import { notOffered } from '../../../lib/offer';
-import { closedThatDay, dayProblems as problemsOf, dayWhy as whyOf, notAtNight, tooLate as lateAt } from '../../../lib/daylight';
+import { closedThatDay, darkNote, dayProblems as problemsOf, dayWhy as whyOf, notAtNight, tooLate as lateAt } from '../../../lib/daylight';
 import { aroundPlace } from '../../../lib/aroundPlace';
 import { getLearning } from '../../../lib/learning';
 import { loadPlaces, loadCurated } from '../../../lib/places';
@@ -40,7 +40,7 @@ export async function GET(request) {
   }
 
   const q = request.nextUrl.searchParams;
-  // ?night=1: שאלנו, והמטייל בחר לצאת גם בחושך. בודקים רק שהמקום פתוח, ובלי מקומות קשים ושמורות (notAtNight)
+  // ?night=1: לא נשאר אור להרפתקה כזאת, אז נותנים אותה גם בחושך, עם הערה (darkNote). בודקים רק שהמקום פתוח, ובלי מקומות קשים ושמורות (notAtNight)
   const night = q.get('night') === '1';
   const dayProblems = (stops, plan) => problemsOf(stops, plan).filter((x) => !night || x.kind !== 'dark');
   const tooLate = (at) => !night && lateAt(at);
@@ -291,7 +291,7 @@ export async function GET(request) {
       }
       if (vals.length) scores = { average: Math.round((vals.reduce((x, y) => x + y, 0) / vals.length) * 10) / 10 };
     } catch {}
-    return Response.json({ ...adv, stops, wayStops, route, scores });
+    return Response.json({ ...adv, stops, wayStops, route, scores, ...(stops.length ? darkNote(stops, adv.plan) : null), ...(night ? { night: true } : null) });
   };
 
   const typesParam = (q.get('types') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4);
@@ -670,6 +670,13 @@ export async function GET(request) {
       const ids = rec.a.stops.map((x) => x.id);
       region = rec.a.region || region;
       return withWay({ ...rec.a, fit: null, styleFallback: undefined, realPlan: rec.a.plan, ...(any ? { chosen: base.duration, surprise: { region: rec.a.region, anchor: ids[0], combo: [...ids].sort().join('+'), count: ids.length } } : null) });
+    }
+    // לא נשאר מספיק אור: אותו חיפוש בלי הגבלת האור. ההרפתקה מוצגת עם הערה שהיא נכנסת לחושך
+    if (adv.fit?.late) {
+      const url = new URL(request.nextUrl);
+      url.searchParams.set('night', '1');
+      const dark = await (await GET({ nextUrl: url })).json();
+      if (!dark.error && !dark.noFresh) return Response.json(dark);
     }
     if (rec) adv = { ...adv, fit: { reason: 'empty', ...adv.fit, fits: false, suggestion: asSuggestion(rec, rec.extra) } };
   }
