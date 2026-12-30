@@ -7,6 +7,7 @@ import SplashHide from '../components/SplashHide';
 import LockNotice from '../components/LockNotice';
 import PersonalInbox from '../components/PersonalInbox';
 import Lying from '../components/Lying';
+import KeyboardRoom from '../components/KeyboardRoom';
 import SlideStage from '../components/SlideStage';
 
 // תמונות פתיחה לאייפון (כשנכנסים מהאייקון במסך הבית): הציפור ומתחתיה THV קטן
@@ -108,6 +109,7 @@ export default function RootLayout({ children }) {
         <LockNotice />
         <AppInstall />
         <Lying />
+        <KeyboardRoom />
         <SiteProvider>{children}</SiteProvider>
       </body>
     </html>

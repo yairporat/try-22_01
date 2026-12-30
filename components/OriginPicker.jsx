@@ -135,7 +135,7 @@ const s = {
   sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '85dvh', overflowY: 'auto', borderRadius: '26px 26px 0 0', padding: '10px 18px calc(18px + env(safe-area-inset-bottom))', display: 'grid', gap: 12, boxSizing: 'border-box', color: '#1F2A33' },
   handle: { width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' },
   h2: { margin: 0, fontSize: 19, fontWeight: 700, textAlign: 'center' },
-  input: { font: 'inherit', fontSize: 16, padding: '12px 14px', borderRadius: 14, border: '1px solid #D5DFEB', width: '100%', boxSizing: 'border-box' },
+  input: { font: 'inherit', fontSize: 16, padding: '12px 14px', borderRadius: 14, border: '1px solid #D5DFEB', width: '100%', boxSizing: 'border-box', position: 'sticky', top: 0, zIndex: 1, background: '#fff' },
   list: { display: 'grid', gap: 8 },
   opt: { display: 'grid', gap: 2, textAlign: 'start', background: '#F6F9FC', border: '2px solid transparent', borderRadius: 14, padding: '10px 12px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: font, color: '#1F2A33' },
   optOn: { borderColor: '#EE7A16', background: '#FFF0DF' },
