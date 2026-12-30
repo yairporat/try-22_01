@@ -487,7 +487,8 @@ export async function GET(request) {
     const shownAt = shown[0]?.a.plan?.departAt || departAt; // המלצה ליום אחר – התחזית של אותו יום
     const exactWx = await weatherFor([...new Map(shown.flatMap(({ a }) => a.stops).map((s) => [s.id, s])).values()], shownAt, tripMinutes).catch(() => new Map());
     const options = shown.map(({ a, scores, diffs, extra }) => ({
-      diffs: diffs || [],
+      // הזמן שכתוב כאן הוא הזמן שמוצג בכרטיס (אחרי שנמדד בכבישים)
+      diffs: (diffs || []).map((d) => (/כולל נסיעות$/.test(d) && a.plan?.origin ? `כ-${formatMinutes(a.plan.totalMinutes)} כולל נסיעות` : d)),
       ...extra, // date – ביום אחר, roundTrip – הלוך וחזור במקום נקודת סיום אחרת
       ids: a.stops.map((s) => s.id),
       title: a.title,
