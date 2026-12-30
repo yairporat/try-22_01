@@ -742,14 +742,14 @@ function Profile({ profile, onChange }) {
       {/* הרפתקאות שהמנהל שלח במיוחד אליי */}
       <PersonalList />
 
-      {/* ההרפתקאות השמורות – 3 משבצות */}
+      {/* ההרפתקאות השמורות – כולן, ולפחות 3 משבצות */}
       <section style={{ display: 'grid', gap: 8 }}>
         <div style={st.rowHead}>
           <h2 style={st.h2}>ההרפתקאות השמורות</h2>
-          <small style={st.tileLbl}>{saved.length} מתוך 3</small>
+          <small style={st.tileLbl}>{saved.length || ''}</small>
         </div>
         <div style={st.slots}>
-          {[0, 1, 2].map((i) => {
+          {Array.from({ length: Math.max(3, saved.length) }, (_, i) => {
             const a = saved[i];
             if (!a)
               return (
@@ -761,7 +761,7 @@ function Profile({ profile, onChange }) {
             return (
               <div key={a.key} style={st.slot}>
                 <button type="button" style={st.slotOpen} onClick={() => router.push(a.href)}>
-                  <span style={{ ...st.slotTop, background: SLOT_COLORS[i] }} aria-hidden="true">
+                  <span style={{ ...st.slotTop, background: SLOT_COLORS[i % SLOT_COLORS.length] }} aria-hidden="true">
                     <Icon name="route" size={24} />
                   </span>
                   <b style={st.slotTitle}>{a.title}</b>

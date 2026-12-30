@@ -15,9 +15,8 @@ import AdventureRouteMap from '../../components/AdventureRouteMap';
 import TypeIcon from '../../components/TypeIcon';
 import GalleryModal from '../../components/GalleryModal';
 import { isFavorite, toggleFavorite } from '../../lib/favorites';
-import { loadSaved, removeSaved, saveAdventure } from '../../lib/savedAdventures';
+import { saveAdventure } from '../../lib/savedAdventures';
 
-const MAX_SAVED = 3; // אפשר לשמור עד 3 הרפתקאות
 import Timeline from '../../components/Timeline';
 import AdventureTeaser from '../../components/AdventureTeaser';
 import FitNotice from '../../components/FitNotice';
@@ -62,7 +61,6 @@ function AdventurePreview() {
   const [moreText, setMoreText] = useState(false);
   const [gallery, setGallery] = useState(null); // מספר התמונה שפתוחה בגלריה
   const [openPlace, setOpenPlace] = useState(null); // תחנה שפתוחים עליה הפרטים
-  const [savedFull, setSavedFull] = useState(null); // כבר 3 הרפתקאות שמורות – הרשימה שלהן
   const inviteRef = useRef(null);
   const [inviteVisible, setInviteVisible] = useState(false); // האזור של הזמנת המשתמשים על המסך – אז מסתירים את הכפתור הצף
   useEffect(() => {
@@ -245,7 +243,6 @@ function AdventurePreview() {
   const [visited, setVisited] = useState({}); // מקומות שכבר ביקרתי – מסומנים בקטן
   useEffect(() => setVisited(loadVisited()), []);
   const savedKeyRef = useRef(null);
-  const [pendingSave, setPendingSave] = useState(null); // הרפתקה שמחכה לשמירה עד שבוחרים איזו להחליף
   // הרפתקה שבחרו ("קנו") – נשמרת ב"ההרפתקאות שלי" (בפרופיל), כדי שאפשר יהיה לחזור אליה
   const ownAdventure = !!adventure?.purchased && !adventure?.curatedId && !params.get('curated');
   const stopIdsKey = adventure?.stops?.map((s) => s.id).join(',') || '';
@@ -255,19 +252,12 @@ function AdventurePreview() {
     const q = new URLSearchParams({ pick: stopIdsKey, title: adventure.title || 'ההרפתקה שלי' });
     for (const k of ['region', 'style', 'duration']) if (adventure[k]) q.set(k, adventure[k]);
     const item = { key, title: adventure.title, href: `/adventure?${q.toString()}`, region: adventure.region, stops: adventure.stops.length };
-    // אפשר לשמור עד 3. הרפתקה חדשה כשכבר יש 3 – צריך לבחור איזו להחליף (גם כשבחרו אחת מ-3 האפשרויות)
-    const list = loadSaved();
-    const known = list.some((a) => a.key === key || (savedKeyRef.current && a.key === savedKeyRef.current));
-    if (!known && list.length >= MAX_SAVED) {
-      setSavedFull(list);
-      setPendingSave(item);
-      return;
-    }
     saveAdventure(item, savedKeyRef.current);
     savedKeyRef.current = key;
   }, [ownAdventure, stopIdsKey, adventure?.title]); // eslint-disable-line react-hooks/exhaustive-deps
-  // "חזרה" מהרפתקה שבחרו – קודם שואלים אם לצאת (ההרפתקה נשמרת)
-  const goBack = () => (ownAdventure ? setConfirmExit(true) : navBack(router));
+  // "חזרה" מהרפתקה – קודם שואלים אם לצאת. (הרפתקה מומלצת תמיד אפשר לפתוח שוב, אז שם פשוט חוזרים)
+  const fixed = !!adventure?.curatedId || !!params.get('curated');
+  const goBack = () => (adventure && !fixed ? setConfirmExit(true) : navBack(router));
 
   const notify = (msg) => {
     setToast(msg);
@@ -525,65 +515,17 @@ function AdventurePreview() {
     );
   }
 
-  // כבר יש 3 הרפתקאות שמורות: בוחרים איזו להחליף, או יוצאים לאחת מהן
-  const limitModal = (
-savedFull ? (
-          <div style={st.limitBack} role="dialog" aria-modal="true" aria-label="יש 3 הרפתקאות שמורות">
-            <div style={st.limitCard}>
-              <b style={{ fontSize: 20, textAlign: 'center' }}>יש לך כבר {MAX_SAVED} הרפתקאות שמורות</b>
-              <p style={{ margin: 0, color: '#6B6157', textAlign: 'center', lineHeight: 1.5 }}>אפשר לשמור עד {MAX_SAVED}. בחרו איזו להחליף בהרפתקה הזו – או צאו לאחת מהן.</p>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-                {savedFull.map((a) => (
-                  <li key={a.key} style={st.limitItem}>
-                    <span style={{ flex: 1, minWidth: 0, display: 'grid' }}>
-                      <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.title || 'הרפתקה'}</b>
-                      <small style={{ color: '#6B6157' }}>
-                        {[a.region, a.stops ? `${a.stops} תחנות` : ''].filter(Boolean).join(' · ')}
-                      </small>
-                    </span>
-                    <button type="button" style={st.limitOpen} onClick={() => router.push(a.href)}>
-                      לצאת אליה
-                    </button>
-                    <button
-                      type="button"
-                      style={st.limitSwap}
-                      onClick={() => {
-                        removeSaved(a.key);
-                        setSavedFull(null);
-                        if (pendingSave) {
-                          // ההרפתקה כבר פתוחה – רק שומרים אותה במקום זו שהוחלפה
-                          saveAdventure(pendingSave);
-                          savedKeyRef.current = pendingSave.key;
-                          setPendingSave(null);
-                          return;
-                        }
-                        setAdventure({ ...adventure, purchased: true });
-                        window.scrollTo(0, 0);
-                      }}
-                    >
-                      להחליף
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                style={st.limitBackBtn}
-                onClick={() => {
-                  setSavedFull(null);
-                  // הרפתקה שכבר נפתחה בלי מקום לשמור אותה – חוזרים למסך הקודם
-                  if (pendingSave) {
-                    setPendingSave(null);
-                    navBack(router);
-                  }
-                }}
-              >
-                חזרה
-              </button>
-            </div>
-          </div>
-        ) : null
-  );
+  const exitModal = confirmExit ? (
+    <div role="dialog" aria-modal="true" aria-label="לצאת מההרפתקה?" style={st.exitBack} onClick={() => setConfirmExit(false)}>
+      <div style={st.exitBox} onClick={(e) => e.stopPropagation()}>
+        <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name="route" size={40} stroke={1.8} /></div>
+        <h2 style={{ margin: 0, fontSize: 22 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
+        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>{ownAdventure ? 'אל דאגה – ההרפתקה שמורה אצלך ב"ההרפתקאות השמורות" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
+        <button type="button" style={st.exitYes} onClick={() => navBack(router)}>כן, לצאת</button>
+        <button type="button" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
+      </div>
+    </div>
+  ) : null;
 
   // קודם "הצצה": מפה עם עיגול וסימן שאלה ופרטים כלליים. רק אחרי "לקבל את ההרפתקה" – ההרפתקה המלאה (ונשמר שקיבלו אותה)
   // (הרפתקה מומלצת שהמנהל בנה – נפתחת ישר, בלי הצצה)
@@ -596,17 +538,13 @@ savedFull ? (
           date={params.get('date')}
           depart={params.get('depart')}
           onUnlock={() => {
-            // כבר יש 3 הרפתקאות שמורות – שואלים איזו להחליף (או לפתוח אחת מהן)
-            const key = `stops:${adventure.stops.map((s) => s.id).join(',')}`;
-            const others = loadSaved().filter((a) => a.key !== key);
-            if (others.length >= MAX_SAVED) return setSavedFull(others);
             setAdventure({ ...adventure, purchased: true });
             window.scrollTo(0, 0);
           }}
           onBack={goBack}
           onOther={chooseOther}
         />
-        {limitModal}
+        {exitModal}
       </>
     );
   }
@@ -634,18 +572,6 @@ savedFull ? (
   // הרפתקה מומלצת (שהמנהל בנה): מציגים אותה כמו שהיא – בלי הסרה, החלפה או עצירות בדרך
   const locked = !!adventure.curatedId || !!params.get('curated') || guest;
   const isFav = fav || (typeof window !== 'undefined' && isFavorite(advKey));
-
-  const exitModal = confirmExit ? (
-    <div role="dialog" aria-modal="true" aria-label="לצאת מההרפתקה?" style={st.exitBack} onClick={() => setConfirmExit(false)}>
-      <div style={st.exitBox} onClick={(e) => e.stopPropagation()}>
-        <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name="route" size={40} stroke={1.8} /></div>
-        <h2 style={{ margin: 0, fontSize: 22 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
-        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>אל דאגה – ההרפתקה שמורה אצלך ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.</p>
-        <button type="button" style={st.exitYes} onClick={() => navBack(router)}>כן, לצאת</button>
-        <button type="button" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
-      </div>
-    </div>
-  ) : null;
 
   return (
     <main dir="rtl" style={st.page} className="thv-page">
@@ -712,7 +638,6 @@ savedFull ? (
 
       <WeatherBox stops={adventure.stops} date={params.get('date')} depart={params.get('depart')} minutes={total} />
 
-      {limitModal}
 
       {/* 3. מידע על ההרפתקה */}
       <section style={st.box} aria-label="על ההרפתקה">
@@ -1007,12 +932,6 @@ const INK = '#1F2A33';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
-  limitBack: { position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18 },
-  limitCard: { width: '100%', maxWidth: 420, background: '#FBF8F3', borderRadius: 22, padding: '20px 16px 16px', display: 'grid', gap: 12, boxSizing: 'border-box', direction: 'rtl', fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33' },
-  limitItem: { display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '10px 12px' },
-  limitOpen: { border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', borderRadius: 10, padding: '7px 10px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
-  limitSwap: { border: 0, background: '#E8782A', color: '#fff', borderRadius: 10, padding: '8px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
-  limitBackBtn: { border: '1.5px solid #E6DED2', background: '#fff', color: '#1F2A33', borderRadius: 14, padding: '13px 0', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
   aboutBtn: { justifySelf: 'start', alignSelf: 'start', border: 0, background: 'none', padding: '2px 0', color: '#B4561B', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' },
   strip: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', margin: '0 -20px', padding: '0 20px 4px', scrollbarWidth: 'none' },
   stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#EFE9DF center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },
