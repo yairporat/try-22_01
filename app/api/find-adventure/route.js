@@ -296,7 +296,7 @@ export async function GET(request) {
   // הוספה / החלפה של תחנה: מנסים מקום אחר כל עוד החדש לא מתאים לאור היום או לשעות הפתיחה
   const inDay = (ids, tried, find) => {
     const skip = [...tried];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 25; i++) {
       const next = find(skip);
       if (!next) return null;
       const c = buildCurated(places, { id: 'x', name: '', stops: next }, origin, departAt);
@@ -323,7 +323,10 @@ export async function GET(request) {
   if (replaceAt !== null && q.get('stops')) {
     const ids = q.get('stops').split(',').filter((id) => places.some((p) => p.id === id)).slice(0, 10);
     const tried = (q.get('tried') || '').split(',').filter(Boolean).slice(0, 50).concat(risky);
-    const next = inDay(ids, tried, (skip) => replaceStop(places, { stopIds: ids, index: Number(replaceAt), level: q.get('level'), style: q.get('style'), region, onlyRegion: q.get('onlyRegion') === '1', duration: q.get('duration'), origin, exclude, tried: skip, types: typesParam }));
+    // אותם כללים להחלפה עצמה ולבדיקה אילו תחנות בכלל אפשר להחליף (replace=all)
+    const swapFor = (index) => inDay(ids, tried, (skip) => replaceStop(places, { stopIds: ids, index, level: q.get('level'), style: q.get('style'), region, onlyRegion: q.get('onlyRegion') === '1', duration: q.get('duration'), origin, exclude, tried: skip, types: typesParam }));
+    if (replaceAt === 'all') return Response.json({ swappable: ids.filter((_, i) => swapFor(i)) }, { headers: { 'Cache-Control': 'no-store' } });
+    const next = swapFor(Number(replaceAt));
     if (!next) return Response.json({ error: 'לא מצאנו מקום אחר שמתאים להרפתקה הזו באזור.' }, { status: 404 });
     const a = buildCurated(places, { id: `custom-${next.join('-')}`, name: q.get('title') || 'ההרפתקה שלי', stops: next }, origin, departAt);
     return withWay({ ...a, region: region || a.region, curatedId: null });

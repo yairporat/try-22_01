@@ -9,8 +9,9 @@ import { driveTime, formatKm, formatMinutes, hasCoords } from '../lib/travel';
 
 const PARK_MINUTES = 5;
 
+// onStop(id): לחיצה על תחנה בלוח פותחת את הפרטים שלה
 // collapsible: בהתחלה רק שורה אחת – מתי בערך חוזרים – וחץ שפותח את כל הלוח
-export default function Timeline({ adventure, collapsible = false }) {
+export default function Timeline({ adventure, collapsible = false, onStop = null }) {
   const { stops, plan } = adventure;
   const origin = plan?.origin;
   const [legs, setLegs] = useState(() => initialLegs(adventure));
@@ -63,7 +64,13 @@ export default function Timeline({ adventure, collapsible = false }) {
       <li key={`s${i}`} style={st.stop}>
         <span style={st.num}>{i + 1}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <b>{s.name}</b>
+          {onStop ? (
+            <button type="button" style={st.stopBtn} onClick={() => onStop(s.id)} aria-label={`פרטים על ${s.name}`}>
+              {s.name}
+            </button>
+          ) : (
+            <b>{s.name}</b>
+          )}
         </span>
         <span style={st.visit}>ביקור {s.visitTime}</span>
       </li>,
@@ -184,6 +191,7 @@ const st = {
   legTime: { fontWeight: 700, color: '#334155', fontVariantNumeric: 'tabular-nums' },
   stop: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 15 },
   num: { width: 28, height: 28, borderRadius: '50%', background: '#f2653a', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', fontSize: 14 },
+  stopBtn: { border: 0, background: 'none', padding: '6px 0', font: 'inherit', fontWeight: 700, color: '#B4561B', textDecoration: 'underline', textUnderlineOffset: 3, textAlign: 'start', cursor: 'pointer' },
   visit: { fontSize: 13, color: MUTED, flex: '0 0 auto' },
   totals: { display: 'flex', gap: 8, marginTop: 4 },
   total: { flex: 1, background: '#f1f5f9', borderRadius: 12, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 2, fontSize: 16 },

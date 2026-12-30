@@ -388,8 +388,8 @@ function AdventurePreview() {
     setSwapping(null);
   };
 
-  const swapStop = async (i, onlyRegion = false) => {
-    setSwapping(i);
+  // הבקשה להחלפה: i – מספר התחנה, או 'all' – רק לבדוק אילו תחנות אפשר להחליף
+  const swapQuery = (i, tried) => {
     const q = new URLSearchParams({
       replace: String(i),
       stops: adventure.stops.map((s) => s.id).join(','),
@@ -399,12 +399,31 @@ function AdventurePreview() {
       level: params.get('level') || '',
       region: adventure.region || '',
     });
-    triedRef.current = [...new Set([...triedRef.current, adventure.stops[i].id])];
     // לא מחליפים לאחד המקומות שכבר מוצעים כ"עצירה בדרך"
-    q.set('tried', [...triedRef.current, ...(adventure.wayStops || []).map((w) => w.id)].join(','));
-    if (onlyRegion) q.set('onlyRegion', '1');
+    q.set('tried', [...tried, ...(adventure.wayStops || []).map((w) => w.id)].join(','));
     q.set('noWay', '1');
-    commonParams(q);
+    return commonParams(q);
+  };
+  // כפתור "החלף" מופיע רק בתחנה שיש לה באמת תחליף מתאים
+  const [swappable, setSwappable] = useState({ key: '', ids: [] });
+  const canAskSwap = !!adventure?.stops?.length && !fixed && !guest && !adventure.swapped;
+  useEffect(() => {
+    if (!canAskSwap) return undefined;
+    let live = true;
+    fetch(`/api/find-adventure?${swapQuery('all', triedRef.current)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setSwappable({ key: stopIdsKey, ids: d?.swappable || [] }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [canAskSwap, stopIdsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const swapStop = async (i, onlyRegion = false) => {
+    setSwapping(i);
+    triedRef.current = [...new Set([...triedRef.current, adventure.stops[i].id])];
+    const q = swapQuery(i, triedRef.current);
+    if (onlyRegion) q.set('onlyRegion', '1');
     try {
       const res = await fetch(`/api/find-adventure?${q.toString()}`);
       const data = await res.json();
@@ -553,8 +572,14 @@ function AdventurePreview() {
   // מזהה ההרפתקה: הרפתקה שבנית – לפי המזהה שלה, אחרת לפי התחנות
   const advKey = adventure.curatedId || `stops:${adventure.stops.map((s) => s.id).join(',')}`;
   const rating = ratings?.adventures?.[adventure.curatedId || adventure.title];
-  // כל התמונות: של ההרפתקה, של התחנות והגלריות שלהן
-  const images = [...new Set([adventure.image, ...adventure.stops.flatMap((s) => [s.image, ...(s.gallery || [])])].filter(Boolean))];
+  // כל התמונות, מעורבבות: אחת מכל תחנה, ואז שוב סיבוב – ולא כל התמונות של תחנה אחת ברצף
+  const pics = [];
+  const byStop = adventure.stops.map((s) => [s.image, ...(s.gallery || [])].filter(Boolean).map((src) => ({ src, name: s.name })));
+  for (let n = 0; byStop.some((list) => list[n]); n += 1) {
+    byStop.forEach((list) => list[n] && !pics.some((x) => x.src === list[n].src) && pics.push(list[n]));
+  }
+  if (adventure.image && !pics.some((x) => x.src === adventure.image)) pics.push({ src: adventure.image, name: '' });
+  const images = pics.map((x) => x.src);
   // קולאז' לתמונה העליונה: מכל תחנה תמונה אחת (ושתיים כשיש מעט תחנות), עד 6
   // קולאז' לתמונה העליונה: תמונה אחת מכל תחנה (עד 6)
   const collage = [];
@@ -608,7 +633,7 @@ function AdventurePreview() {
       <div style={{ ...st.collage, ...collageGrid(collage.length) }} role="img" aria-label={`תמונות מהתחנות של ${adventure.title}`}>
         {collage.length ? (
           collage.map((c, i) => (
-            <button key={c.src} type="button" style={{ ...st.cTile, backgroundImage: `url(${thumb(c.src, 828)})`, ...(collageBig(collage.length, i) ? { gridRow: 'span 2' } : null) }} onClick={() => setGallery(Math.max(0, images.indexOf(c.src)))} aria-label={`תמונה: ${c.name}`} />
+            <span key={c.src} style={{ ...st.cTile, cursor: 'default', backgroundImage: `url(${thumb(c.src, 828)})`, ...(collageBig(collage.length, i) ? { gridRow: 'span 2' } : null) }} />
           ))
         ) : (
           <img src="/phoenix-pin-2.png" alt="" style={{ height: 120, opacity: 0.9, alignSelf: 'center', justifySelf: 'center' }} />
@@ -659,13 +684,16 @@ function AdventurePreview() {
 
       {/* 4. התחנות */}
       <h2 style={st.h2}>התחנות</h2>
-      {!locked && <p style={st.swipeHint}>החליקו תחנה הצידה כדי להסיר אותה · לחיצה ארוכה וגרירה – לשינוי הסדר</p>}
+      {!locked && <p style={st.swipeHint}>לחצו על תחנה לפרטים · החליקו הצידה כדי להסיר · לחיצה ארוכה וגרירה – לשינוי הסדר</p>}
       <ol style={st.list} aria-label="התחנות לפי הסדר">
         {adventure.stops.map((s, i) => (
           <SwipeRow
             key={s.id}
             selected={selected === i}
-            onClick={() => setSelected(i)}
+            onClick={() => {
+              setSelected(i);
+              setOpenPlace(s.id); // לחיצה על התחנה פותחת את כרטיסיית הפרטים שלה
+            }}
             onRemove={() => removeStop(i)}
             label={s.name}
             disabled={locked || swapping !== null}
@@ -697,7 +725,7 @@ function AdventurePreview() {
                 <span style={st.stopPts}>+{stopPoints(s)}</span>
               </small>
               {visited[s.id] ? <small style={st.beenHere}>ביקרת כאן כבר</small> : null}
-              {/* לקרוא על התחנה: תמונות, תיאור, איך מגיעים */}
+              {/* לקרוא על התחנה: תמונות, תיאור, איך מגיעים. לחיצה בכל מקום על התחנה פותחת */}
               <button
                 type="button"
                 style={st.aboutBtn}
@@ -705,11 +733,12 @@ function AdventurePreview() {
                   e.stopPropagation();
                   setOpenPlace(s.id);
                 }}
+                aria-label={`פרטים על ${s.name}`}
               >
-                על המקום ›
+                לפרטים ›
               </button>
             </span>
-            {!locked && !s.onTheWay && !adventure.swapped && (
+            {!locked && !s.onTheWay && !adventure.swapped && swappable.key === stopIdsKey && swappable.ids.includes(s.id) && (
               <button
                 type="button"
                 style={st.swap}
@@ -775,7 +804,7 @@ function AdventurePreview() {
           {adventure.wayStops
             .filter((w) => !adventure.stops.some((s) => s.id === w.id))
             .map((w) => (
-              <div key={w.id} style={{ ...st.wayItem, ...(w.breakStop || w.recommended ? { border: '2px solid #F26B1D' } : null) }}>
+              <div key={w.id} onClick={() => setOpenPlace(w.id)} style={{ ...st.wayItem, cursor: 'pointer', ...(w.breakStop || w.recommended ? { border: '2px solid #F26B1D' } : null) }}>
                 <span style={{ ...st.thumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">
                   {w.image ? null : <TypeIcon type={w.type} size={20} />}
                 </span>
@@ -791,8 +820,14 @@ function AdventurePreview() {
                     having={adventure.stops.map((x) => x.type)}
                     drive={[w.breakLeg === 'back' || w.insertAt >= adventure.stops.length ? 'בדרך הביתה' : w.insertAt ? `לפני תחנה ${w.insertAt + 1}` : 'בדרך לתחנה הראשונה', detourText(w)].filter(Boolean).join(' · ')}
                   />
+                  <button type="button" style={st.aboutBtn} aria-label={`פרטים על ${w.name}`}>
+                    לפרטים ›
+                  </button>
                 </span>
-                <button type="button" style={st.wayAdd} disabled={swapping !== null} onClick={() => addWayStop(w)}>
+                <button type="button" style={st.wayAdd} disabled={swapping !== null} onClick={(e) => {
+                    e.stopPropagation();
+                    addWayStop(w);
+                  }}>
                   {swapping === 'way' ? '...' : '+ הוספה'}
                 </button>
               </div>
@@ -804,7 +839,7 @@ function AdventurePreview() {
         <section style={st.removedBox} aria-label="תחנות שהסרתי">
           <h2 style={st.wayTitle}>תחנות שהסרתי</h2>
           {removed.map((r) => (
-            <div key={r.id} style={st.wayItem}>
+            <div key={r.id} onClick={() => setOpenPlace(r.id)} style={{ ...st.wayItem, cursor: 'pointer' }}>
               <span style={{ ...st.thumb, ...(r.image ? { backgroundImage: `url(${thumb(r.image, 384)})` } : null), opacity: 0.7 }} aria-hidden="true">
                 {r.image ? null : <TypeIcon type={r.type} size={20} />}
               </span>
@@ -813,8 +848,14 @@ function AdventurePreview() {
                 <small style={{ color: MUTED, fontSize: 12 }}>
                   {r.type} · {r.region}
                 </small>
+                <button type="button" style={st.aboutBtn} aria-label={`פרטים על ${r.name}`}>
+                    לפרטים ›
+                </button>
               </span>
-              <button type="button" style={st.restore} disabled={swapping !== null} onClick={() => restoreStop(r)}>
+              <button type="button" style={st.restore} disabled={swapping !== null} onClick={(e) => {
+                  e.stopPropagation();
+                  restoreStop(r);
+                }}>
                 החזרה
               </button>
             </div>
@@ -843,7 +884,7 @@ function AdventurePreview() {
 
       {/* 7. לוח זמנים */}
       <div style={{ display: 'grid', gap: 6 }}>
-        <Timeline adventure={adventure} collapsible />
+        <Timeline adventure={adventure} collapsible onStop={setOpenPlace} />
         {locStatus === 'denied' && <p style={st.hint}>אין גישה למיקום, ולכן הזמן לא כולל את הנסיעה אליכם וחזרה.</p>}
       </div>
 
@@ -876,7 +917,7 @@ function AdventurePreview() {
       ) : null}
 
       {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} /> : null}
-      {gallery !== null && <GalleryModal images={images} start={gallery} onClose={() => setGallery(null)} />}
+      {gallery !== null && <GalleryModal images={images} names={pics.map((x) => x.name)} start={gallery} onClose={() => setGallery(null)} />}
 
       {toast && (
         <div style={st.toast} role="status">
@@ -932,7 +973,7 @@ const INK = '#1F2A33';
 const MUTED = '#5B6677';
 const LINE = '#E3EAF3';
 const st = {
-  aboutBtn: { justifySelf: 'start', alignSelf: 'start', border: 0, background: 'none', padding: '2px 0', color: '#B4561B', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' },
+  aboutBtn: { justifySelf: 'start', alignSelf: 'start', border: 0, background: 'none', padding: '3px 0', color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
   strip: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', margin: '0 -20px', padding: '0 20px 4px', scrollbarWidth: 'none' },
   stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#EFE9DF center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },
   collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 0, background: '#EFE9DF' },
