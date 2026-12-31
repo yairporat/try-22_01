@@ -8,9 +8,11 @@ import { useEffect, useRef, useState } from 'react';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { formatMinutes, hasCoords } from '../lib/travel';
+import { spreadPins } from '../lib/spreadPins';
 import Icon from './Icon';
 import { useWeather, weatherLine } from './WeatherBox';
 import NightNote from './NightNote';
+import MixNote from './MixNote';
 
 // עיגול לכל תחנה (בערך – המרכז מוזז כמה ק"מ, קבוע לכל תחנה), כדי שלא יהיה אפשר לדעת את המקום המדויק
 function areasOf(stops) {
@@ -89,12 +91,13 @@ export function TeaserMap({ stops, origin, height = 280, zoomIn = false }) {
             }, 350);
           }
         });
-        areas.forEach((a) => {
+        const pins = areas.map((a) => {
           const el = document.createElement('div');
           el.style.cssText = 'width:40px;height:40px;border-radius:50%;background:#E8782A;color:#fff;font:800 22px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)';
           el.textContent = '?';
-          new lib.Marker({ element: el }).setLngLat([a.center.lng, a.center.lat]).addTo(map);
+          return new lib.Marker({ element: el }).setLngLat([a.center.lng, a.center.lat]).addTo(map);
         });
+        spreadPins(map, pins, 46); // תחנות צמודות: סימן שאלה לכל תחנה, זה לצד זה
         if (hasCoords(origin)) {
           const el = document.createElement('div');
           el.title = 'יציאה';
@@ -162,6 +165,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
         ))}
       </div>
 
+      <MixNote regions={adventure.mixed} />
       <NightNote dark={adventure.dark} sunset={adventure.sunset} />
 
       <section style={s.box} aria-label="לוח זמנים">

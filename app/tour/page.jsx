@@ -463,7 +463,7 @@ function PracticeRate({ stop }) {
     <>
       <section style={st.card}>
         <b style={{ fontSize: 17 }}>איך היה ב{stop.name}?</b>
-        <div style={{ display: 'flex', gap: 2 }} role="radiogroup" aria-label="דירוג לתרגול">
+        <div style={{ display: 'flex', direction: 'ltr', justifyContent: 'flex-end', gap: 2 }} role="radiogroup" aria-label="דירוג לתרגול">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" role="radio" aria-checked={rate === n} aria-label={`${n} מתוך 5`} style={st.rate} onClick={() => setRate(n)}>
               <img src="/phoenix-pin-2.png" alt="" style={{ width: 44, height: 44, objectFit: 'contain', filter: n <= rate ? 'none' : 'grayscale(1)', opacity: n <= rate ? 1 : 0.3 }} />

@@ -55,7 +55,7 @@ export default function PhoenixRating({ title, placeholder = 'מה אהבתם? �
 const s = {
   box: { display: 'grid', gap: 8 },
   title: { margin: 0, fontSize: 19, fontWeight: 700, textAlign: 'center' },
-  row: { display: 'flex', justifyContent: 'center', gap: 2 },
+  row: { display: 'flex', direction: 'ltr', justifyContent: 'center', gap: 2 },
   bird: { background: 'none', border: 0, padding: 2, cursor: 'pointer', borderRadius: 12 },
   label: { margin: 0, textAlign: 'center', color: '#5B6677', fontSize: 14, minHeight: 20 },
   cl: { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600, color: '#3A4658' },

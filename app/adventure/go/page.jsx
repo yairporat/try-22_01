@@ -752,7 +752,7 @@ function LockOffer() {
 function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
   const { verify, check } = useVerify(stop, lastFix, onArrived);
   const base = useSite().t('arrival.radius');
-  // הכפתור "חי" רק כשנמצאים ברדיוס של התחנה (לפי המיקום האחרון); אחרת הוא דהוי, ולחיצה מסבירה שלא בטווח
+  // הכפתור מלא בכתום כשנמצאים ברדיוס של התחנה (לפי המיקום האחרון); אחרת הוא רק במסגרת כתומה, ולחיצה מסבירה שלא בטווח
   const fix = lastFix.current;
   const me = fix && Date.now() - fix.at < 60000 ? fix : userPos;
   const inside = !!arrivalCheck(me, stop, base)?.inside;
@@ -774,12 +774,13 @@ function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
       ) : null}
       <button
         type="button"
-        style={{ ...st.primary, minHeight: 48, padding: '10px 0', ...(inside ? null : { background: '#E9DFD2', color: '#8A7D70', boxShadow: 'none' }) }}
+        style={{ ...st.primary, minHeight: 62, padding: '10px 0', fontSize: 20, fontWeight: 800, borderRadius: 18, border: '2.5px solid', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, ...(inside ? { borderColor: '#A9480F', boxShadow: '0 6px 18px rgba(232,120,42,.5)' } : { borderColor: '#E8782A', background: '#FFF4EA', color: '#B4561B', boxShadow: 'none' }) }}
         onClick={() => {
           check(); // בודקים מיקום עדכני: ברדיוס – מאמתים, אחרת קופצת ההודעה שעוד לא הגעת
         }}
         disabled={verify.state === 'checking'}
       >
+        <Icon name="pin" size={22} />
         {verify.state === 'checking' ? 'בודקים מיקום...' : 'אימות נקודה'}
       </button>
       {admin ? (
@@ -1537,7 +1538,7 @@ function RateAdventure({ busy, askWorth, title, onSubmit }) {
       {step >= (askWorth ? 2 : 1) ? (
         <section ref={(el) => (rowRef.current[n++] = el)} style={{ ...st.rateRow, animation: 'thvRowIn .35s ease both' }}>
           <b style={st.rateQ}>כמה ציפורים נותנים להרפתקה?</b>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 2 }} role="radiogroup" aria-label="דירוג">
+          <div style={{ display: 'flex', direction: 'ltr', justifyContent: 'center', gap: 2 }} role="radiogroup" aria-label="דירוג">
             {[1, 2, 3, 4, 5].map((v) => (
               <button key={v} type="button" role="radio" aria-checked={rating === v} aria-label={`${v} מתוך 5`} onClick={() => setRating(v)} style={{ background: 'none', border: 0, padding: 2, cursor: 'pointer' }}>
                 <img src="/phoenix-pin-2.png" alt="" style={{ width: 46, height: 46, objectFit: 'contain', display: 'block', filter: v <= rating ? 'none' : 'grayscale(1)', opacity: v <= rating ? 1 : 0.3, transform: v <= rating ? 'scale(1.08)' : 'scale(.92)', transition: 'transform .15s, opacity .15s' }} />
@@ -1744,10 +1745,10 @@ const st = {
   statCell: { display: 'grid', gap: 1 },
   statVal: { fontSize: 19, fontWeight: 900, fontVariantNumeric: 'tabular-nums', color: INK },
   statLbl: { fontSize: 12, color: MUTED },
-  statsBtns: { display: 'flex', gap: 8 },
-  pauseBtn2: { flex: 1, minHeight: 46, border: '1.5px solid #E6DED2', borderRadius: 16, background: '#fff', color: INK, fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  statsBtns: { display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }, // קטנים ושקטים: הכפתור הראשי הוא אימות הנקודה
+  pauseBtn2: { flex: '0 0 auto', minWidth: 104, minHeight: 40, padding: '0 16px', border: '1.5px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#5B5147', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
   resumeBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#3FAE5A', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
-  finishBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#1F2A33', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  finishBtn: { flex: '0 0 auto', minWidth: 104, minHeight: 40, padding: '0 16px', border: '1.5px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#5B5147', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
   homeStops: { display: 'grid', gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${LINE}` },
   offer: { background: '#F6F9FC', borderRadius: 18, overflow: 'hidden' },
   offerPic: { height: 150, background: '#FFF0DF center/cover no-repeat' },

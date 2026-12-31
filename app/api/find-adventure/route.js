@@ -2,6 +2,7 @@ import { AREAS, areaOf, inRegion, normalizeRegion } from '../../../lib/regions';
 import { findAdventure, validatePlaces, buildCurated, replaceStop, addStop, REGIONS, setTripEnd, setTripPath, setLearning, durationLimit, misfit } from '../../../lib/adventure';
 import { driveLeg, fastestRoute, hasLiveRoutes, stopDetours } from '../../../lib/liveRoutes';
 import { similarAdventures, asSuggestion, keyOf } from '../../../lib/similar';
+import { blendPool, flows, unblend } from '../../../lib/blend';
 import { notOffered } from '../../../lib/offer';
 import { closedThatDay, darkNote, dayProblems as problemsOf, dayWhy as whyOf, notAtNight, tooLate as lateAt } from '../../../lib/daylight';
 import { aroundPlace } from '../../../lib/aroundPlace';
@@ -95,12 +96,12 @@ export async function GET(request) {
   const offer = places.filter((p) => p === wanted || !off.never.includes(p.id));
   const risky = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 2).map((p) => p.id), ...off.never])]; // מסוכן או לא מוצע – אף פעם
   const unpleasant = [...new Set([...places.filter((p) => wx.get(p.id)?.level === 1).map((p) => p.id), ...off.later])]; // רק אם אין טוב יותר
-  const buildWith = (choice, to = end) => {
+  const buildWith = ({ pool = offer, ...choice }, to = end) => {
     setTripEnd(to);
     setTripPath(to ? fastest?.points || null : null);
     setLearning(learning);
     // ההמלצות נבנות כאן (similar), עם בדיקת אור יום ושעות – ולא בתוך המנוע
-    return findAdventure(offer, { ...choice, noSuggestion: true });
+    return findAdventure(pool, { ...choice, noSuggestion: true });
   };
   // ---- אור יום ושעות פתיחה (lib/daylight.js) ----
   let dayIssue = null; // למה ירדו מקומות: ['dark' | 'closed']
@@ -222,6 +223,32 @@ export async function GET(request) {
     }
     return late();
   };
+  // אין הרפתקה באזור עצמו: משלבים מקומות מהאזור עצמו עם מקומות במרחב שלו ובדרך אליו (lib/blend.js), באותו זמן, סגנון וסוגים.
+  // כל הכללים הרגילים נשמרים: נסיעה קצרה בין התחנות, זמן אמיתי, אור יום ושעות פתיחה. null – אין שילוב כזה
+  const blend = async (choice, regions) => {
+    if (end) return null; // טיול לנקודת סיום אחרת – ממילא לא לפי אזור
+    const found = [];
+    const until = Date.now() + 2500; // לא משאירים את המשתמש לחכות
+    for (const region of regions) {
+      const pool = blendPool(offer, region, origin);
+      if (!pool) continue;
+      for (const [i, avoid] of [[...risky, ...unpleasant], risky].entries()) {
+        if (i && !unpleasant.length) break;
+        // קודם הסגנון שביקשו ובמרחקים הרגילים, אחר כך עם קצת יותר נסיעה בין התחנות, ורק בסוף סגנון קל יותר
+        for (const [cost, more] of [[0, { noFallback: true }], [1, { noFallback: true, wide: true }], [2, { noFallback: false }], [3, { noFallback: false, wide: true }]])
+          for (let k = 0; k < 3; k++) {
+            if (Date.now() > until || found.filter((x) => x.rank <= cost).length > 2) break; // כבר יש כמה טובות
+            const a = unblend(buildSafe({ ...choice, mode: 'custom', region, avoid, pool, ...more }), region, places);
+            if (a && !found.some((x) => keyOf(x.a) === keyOf(a))) found.push({ a, rank: cost + i });
+          }
+      }
+    }
+    const good = (x) => flows(x.a, MAX_HOP_REAL);
+    const best = (await vet(found.filter(good).sort((x, y) => x.rank - y.rank), [])).find(good);
+    if (!best) return null;
+    region = best.a.region;
+    return withWay({ ...best.a, fit: null, realPlan: best.a.plan, ...(choice.mode === 'surprise' ? { chosen: choice.duration, surprise: { region: best.a.region, anchor: best.a.stops[0].id, combo: best.a.stops.map((x) => x.id).sort().join('+'), count: best.a.stops.length } } : null) });
+  };
   setTripPath(fastest?.points || null);
   setLearning(learning);
   // מוסיף להרפתקה הצעות ל"עצירה בדרך" (מנקודת היציאה אל התחנה הראשונה), ומסמן תחנות מחוץ לאזור
@@ -229,7 +256,10 @@ export async function GET(request) {
   const withWay = async (adv) => {
     adv = { ...adv };
     const r = REGIONS.includes(adv.region) ? adv.region : REGIONS.includes(region) ? region : null;
-    const stops = adv.stops.map((s) => ({ ...s, onTheWay: s.onTheWay || !!(r && s.region !== r) }));
+    // שילוב של אזורים סמוכים (?mixed=1 – גם כשפותחים אותו שוב או משנים תחנות): התחנות מהאזור השני הן חלק מההרפתקה, ולא "תחנה בדרך"
+    const mixed = !!adv.mixed || q.get('mixed') === '1';
+    const stops = adv.stops.map((s) => ({ ...s, onTheWay: !mixed && (s.onTheWay || !!(r && s.region !== r)) }));
+    if (mixed) adv.mixed = [...new Set([r, ...stops.map((s) => s.region)].filter(Boolean))];
     let wayStops = [];
     if (origin && stops.length && q.get('noWay') !== '1') {
       try {
@@ -635,6 +665,8 @@ export async function GET(request) {
   }
   const askedRegions = AREAS[asked] && !AREAS[asked].includes(stopRegion) ? AREAS[asked] : [adv.region || regionParam];
   if (adv.noFresh) {
+    const mix = await blend(base, askedRegions); // אולי יש מקומות חדשים ממש ליד
+    if (mix) return mix;
     const [rec] = await similar(base, askedRegions);
     return Response.json({ noFresh: true, region: adv.region || regionParam, ...freshInfo(places, [adv.region || regionParam], exclude), suggestion: rec ? asSuggestion(rec, rec.extra) : null });
   }
@@ -670,6 +702,12 @@ export async function GET(request) {
       const ids = rec.a.stops.map((x) => x.id);
       region = rec.a.region || region;
       return withWay({ ...rec.a, fit: null, styleFallback: undefined, realPlan: rec.a.plan, ...(any ? { chosen: base.duration, surprise: { region: rec.a.region, anchor: ids[0], combo: [...ids].sort().join('+'), count: ids.length } } : null) });
+    }
+    // לפני שאומרים "לא נמצאה": שילוב של כמה מקומות מאזורים סמוכים
+    if (!wanted) {
+      const nearest = (r) => Math.min(...offer.filter((p) => p.region === r && hasCoords(p)).map((p) => Math.hypot(p.lat - origin.lat, (p.lng - origin.lng) * 0.85)));
+      const mix = await blend(base, any && origin ? REGIONS.filter((r) => offer.some((p) => p.region === r && hasCoords(p))).sort((x, y) => nearest(x) - nearest(y)).slice(0, 4) : askedRegions);
+      if (mix) return mix;
     }
     // לא נשאר מספיק אור: אותו חיפוש בלי הגבלת האור. ההרפתקה מוצגת עם הערה שהיא נכנסת לחושך
     if (adv.fit?.late) {
