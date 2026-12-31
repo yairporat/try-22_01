@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { canVibrate, haptic, hapticBig } from '../lib/haptics';
-import { unlockAudio } from '../lib/sounds';
+import { playClick, unlockAudio } from '../lib/sounds';
 
 // לחיצה ארוכה לסיום: מחזיקים 1.5 שניות, הכפתור מתמלא ואז מאשר
+// fill: צבע המילוי בזמן ההחזקה (לא חובה)
 // sound: פונקציה שמנגנת צליל כשהכפתור מתמלא (למשל playStart / playFinish)
-export default function HoldButton({ onConfirm, label = 'החזק כדי לסיים את ההרפתקה', holdingLabel = 'ממשיכים להחזיק...', ms = 1500, style, disabled = false, sound = null }) {
+export default function HoldButton({ onConfirm, label = 'החזק כדי לסיים את ההרפתקה', holdingLabel = 'ממשיכים להחזיק...', ms = 1500, style, disabled = false, sound = null, fill = null }) {
   const [p, setP] = useState(0);
   const raf = useRef(null);
   const t0 = useRef(0);
@@ -32,6 +33,7 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
     e.preventDefault();
     if (done.current || disabled) return;
     if (!canVibrate()) haptic(); // אייפון – רטט כשמתחילים להחזיק
+    playClick();
     if (sound) unlockAudio(); // באייפון הצליל חייב "להיפתח" בתוך הלחיצה עצמה
     t0.current = performance.now();
     cancelAnimationFrame(raf.current);
@@ -50,6 +52,7 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
   return (
     <button
       type="button"
+      data-noclick=""
       style={{ ...st.hold, ...style, ...(disabled ? { opacity: 0.6 } : null) }}
       onPointerDown={start}
       onPointerUp={stop}
@@ -61,7 +64,7 @@ export default function HoldButton({ onConfirm, label = 'החזק כדי לסי�
       onKeyUp={stop}
       aria-label={label}
     >
-      <span style={{ ...st.holdFill, transform: `scaleX(${p})` }} aria-hidden="true" />
+      <span style={{ ...st.holdFill, ...(fill ? { background: fill } : null), transform: `scaleX(${p})` }} aria-hidden="true" />
       <span style={{ position: 'relative' }}>{p > 0 && p < 1 ? holdingLabel : label}</span>
     </button>
   );
