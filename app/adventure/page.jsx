@@ -24,7 +24,7 @@ import { suggestionHref } from '../../components/Suggestion';
 import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
 import { activeTrip } from '../../lib/history';
 import { resolveOrigin } from '../../lib/origin';
-import { formatMinutes } from '../../lib/travel';
+import { formatMinutes, hasCoords } from '../../lib/travel';
 import { adventurePoints, loadProfile, stopPoints } from '../../lib/profile';
 import Reviews from '../../components/Reviews';
 import { useSite } from '../../components/Site';
@@ -42,6 +42,7 @@ import StopPitch, { detourText } from '../../components/StopPitch';
 import SwipeRow from '../../components/SwipeRow';
 import WeatherBox from '../../components/WeatherBox';
 import NightNote from '../../components/NightNote';
+import MixNote from '../../components/MixNote';
 import { loadCurrent, saveCurrent } from '../../lib/currentAdventure';
 import { navBack, resetNavTo } from '../../lib/nav';
 
@@ -256,6 +257,7 @@ function AdventurePreview() {
     const q = new URLSearchParams({ pick: stopIdsKey, title: adventure.title || 'ההרפתקה שלי' });
     for (const k of ['region', 'style', 'duration']) if (adventure[k]) q.set(k, adventure[k]);
     for (const k of ['built', 'elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // גם נקודת הסיום נשמרת
+    if (adventure.mixed) q.set('mixed', '1');
     const item = { key, title: adventure.title, href: `/adventure?${q.toString()}`, region: adventure.region, stops: adventure.stops.length };
     saveAdventure(item, savedKeyRef.current);
     savedKeyRef.current = key;
@@ -280,6 +282,7 @@ function AdventurePreview() {
     }
     if (params.get('depart')) q.set('depart', params.get('depart'));
     if (params.get('date')) q.set('date', params.get('date'));
+    if (adventure?.mixed) q.set('mixed', '1'); // שילוב של אזורים סמוכים
     if (adventure?.night) q.set('night', '1'); // הרפתקה שנכנסת לחושך: גם אחרי שינוי בתחנות
     for (const k of ['elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // נקודת סיום אחרת
     if (params.get('newOnly') === '1') {
@@ -670,6 +673,7 @@ function AdventurePreview() {
         <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(withCoins(adventure.stops))}</bdi></b>
       </div>
 
+      <MixNote regions={adventure.mixed} />
       <NightNote dark={adventure.dark} sunset={adventure.sunset} />
       <WeatherBox stops={adventure.stops} date={params.get('date')} depart={params.get('depart')} minutes={total} />
 
@@ -890,6 +894,7 @@ function AdventurePreview() {
       <section aria-label="מפה" style={{ display: 'grid', gap: 8 }}>
         <h2 style={st.h2}>המפה</h2>
         <AdventureRouteMap stops={adventure.stops} route={adventure.route} origin={originRef.current} end={adventure.plan?.end || null} selected={selected} onSelect={setSelected} height={280} />
+        {adventure.stops.some((x) => !hasCoords(x)) ? <p style={st.hint}>לא מופיעות על המפה, כי אין להן מיקום מדויק: {adventure.stops.filter((x) => !hasCoords(x)).map((x) => x.name).join(', ')}</p> : null}
       </section>
 
       {/* 7. לוח זמנים */}

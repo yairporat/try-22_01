@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { hasCoords } from '../lib/travel';
+import { spreadPins } from '../lib/spreadPins';
 import { keepMapSized } from '../lib/mapSize';
 import { useRoadLine } from '../lib/roadLine';
 import Icon from './Icon';
@@ -150,6 +151,7 @@ export default function AdventureRouteMap({ stops, route: given = null, origin =
       });
       markers.current.push(new lib.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(map));
     });
+    return spreadPins(map, markers.current); // תחנות צמודות – הסימונים זה לצד זה, ולא זה על זה
   }, [ready, key, selected, focus, userPos ? 1 : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // המיקום שלי – נקודה כחולה שזזה איתי (בלי לבנות מחדש את כל הסימונים)
