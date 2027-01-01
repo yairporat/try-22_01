@@ -3,6 +3,7 @@
 // בחירת נקודת היציאה: המיקום שלי עכשיו, עיר מהרשימה, או כל מקום אחר בחיפוש (כתובת, יישוב, מקום).
 // compact: מציג שורה אחת עם כפתור "שינוי"; בלחיצה נפתח חלון בחירה.
 
+import { DialogX } from './DialogKeeper';
 import Icon from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, CUSTOM, MY_LOCATION, loadCustomOrigin, loadOriginChoice, originLabel, saveCustomOrigin, saveOriginChoice } from '../lib/origin';
@@ -87,7 +88,10 @@ export function OriginSheet({ current, onPick, onClose }) {
     <div style={s.overlay} role="dialog" aria-modal="true" aria-label="מאיפה יוצאים" dir="rtl" onClick={onClose}>
       <div style={s.sheet} onClick={(e) => e.stopPropagation()}>
         <div style={s.handle} aria-hidden="true" />
-        <h2 style={s.h2}>מאיפה יוצאים להרפתקה?</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h2 style={{ ...s.h2, flex: 1, textAlign: 'start' }}>מאיפה יוצאים להרפתקה?</h2>
+          <DialogX onClick={onClose} />
+        </div>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}

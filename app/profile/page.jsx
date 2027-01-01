@@ -1025,6 +1025,7 @@ function Sheet({ title, onClose, children }) {
   return (
     <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
+        <div className="thv-grip" aria-hidden="true" />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <b style={{ flex: 1, fontSize: 20 }}>{title}</b>
           <button type="button" style={st.sheetX} onClick={onClose} aria-label="סגירה">
@@ -1199,7 +1200,7 @@ function Confirm({ icon, title, text, yes, onYes, onNo, danger = false, busy = f
       label={title}
       actions={[
         { label: yes, onClick: onYes, danger, disabled: busy },
-        { label: 'ביטול', onClick: onNo, soft: true, disabled: busy },
+        { label: 'ביטול', onClick: onNo, soft: true, disabled: busy, close: true },
       ]}
     >
       <p style={MSG_TEXT}>{text}</p>

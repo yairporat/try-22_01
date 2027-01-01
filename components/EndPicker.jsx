@@ -3,6 +3,7 @@
 // נקודת הסיום של הטיול: חוזרים לנקודת היציאה (ברירת מחדל), או מסיימים במקום אחר – עיר מהרשימה או כל מקום בחיפוש.
 // בטיול בכיוון אחד אין דרך חזרה, אז נכנס יותר זמן לתחנות, והתחנות מסודרות לאורך הדרך.
 
+import { DialogX } from './DialogKeeper';
 import Icon from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { CITIES } from '../lib/origin';
@@ -68,7 +69,10 @@ function EndSheet({ current, onPick, onClose }) {
     <div style={s.overlay} role="dialog" aria-modal="true" aria-label="איפה מסיימים" dir="rtl" onClick={onClose}>
       <div style={s.sheet} onClick={(e) => e.stopPropagation()}>
         <div style={s.handle} aria-hidden="true" />
-        <h2 style={s.h2}>איפה מסיימים את הטיול?</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h2 style={{ ...s.h2, flex: 1, textAlign: 'start' }}>איפה מסיימים את הטיול?</h2>
+          <DialogX onClick={onClose} />
+        </div>
         {q.trim().length >= 2 ? null : (
         <button type="button" style={{ ...s.opt, ...(!current ? s.optOn : null) }} onClick={() => onPick(null)}>
           <span>חוזרים לנקודת היציאה</span>

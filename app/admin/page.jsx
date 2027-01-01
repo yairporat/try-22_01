@@ -2,6 +2,7 @@
 
 // מסך הניהול: כניסה בסיסמה, ואז עריכה של המקומות, ההרפתקאות, הטקסטים והתמונות באתר, והמלצות המטיילים.
 
+import DragGrip, { moveItem } from '../../components/DragOrder';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { arrivalOf, baseRadius, missingSpot, reachesParking, walkMeters } from '../../lib/arrival';
@@ -940,11 +941,8 @@ function AdventuresTab({ imported, notify }) {
   useEffect(load, [imported]);
   const byId = Object.fromEntries(places.map((p) => [p.id, p]));
 
-  async function move(i, dir) {
-    const next = [...list];
-    const j = i + dir;
-    if (j < 0 || j >= next.length) return;
-    [next[i], next[j]] = [next[j], next[i]];
+  async function move(from, to) {
+    const next = moveItem(list, from, to);
     setList(next);
     try {
       await api('/api/admin/adventures', { method: 'POST', body: JSON.stringify({ order: next.map((a) => a.id) }) });
@@ -972,7 +970,7 @@ function AdventuresTab({ imported, notify }) {
   return (
     <section style={st.section}>
       <div style={st.toolbar}>
-        <p style={{ ...st.muted, flex: 1, margin: 0 }}>ההרפתקאות שמופיעות בכרטיסים במסך הבית, לפי הסדר כאן.</p>
+        <p style={{ ...st.muted, flex: 1, margin: 0 }}>ההרפתקאות שמופיעות בכרטיסים במסך הבית, לפי הסדר כאן. כדי לשנות את הסדר, גוררים מהפסים.</p>
         <button type="button" style={st.add} disabled={!imported} onClick={() => setEditing({ ...EMPTY_ADV })}>+ הרפתקה חדשה</button>
       </div>
       {list === null ? (
@@ -981,10 +979,7 @@ function AdventuresTab({ imported, notify }) {
         <ul style={st.list}>
           {list.map((a, i) => (
             <li key={a.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <div style={st.updown}>
-                <button type="button" style={st.arrow} disabled={!imported || i === 0} onClick={() => move(i, -1)} aria-label="למעלה">▲</button>
-                <button type="button" style={st.arrow} disabled={!imported || i === list.length - 1} onClick={() => move(i, 1)} aria-label="למטה">▼</button>
-              </div>
+              <DragGrip index={i} count={list.length} onMove={move} name={a.name} disabled={!imported} />
               <button type="button" style={{ ...st.row, flex: 1 }} disabled={!imported} onClick={() => setEditing({ ...EMPTY_ADV, ...a })}>
                 <span style={{ ...st.thumb, ...(a.image ? { backgroundImage: `url(${a.image})` } : null) }}>{a.image ? null : '🧭'}</span>
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
@@ -1010,14 +1005,7 @@ function AdventureForm({ adv, places, onCancel, onSaved }) {
   const byId = Object.fromEntries(places.map((p) => [p.id, p]));
   const isNew = !adv.id;
   const set = (k) => (e) => setA((x) => ({ ...x, [k]: e && e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));
-  const moveStop = (i, dir) =>
-    setA((x) => {
-      const s = [...x.stops];
-      const j = i + dir;
-      if (j < 0 || j >= s.length) return x;
-      [s[i], s[j]] = [s[j], s[i]];
-      return { ...x, stops: s };
-    });
+  const moveStop = (from, to) => setA((x) => ({ ...x, stops: moveItem(x.stops, from, to) }));
 
   async function save() {
     setBusy(true);
@@ -1058,10 +1046,9 @@ function AdventureForm({ adv, places, onCancel, onSaved }) {
         <ol style={st.stops}>
           {a.stops.map((id, i) => (
             <li key={id} style={st.stop}>
+              <DragGrip index={i} count={a.stops.length} onMove={moveStop} name={byId[id]?.name} />
               <span style={st.num}>{i + 1}</span>
               <span style={{ flex: 1, minWidth: 0 }}>{byId[id]?.name || `(מקום שנמחק: ${id})`}<small style={st.muted}> · {byId[id]?.region}</small></span>
-              <button type="button" style={st.arrow} disabled={i === 0} onClick={() => moveStop(i, -1)} aria-label="למעלה">▲</button>
-              <button type="button" style={st.arrow} disabled={i === a.stops.length - 1} onClick={() => moveStop(i, 1)} aria-label="למטה">▼</button>
               <button type="button" style={st.x} onClick={() => setA((x) => ({ ...x, stops: x.stops.filter((s) => s !== id) }))} aria-label="הסרה">✕</button>
             </li>
           ))}
@@ -1222,11 +1209,7 @@ function QuestTab({ notify }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (ids === null) return <p style={st.muted}>טוען...</p>;
   const byId = Object.fromEntries(places.map((p) => [p.id, p]));
-  const move = (i, d) => {
-    const n = [...ids];
-    [n[i], n[i + d]] = [n[i + d], n[i]];
-    setIds(n);
-  };
+  const move = (from, to) => setIds(moveItem(ids, from, to));
   async function save() {
     setSaving(true);
     try {
@@ -1244,14 +1227,13 @@ function QuestTab({ notify }) {
       <ol style={{ ...st.list, listStyle: 'none' }}>
         {ids.map((id, i) => (
           <li key={id} style={{ ...st.reviewItem, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <DragGrip index={i} count={ids.length} onMove={move} name={byId[id]?.name} />
             <b style={{ width: 24, textAlign: 'center' }}>{i + 1}</b>
             <span style={{ flex: 1 }}>
               {byId[id]?.name || id} <small style={st.muted}>{byId[id]?.region}</small>
               {byId[id] && typeof byId[id].lat !== 'number' ? <span style={st.badgeWarn}>אין מיקום</span> : null}
               {byId[id]?.hidden ? <span style={st.badgeGray}>מוסתר – רק במסע</span> : null}
             </span>
-            <button type="button" style={st.link} disabled={i === 0} onClick={() => move(i, -1)} aria-label="למעלה">▲</button>
-            <button type="button" style={st.link} disabled={i === ids.length - 1} onClick={() => move(i, 1)} aria-label="למטה">▼</button>
             <button type="button" style={{ ...st.link, color: '#C0392B' }} onClick={() => setIds(ids.filter((x) => x !== id))} aria-label="הסרה">✕</button>
           </li>
         ))}
@@ -1595,8 +1577,6 @@ const st = {
   star: { position: 'absolute', bottom: 4, right: 4, border: 0, borderRadius: 999, background: 'rgba(20,33,61,.75)', color: '#fff', fontSize: 12, fontWeight: 700, padding: '3px 7px', cursor: 'pointer', fontFamily: 'inherit' },
   starOn: { background: '#F26B1D' },
   galAdd: { width: 72, height: 72, borderRadius: 12, border: '2px dashed #B9C6D6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, color: MUTED, cursor: 'pointer' },
-  updown: { display: 'grid', gap: 4 },
-  arrow: { width: 30, height: 26, borderRadius: 8, border: `1px solid ${LINE}`, background: '#fff', cursor: 'pointer', fontSize: 10, color: MUTED },
   stops: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 },
   stop: { display: 'flex', alignItems: 'center', gap: 6, background: '#F6F9FC', borderRadius: 12, padding: '6px 8px', fontSize: 14 },
   num: { width: 24, height: 24, borderRadius: '50%', background: '#F26B1D', color: '#fff', fontWeight: 700, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },

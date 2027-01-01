@@ -15,6 +15,7 @@ import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } 
 import { loadProfile, loadWallet, restoreProfile } from '../../lib/profile';
 import { loadVisited } from '../../lib/visited';
 import { isGuest } from '../../lib/guest';
+import { DialogX } from '../../components/DialogKeeper';
 import Icon from '../../components/Icon';
 import WheelPicker from '../../components/WheelPicker';
 import { originLabel } from '../../lib/origin';
@@ -396,7 +397,7 @@ function NewAdventure() {
             <div className="sheetBack" onClick={() => setRouteOpen(false)}>
               <div className="sheet" role="dialog" aria-modal="true" aria-label="נקודת יציאה וסיום" onClick={(e) => e.stopPropagation()}>
                 <div className="grip" aria-hidden="true" />
-                <b className="sheetTitle">מאיפה יוצאים ולאן חוזרים?</b>
+                <div className="sheetHead"><b className="sheetTitle">מאיפה יוצאים ולאן חוזרים?</b><DialogX onClick={() => setRouteOpen(false)} /></div>
                 <div className="routeCard">
                   <OriginPicker onChange={(c) => setOriginText(originLabel(c))} />
                   <EndPicker value={end} onChange={setEnd} />
@@ -423,8 +424,8 @@ function NewAdventure() {
             <div className="sheetBack" onClick={() => setWhenOpen(false)}>
               <div className="sheet" role="dialog" aria-modal="true" aria-label="מתי יוצאים" onClick={(e) => e.stopPropagation()}>
                 <div className="grip" aria-hidden="true" />
-                <b className="sheetTitle">מתי יוצאים?</b>
-                <div className="wheels">
+                <div className="sheetHead"><b className="sheetTitle">מתי יוצאים?</b><DialogX onClick={() => setWhenOpen(false)} /></div>
+                <div className="wheels" data-noswipe="">
                   <WheelPicker label="תאריך" items={DATE_ITEMS()} value={date} onChange={(v) => setDate(v)} />
                   <WheelPicker label="שעה" items={timeItems(date)} value={depart} onChange={(v) => setDepart(v)} />
                 </div>
@@ -562,6 +563,8 @@ function NewAdventure() {
         .hero .panel .chip.on { color: var(--or-ink); font-weight: 700; }
         .hero .panel .label { font-size: 13px; font-weight: 600; }
         .whenBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 15px; font-weight: 600; color: #6B6157; cursor: pointer; }
+        .sheetHead { display: flex; align-items: center; gap: 8px; }
+        .sheetHead .sheetTitle { flex: 1; text-align: start; }
         .sheetBack { position: fixed; inset: 0; z-index: 3000; background: rgba(20,20,20,.35); display: flex; align-items: flex-end; justify-content: center; }
         .sheet { width: 100%; max-width: 480px; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; box-sizing: border-box; }
         .grip { width: 40px; height: 5px; border-radius: 9px; background: #E6DED2; margin: 0 auto 4px; }

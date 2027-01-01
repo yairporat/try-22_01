@@ -53,6 +53,7 @@ export default function PersonalResend({ item, notify, onClose, onSent }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={`שליחת ${item.title} לעוד אנשים`} style={s.back} onClick={busy ? undefined : onClose}>
       <div style={s.sheet} onClick={(e) => e.stopPropagation()}>
+        <div className="thv-grip" aria-hidden="true" />
         <header style={{ display: 'flex', alignItems: 'start', gap: 10 }}>
           <span style={{ flex: 1 }}>
             <b style={{ fontSize: 17, display: 'block' }}>למי לשלוח את &quot;{item.title}&quot;?</b>

@@ -123,27 +123,16 @@ export function TeaserMap({ stops, origin, height = 280, zoomIn = false }) {
   return <div ref={box} style={{ width: '100%', height, borderRadius: 22, overflow: 'hidden', background: '#CDEA9A', position: 'relative', zIndex: 0 }} aria-label="מפה: האזורים של התחנות (המקומות המדויקים מוסתרים)" role="img" data-noswipe />;
 }
 
-// משפט אחד על מה שמחכה, לפי סוגי התחנות והסדר שלהן – בלי לגלות שם של מקום
-export function teaseLine(stops) {
-  const t = stops.map((x) => x.type).filter(Boolean);
-  if (!t.length) return '';
-  if (t.length === 1) return `בדרך מחכה לכם ${t[0]}`;
-  const at = (i) => (t.slice(0, i).includes(t[i]) ? `עוד ${t[i]}` : t[i]);
-  const last = `ומסיימים ב${at(t.length - 1)}`;
-  if (t.length === 2) return `מתחילים ב${t[0]} ${last}`;
-  const mid = t.length === 3 ? `עוברים ב${at(1)}` : `עוברים בעוד ${t.length - 2} תחנות`;
-  return `מתחילים ב${t[0]}, ${mid} ${last}`;
-}
-
 const time = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 
 export default function AdventureTeaser({ adventure, include = '', date, depart, onUnlock, onBack, onOther }) {
+  const [picOn, setPicOn] = useState(false); // התמונה נטענה. עד אז – רקע בצבעי שקיעה
   const plan = adventure.plan || {};
   const total = plan.origin ? plan.totalMinutes : adventure.totalMinutes;
   const start = plan.departAt ? new Date(plan.departAt) : new Date();
   const endAt = total ? new Date(start.getTime() + total * 60000) : null;
-  const types = [...new Set(adventure.stops.map((s) => s.type).filter(Boolean))];
   const weather = useWeather({ stops: adventure.stops, date, depart, minutes: total });
+  const kinds = adventure.stops.map((x) => x.type).filter(Boolean);
   const facts = [
     ['route', 'תחנות', `${adventure.stops.length}`],
     ['clock', 'משך', total ? formatMinutes(total) : '—'],
@@ -152,7 +141,6 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
   ];
   // תמונה מטושטשת של אחת התחנות: האווירה, בלי לגלות איפה זה. (לא המקום שהמשתמש בחר בעצמו)
   const hint = (adventure.stops.find((x) => x.image && x.name !== include && x.type === 'מעיין') || adventure.stops.find((x) => x.image && x.name !== include) || {}).image;
-  const line = teaseLine(adventure.stops);
   // הכל נכנס במסך אחד, בלי גלילה (בטלפון קטן עם הערות – גוללים, והכפתור נשאר למטה): כותרת, מפה (ממלאת את המקום הפנוי), ריבועים קטנים, לוח זמנים קצר וכפתור
   return (
     <main dir="rtl" className="thv-page l-tease" style={s.page}>
@@ -172,9 +160,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
       <div className="l-teaseMap" style={{ ...s.mapWrap, ...(hint ? { minHeight: 194 } : null) }}>
         {hint ? (
           <div style={s.pic}>
-            <span style={{ ...s.picImg, backgroundImage: `url("${thumb(hint, 256)}")` }} aria-hidden="true" />
-            <span style={s.picShade} aria-hidden="true" />
-            {line ? <p style={s.picText}>{line}</p> : null}
+            <img src={thumb(hint, 256)} alt="" ref={(el) => el?.complete && el.naturalWidth && setPicOn(true)} onLoad={() => setPicOn(true)} style={{ ...s.picImg, opacity: picOn ? 1 : 0 }} />
           </div>
         ) : null}
         <div style={{ flex: '1 1 0', minHeight: hint ? 100 : 0 }}>
@@ -197,10 +183,10 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
 
       <section style={s.box} aria-label="לוח זמנים">
         <Row label="יציאה" value={time(start)} first />
-        {plan.toStart ? <Row label="לתחנה הראשונה" value={`${formatMinutes(plan.toStart.minutes)} · ${Math.round(plan.toStart.km)} ק"מ`} /> : null}
+        {/* מה כל תחנה, לפי הסדר: מעיין, תצפית או מסלול. בלי לגלות איזה מקום */}
+        {kinds.length ? <Row label={kinds.length === 1 ? 'התחנה' : 'התחנות'} value={kinds.join(' · ')} /> : null}
         {endAt ? <Row label={plan.back ? (plan.end ? `הגעה ל${plan.end.label}` : 'חזרה הביתה') : 'סיום משוער'} value={time(endAt)} strong /> : null}
         {weather ? <Row label="מזג האוויר" value={weatherLine(weather)} strong={weather.level > 0} /> : null}
-        {types.length && !(hint && line) ? <Row label="מה מחכה" value={types.join(' · ')} /> : null}
       </section>
 
       <div className="l-teaseFoot" style={s.footer}>
@@ -232,16 +218,14 @@ const s = {
   rateChip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF4EA', color: '#B4561B', borderRadius: 999, padding: '5px 10px', fontWeight: 800, fontSize: 15 },
   kicker: { color: '#B4561B', fontWeight: 700, fontSize: 13 },
   title: { margin: 0, fontSize: 24, fontWeight: 800, lineHeight: 1.2 },
-  pic: { position: 'relative', flex: '0.8 1 0', minHeight: 84, borderRadius: 22, overflow: 'hidden', background: '#3B1C05', display: 'flex', alignItems: 'flex-end' },
-  picImg: { position: 'absolute', inset: -14, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(5px) saturate(1.15)' },
-  picShade: { position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(20,12,4,.8), rgba(20,12,4,.35) 45%, rgba(20,12,4,0) 80%)' },
-  picText: { position: 'relative', margin: 0, padding: '10px 14px 12px', color: '#fff', fontSize: 17, fontWeight: 800, lineHeight: 1.25, textShadow: '0 1px 4px rgba(0,0,0,.5)' },
+  pic: { position: 'relative', flex: '0.8 1 0', minHeight: 84, borderRadius: 22, overflow: 'hidden', background: 'linear-gradient(180deg, #FFD9AE 0%, #E9A977 45%, #8FB98A 62%, #4F8F5F 100%)', display: 'flex', alignItems: 'flex-end' },
+  picImg: { position: 'absolute', top: -14, left: -14, width: 'calc(100% + 28px)', height: 'calc(100% + 28px)', objectFit: 'cover', transition: 'opacity .45s ease-out', filter: 'blur(5px) saturate(1.15)' },
   mapWrap: { flex: '1 1 0', minHeight: 150, display: 'flex', flexDirection: 'column', gap: 10 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, flex: '0 0 auto' },
-  fact: { background: '#fff', border: LINE, borderRadius: 12, padding: '7px 4px', display: 'grid', justifyItems: 'center', gap: 1, textAlign: 'center', minWidth: 0 },
+  fact: { background: '#fff', border: LINE, borderRadius: 12, padding: '7px 4px', display: 'grid', alignContent: 'start', justifyItems: 'center', gap: 1, textAlign: 'center', minWidth: 0 },
   factIcon: { color: '#B4561B', display: 'flex' },
   factLbl: { color: '#6B6157', fontSize: 13 },
-  factVal: { fontSize: 13, lineHeight: 1.15, maxWidth: '100%', textAlign: 'center' },
+  factVal: { fontSize: 13, lineHeight: 1.25, maxWidth: '100%', textAlign: 'center' },
   muted: { color: '#6B6157', fontSize: 13, flex: '0 0 auto' },
   box: { background: '#fff', border: LINE, borderRadius: 14, padding: '9px 14px', display: 'grid', gap: 6, flex: '0 0 auto', fontSize: 15 },
   row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderTop: '1px dashed #E6DED2', paddingTop: 6 },

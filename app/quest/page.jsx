@@ -4,6 +4,7 @@
 // הציפור עומדת על התחנה הנוכחית; כשמאמתים שהגעתם (לפי המיקום, ואפשר גם להוסיף תמונה) – היא עפה לתחנה הבאה.
 // בסוף השביל – תיבת אוצר והודעת "כל הכבוד".
 
+import { DialogX } from '../../components/DialogKeeper';
 import ProfileButton from '../../components/ProfileButton';
 import { thumb } from '../../lib/img';
 import { usePhotoQueue } from '../../lib/photoQueue';
@@ -532,6 +533,10 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
   return (
     <div role="dialog" aria-modal="true" aria-label={place.name} style={st.overlay} onClick={onClose}>
       <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
+        <div style={st.sheetTop}>
+          <span className="thv-grip" aria-hidden="true" style={{ margin: 0 }} />
+          <DialogX onClick={onClose} style={{ position: 'absolute', insetInlineEnd: 0, top: 0 }} />
+        </div>
         {state === 'locked' ? (
           <>
             <div style={{ display: 'flex', justifyContent: 'center', color: '#7A6E60' }} aria-hidden="true"><Icon name="lock" size={44} stroke={1.8} /></div>
@@ -680,6 +685,7 @@ const st = {
   overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '20px 18px calc(20px + env(safe-area-inset-bottom))', display: 'grid', gap: 10, boxSizing: 'border-box' },
   sheetImg: { height: 170, borderRadius: 18, background: '#F3EDE4 center/cover no-repeat' },
+  sheetTop: { position: 'relative', minHeight: 44, display: 'flex', justifyContent: 'center', alignItems: 'flex-start' },
   sheetTitle: { margin: 0, fontSize: 24, fontWeight: 800 },
   navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
   photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #E6DED2', color: '#B4561B', fontWeight: 700, cursor: 'pointer' },

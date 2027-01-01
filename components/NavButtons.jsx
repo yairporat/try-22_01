@@ -52,7 +52,7 @@ export default function NavButtons({ place, showWalk = true, row = false }) {
                 <Icon name={ICONS[a.id] || 'pin'} size={18} style={{ verticalAlign: '-3px' }} /> {a.name}
               </button>
             ))}
-            <button type="button" style={s.cancel} onClick={() => setOpen(null)}>
+            <button type="button" data-close="" style={s.cancel} onClick={() => setOpen(null)}>
               ביטול
             </button>
           </div>
