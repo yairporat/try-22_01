@@ -14,8 +14,8 @@ import { useRouter } from '../../lib/slideRouter';
 import AdventureRouteMap from '../../components/AdventureRouteMap';
 import TypeIcon from '../../components/TypeIcon';
 import GalleryModal from '../../components/GalleryModal';
-import { isFavorite, toggleFavorite } from '../../lib/favorites';
-import { saveAdventure } from '../../lib/savedAdventures';
+import { isFavorite, moveFavorite, toggleFavorite } from '../../lib/favorites';
+import { isKept, saveAdventure } from '../../lib/savedAdventures';
 
 import Timeline from '../../components/Timeline';
 import AdventureTeaser from '../../components/AdventureTeaser';
@@ -241,6 +241,8 @@ function AdventurePreview() {
   const [visited, setVisited] = useState({}); // מקומות שכבר ביקרתי – מסומנים בקטן
   useEffect(() => setVisited(loadVisited()), []);
   const savedKeyRef = useRef(null);
+  const savedItemRef = useRef(null);
+  const [kept, setKept] = useState(false); // לחצו על "שמירה להמשך"
   // הרפתקה שבחרו ("קנו") – נשמרת ב"ההרפתקאות שלי" (בפרופיל), כדי שאפשר יהיה לחזור אליה
   const ownAdventure = !!adventure?.purchased && !adventure?.curatedId && !params.get('curated');
   const stopIdsKey = adventure?.stops?.map((s) => s.id).join(',') || '';
@@ -252,7 +254,11 @@ function AdventurePreview() {
     for (const k of ['built', 'elat', 'elng', 'elabel']) if (params.get(k)) q.set(k, params.get(k)); // גם נקודת הסיום נשמרת
     if (adventure.mixed) q.set('mixed', '1');
     const item = { key, title: adventure.title, href: `/adventure?${q.toString()}`, region: adventure.region, stops: adventure.stops.length };
+    if (savedKeyRef.current) moveFavorite(savedKeyRef.current, item);
     saveAdventure(item, savedKeyRef.current);
+    savedItemRef.current = item;
+    setFav(isFavorite(key));
+    setKept(isKept(key));
     savedKeyRef.current = key;
   }, [ownAdventure, stopIdsKey, adventure?.title]); // eslint-disable-line react-hooks/exhaustive-deps
   // "חזרה" מהרפתקה – קודם שואלים אם לצאת. (הרפתקה מומלצת תמיד אפשר לפתוח שוב, אז שם פשוט חוזרים)
@@ -541,7 +547,7 @@ function AdventurePreview() {
       <div style={st.exitBox} onClick={(e) => e.stopPropagation()}>
         <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name="route" size={40} stroke={1.8} /></div>
         <h2 style={{ margin: 0, fontSize: 22 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
-        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>{ownAdventure ? 'אל דאגה – ההרפתקה שמורה אצלך ב"ההרפתקאות השמורות" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
+        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>{ownAdventure ? 'אל דאגה – ההרפתקה שמורה ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
         <button type="button" style={st.exitYes} onClick={() => navBack(router)}>כן, לצאת</button>
         <button type="button" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
       </div>
@@ -598,6 +604,9 @@ function AdventurePreview() {
     : `/adventure?stops=${adventure.stops.map((s) => s.id).join(',')}&title=${encodeURIComponent(adventure.title)}`;
   // הרפתקה מומלצת (שהמנהל בנה): מציגים אותה כמו שהיא – בלי הסרה, החלפה או עצירות בדרך
   const locked = !!adventure.curatedId || !!params.get('curated') || guest;
+  // אותו פריט ללב ולשמירה. בהרפתקה שלי – עם הקישור המלא (נקודת סיום, הרפתקה שבניתי)
+  const mine = () => (savedItemRef.current?.key === advKey ? savedItemRef.current : { key: advKey, title: adventure.title, href: favHref, region: adventure.region, stops: adventure.stops.length });
+  const isSaved = kept || (typeof window !== 'undefined' && isKept(advKey));
   const isFav = fav || (typeof window !== 'undefined' && isFavorite(advKey));
 
   return (
@@ -630,8 +639,12 @@ function AdventurePreview() {
           type="button"
           style={{ ...st.circle, color: isFav ? '#E5484D' : '#1F2A33' }}
           aria-pressed={isFav}
-          aria-label={isFav ? 'הסרה מהמועדפים' : 'הוספה למועדפים'}
-          onClick={() => setFav(toggleFavorite({ key: advKey, title: adventure.title, href: favHref, region: adventure.region, stops: adventure.stops.length }) || false)}
+          aria-label={isFav ? 'הסרה מהמועדפות' : 'הוספה למועדפות'}
+          onClick={() => {
+            const on = toggleFavorite(mine()) || false;
+            setFav(on);
+            notify(on ? 'סומנה כמועדפת בפרופיל' : 'הלב הוסר');
+          }}
         >
           {isFav ? '♥' : '♡'}
         </button>
@@ -939,15 +952,14 @@ function AdventurePreview() {
         <div style={st.footRow}>
           <button
             type="button"
-            style={{ ...st.saveBtn, ...(isFav ? st.saveOn : null) }}
-            aria-pressed={isFav}
+            style={{ ...st.saveBtn, ...(isSaved ? st.saveOn : null) }}
             onClick={() => {
-              const on = toggleFavorite({ key: advKey, title: adventure.title, href: favHref, region: adventure.region, stops: adventure.stops.length }) || false;
-              setFav(on);
-              notify(on ? 'נשמר! ההרפתקה מחכה לך במועדפים' : 'הוסר מהמועדפים');
+              saveAdventure({ ...mine(), kept: true });
+              setKept(true);
+              notify('נשמרה בפרופיל, ב"ההרפתקאות שלי"');
             }}
           >
-            {isFav ? 'נשמר' : t('adventure.save')}
+            {isSaved ? '✓ נשמרה' : t('adventure.save')}
           </button>
           {waitOwner ? (
             <div style={st.waitOwner} role="status">

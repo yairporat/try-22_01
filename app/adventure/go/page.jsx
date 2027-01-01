@@ -260,6 +260,7 @@ export default function GoPage() {
       setEnding(null);
       update({ ...trip, ended: { status: 'completed', at: Date.now() } });
     });
+    if (trip.adventure.curatedId) removeSaved(trip.adventure.curatedId);
     removeSaved(`stops:${stops.map((x) => x.id).join(',')}`); // סיימו – כבר לא צריך לשמור אותה ב"ההרפתקאות שלי"
   }
 
@@ -584,6 +585,7 @@ export default function GoPage() {
               onClick={() => {
                 setEnding(null);
                 update({ ...trip, ended: { status: 'completed', at: Date.now() } });
+                if (trip.adventure.curatedId) removeSaved(trip.adventure.curatedId);
                 removeSaved(`stops:${stops.map((x) => x.id).join(',')}`);
                 window.scrollTo(0, 0);
               }}
