@@ -841,8 +841,6 @@ function Profile({ profile, onChange }) {
       {/* עוד */}
       <nav style={st.menu} aria-label="עוד">
         {[
-          ['/build', 'route', 'לבנות הרפתקה ממקומות שהייתי בהם'],
-          ['/suggest', 'pin', 'להציע מקום חדש'],
           ['/tour?again=1', 'info', 'סיור היכרות עם האפליקציה'],
           ['fav', 'star', `הרפתקאות מועדפות${favorites.length ? ` (${favorites.length})` : ''}`],
           ['done', 'trophy', `הרפתקאות שסיימתי${trips.length + quests.length ? ` (${trips.length + quests.length})` : ''}`],

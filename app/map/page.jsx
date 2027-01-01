@@ -144,6 +144,11 @@ export default function MapPage() {
               <span style={{ ...st.statLabel, color: '#B4561B', fontWeight: 700 }}>פאזלים ‹</span>
             </button>
           </div>
+          {editBirds ? null : (
+            <button type="button" style={st.suggest} onClick={() => router.push('/suggest')}>
+              + להציע מקום חדש
+            </button>
+          )}
         </div>
 
         {/* לחיצה על אזור במפה: חלון קטן עם השם, כמה מקומות ביקרת מתוך כמה, ורשימת כל המקומות */}
@@ -381,6 +386,7 @@ const st = {
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hi: { margin: 0, color: MUTED, fontSize: '0.95rem' },
   others: { display: 'inline-block', padding: '7px 12px', borderRadius: 999, background: 'rgba(255,255,255,.92)', color: '#B4561B', fontWeight: 700, fontSize: 13, textDecoration: 'none', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  suggest: { pointerEvents: 'auto', justifySelf: 'start', alignSelf: 'flex-start', minHeight: 44, border: '1.5px solid #E6DED2', background: 'rgba(255,255,255,.95)', color: '#B4561B', borderRadius: 999, padding: '0 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
   helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', padding: 0, flex: '0 0 auto' },
   title: { margin: 0, flex: 1, fontSize: 22, fontWeight: 800, lineHeight: 1.15, textShadow: '0 1px 0 rgba(255,255,255,.8)' },
   stats: { display: 'flex', gap: 6, pointerEvents: 'auto' },

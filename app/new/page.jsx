@@ -45,6 +45,8 @@ function NewAdventure() {
     setMeName(p?.username || p?.name || '');
   }, []);
   const [guest, setGuest] = useState(false); // עוד לא נרשמו: בוחרים ורואים הצצה
+  const [canBuild, setCanBuild] = useState(false);
+  useEffect(() => setCanBuild(!isGuest() && Object.keys(loadVisited()).length > 0), []);
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
   const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה
   const [routeOpen, setRouteOpen] = useState(false); // בחירת נקודת יציאה וסיום
@@ -305,6 +307,13 @@ function NewAdventure() {
               );
             })}
           </div>
+
+          {/* מי שכבר היה במקומות – יכול לבנות מהם הרפתקה בעצמו */}
+          {step === 'mode' && canBuild ? (
+            <button type="button" className="buildBtn" onClick={() => router.push('/build')}>
+              <Icon name="route" size={18} /> לבנות ממקומות שהייתי בהם ›
+            </button>
+          ) : null}
 
           {/* התקציר, בשורה אחת: כל בחירה מצטרפת לכאן. לחיצה על אחת חוזרת לשנות רק אותה */}
           {step !== 'mode' && mode === 'custom' ? (
@@ -609,6 +618,7 @@ function NewAdventure() {
         .screen:not(.start) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
         .hero { flex: 1 1 auto; }
         .findBar { margin-top: auto !important; position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
+        .buildBtn { justify-self: center; align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--or-ink); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
         .guestNote { margin: 0 0 8px; text-align: center; font-size: 14px; font-weight: 600; color: #6B6157; }
         .screen.guest { padding-bottom: 20px; }
         .screen.guest .findBar { bottom: env(safe-area-inset-bottom); }

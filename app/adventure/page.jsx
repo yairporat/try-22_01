@@ -377,6 +377,8 @@ function AdventurePreview() {
 
   // החלפת תחנה לפני היציאה: מקבלים מקום אחר באזור שמתאים להרפתקה
   // שינוי סדר התחנות בגרירה (לחיצה ארוכה ואז גרירה): from – התחנה שנגררת, dy – כמה גררו, h – גובה שורה
+  const [editing, setEditing] = useState(false); // קודם צופים; "עריכה" פותחת החלפה, הסרה, סדר ועצירות בדרך
+  const editRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const ROW_GAP = 8;
   const dragTarget = (d) => (d ? Math.max(0, Math.min(adventure.stops.length - 1, d.from + Math.round(d.dy / (d.h + ROW_GAP)))) : null);
@@ -394,8 +396,11 @@ function AdventurePreview() {
     if (!d) return;
     const t = dragTarget(d);
     if (t === d.from) return;
+    await moveStop(d.from, t);
+  };
+  const moveStop = async (from, t) => {
     const ids = adventure.stops.map((x) => x.id);
-    const [moved] = ids.splice(d.from, 1);
+    const [moved] = ids.splice(from, 1);
     ids.splice(t, 0, moved);
     setSwapping(t);
     await loadStops(ids, 'סדר התחנות עודכן');
@@ -602,14 +607,18 @@ function AdventurePreview() {
     if (src && collage.length < 6) collage.push({ src, name: s.name });
   });
   if (!collage.length && adventure.image) collage.push({ src: adventure.image, name: adventure.title });
-  const description =
-    adventure.description ||
-    `${adventure.stops.length} תחנות ב${adventure.region}: ${adventure.stops.map((s) => s.name).join(', ')}. ${adventure.stops.map((s) => s.description).filter(Boolean)[0] || ''}`;
+  const description = adventure.description || '';
   const favHref = adventure.curatedId
     ? `/adventure?curated=${encodeURIComponent(adventure.curatedId)}`
     : `/adventure?stops=${adventure.stops.map((s) => s.id).join(',')}&title=${encodeURIComponent(adventure.title)}`;
   // הרפתקה מומלצת (שהמנהל בנה): מציגים אותה כמו שהיא – בלי הסרה, החלפה או עצירות בדרך
-  const locked = !!adventure.curatedId || !!params.get('curated') || guest;
+  const fixedStops = !!adventure.curatedId || !!params.get('curated') || guest;
+  const locked = fixedStops || !editing;
+  const ways = fixedStops ? [] : (adventure.wayStops || []).filter((w) => !adventure.stops.some((s) => s.id === w.id));
+  const openEdit = (toWays) => {
+    setEditing(true);
+    if (toWays) setTimeout(() => editRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  };
   // אותו פריט ללב ולשמירה. בהרפתקה שלי – עם הקישור המלא (נקודת סיום, הרפתקה שבניתי)
   const mine = () => (savedItemRef.current?.key === advKey ? savedItemRef.current : { key: advKey, title: adventure.title, href: favHref, region: adventure.region, stops: adventure.stops.length });
   const isSaved = kept || (typeof window !== 'undefined' && isKept(advKey));
@@ -692,32 +701,26 @@ function AdventurePreview() {
         <b style={st.pointsNum}><bdi dir="ltr">{adventurePoints(withCoins(adventure.stops))}</bdi></b>
       </div>
 
+      {adventure.styleFallback ? (
+        <p style={st.fallbackNote} role="status">
+          ההרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot; – רמה אחת פחות ממה שבחרתם (&quot;{adventure.styleFallback.from}&quot;).
+        </p>
+      ) : null}
       <MixNote regions={adventure.mixed} />
       <NightNote dark={adventure.dark} sunset={adventure.sunset} />
       <WeatherBox stops={adventure.stops} date={params.get('date')} depart={params.get('depart')} minutes={total} />
 
 
-      {/* 3. מידע על ההרפתקה */}
-      <section style={st.box} aria-label="על ההרפתקה">
-        <h2 style={st.h2}>על ההרפתקה</h2>
-        <p style={{ ...st.lead, ...(moreText ? null : st.clamp) }}>{description}</p>
-        {description.length > 120 && (
-          <button type="button" style={st.more} onClick={() => setMoreText((v) => !v)}>
-            {moreText ? 'פחות' : 'קרא עוד'}
+      {/* 4. התחנות */}
+      <div style={st.stopsHead}>
+        <h2 style={st.h2}>התחנות</h2>
+        {fixedStops ? null : (
+          <button type="button" style={{ ...st.editBtn, ...(editing ? st.editOn : null) }} aria-pressed={editing} disabled={swapping !== null} onClick={() => (editing ? setEditing(false) : openEdit())}>
+            {editing ? '✓ סיום עריכה' : <><Icon name="pencil" size={16} /> עריכה</>}
           </button>
         )}
-        {/* נקודת היציאה נבחרת לפני ההרפתקה (במסך "הרפתקה חדשה"). כאן רק מוצגת */}
-        {originRef.current?.label ? <p style={st.originNote}>יוצאים מ: <b>{originRef.current.label}</b></p> : null}
-        {adventure.styleFallback && (
-          <p style={st.fallbackNote} role="status">
-            ההרפתקה בסגנון &quot;{adventure.styleFallback.to}&quot; – רמה אחת פחות ממה שבחרתם (&quot;{adventure.styleFallback.from}&quot;).
-          </p>
-        )}
-      </section>
-
-      {/* 4. התחנות */}
-      <h2 style={st.h2}>התחנות</h2>
-      {!locked && <p style={st.swipeHint}>לחצו על תחנה לפרטים · החליקו הצידה כדי להסיר · לחיצה ארוכה וגרירה – לשינוי הסדר</p>}
+      </div>
+      {!locked && <p style={st.swipeHint}>מסירים ב-✕, ומשנים סדר בחצים או בלחיצה ארוכה וגרירה.</p>}
       <ol style={st.list} aria-label="התחנות לפי הסדר">
         {adventure.stops.map((s, i) => (
           <SwipeRow
@@ -759,17 +762,40 @@ function AdventurePreview() {
               </small>
               {visited[s.id] ? <small style={st.beenHere}>כבר הייתם כאן</small> : null}
               {/* לקרוא על התחנה: תמונות, תיאור, איך מגיעים. לחיצה בכל מקום על התחנה פותחת */}
-              <button
-                type="button"
-                style={st.aboutBtn}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpenPlace(s.id);
-                }}
-                aria-label={`פרטים על ${s.name}`}
-              >
-                לפרטים ›
-              </button>
+              {!locked && adventure.stops.length > 1 ? (
+                <span style={st.moves}>
+                  {[
+                    [-1, '▲', 'למעלה'],
+                    [1, '▼', 'למטה'],
+                  ].map(([by, mark, dir]) => (
+                    <button
+                      key={dir}
+                      type="button"
+                      style={{ ...st.moveBtn, opacity: i + by < 0 || i + by >= adventure.stops.length ? 0.3 : 1 }}
+                      disabled={swapping !== null || i + by < 0 || i + by >= adventure.stops.length}
+                      aria-label={`להזיז את ${s.name} ${dir}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        moveStop(i, i + by);
+                      }}
+                    >
+                      {mark}
+                    </button>
+                  ))}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  style={st.aboutBtn}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenPlace(s.id);
+                  }}
+                  aria-label={`פרטים על ${s.name}`}
+                >
+                  לפרטים ›
+                </button>
+              )}
             </span>
             {!locked && !s.onTheWay && !adventure.swapped && swappable.key === stopIdsKey && swappable.ids.includes(s.id) && (
               <button
@@ -830,13 +856,19 @@ function AdventurePreview() {
         </div>
       )}
 
-      {!locked && (adventure.wayStops || []).filter((w) => !adventure.stops.some((s) => s.id === w.id)).length > 0 && (
-        <section style={st.wayBox} aria-label="אפשר לעצור בדרך">
+      {/* בצפייה: רק שורה אחת שאומרת שיש עצירות בדרך */}
+      {locked && ways.length ? (
+        <button type="button" style={st.wayLine} onClick={() => openEdit(true)}>
+          <Icon name="route" size={18} style={{ color: '#B4561B' }} />
+          <span style={{ flex: 1 }}>{ways.length === 1 ? 'אפשר להוסיף עצירה אחת בדרך' : `אפשר להוסיף עצירות בדרך (${ways.length})`}</span>
+          <span aria-hidden="true">‹</span>
+        </button>
+      ) : null}
+      {!locked && ways.length > 0 && (
+        <section ref={editRef} style={st.wayBox} aria-label="אפשר לעצור בדרך">
           <h2 style={st.wayTitle}>אפשר לעצור בדרך</h2>
           <p style={st.wayText}>מקומות שנמצאים על הדרך להרפתקה ובין התחנות. אפשר להוסיף עצירה, והזמנים יתעדכנו.</p>
-          {adventure.wayStops
-            .filter((w) => !adventure.stops.some((s) => s.id === w.id))
-            .map((w) => (
+          {ways.map((w) => (
               <div key={w.id} onClick={() => setOpenPlace(w.id)} style={{ ...st.wayItem, cursor: 'pointer', ...(w.breakStop || w.recommended ? { border: '2px solid #F26B1D' } : null) }}>
                 <span style={{ ...st.thumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">
                   {w.image ? null : <TypeIcon type={w.type} size={20} />}
@@ -896,7 +928,21 @@ function AdventurePreview() {
         </section>
       )}
 
-      {/* 5. תמונות */}
+      {/* 5. לוח זמנים */}
+      <div style={{ display: 'grid', gap: 6 }}>
+        <Timeline adventure={adventure} collapsible onStop={setOpenPlace} />
+        {originRef.current?.label ? <p style={st.originNote}>יוצאים מ: <b>{originRef.current.label}</b></p> : null}
+        {locStatus === 'denied' && <p style={st.hint}>אין גישה למיקום, ולכן הזמן לא כולל את הנסיעה אליכם וחזרה.</p>}
+      </div>
+
+      {/* 6. מפה מאוירת (כמו בעמוד המפה) עם הדרך בכבישים */}
+      <section aria-label="מפה" style={{ display: 'grid', gap: 8 }}>
+        <h2 style={st.h2}>המפה</h2>
+        <AdventureRouteMap stops={adventure.stops} route={adventure.route} origin={originRef.current} end={adventure.plan?.end || null} selected={selected} onSelect={setSelected} height={280} />
+        {adventure.stops.some((x) => !hasCoords(x)) ? <p style={st.hint}>לא מופיעות על המפה, כי אין להן מיקום מדויק: {adventure.stops.filter((x) => !hasCoords(x)).map((x) => x.name).join(', ')}</p> : null}
+      </section>
+
+      {/* 7. תמונות */}
       {images.length > 1 && (
         <section aria-label="תמונות" style={{ display: 'grid', gap: 8 }}>
           <h2 style={st.h2}>תמונות</h2>
@@ -909,18 +955,18 @@ function AdventurePreview() {
         </section>
       )}
 
-      {/* 6. מפה מאוירת (כמו בעמוד המפה) עם הדרך בכבישים */}
-      <section aria-label="מפה" style={{ display: 'grid', gap: 8 }}>
-        <h2 style={st.h2}>המפה</h2>
-        <AdventureRouteMap stops={adventure.stops} route={adventure.route} origin={originRef.current} end={adventure.plan?.end || null} selected={selected} onSelect={setSelected} height={280} />
-        {adventure.stops.some((x) => !hasCoords(x)) ? <p style={st.hint}>לא מופיעות על המפה, כי אין להן מיקום מדויק: {adventure.stops.filter((x) => !hasCoords(x)).map((x) => x.name).join(', ')}</p> : null}
+      {/* 8. תיאור ההרפתקה – רק כשנכתב לה תיאור, ולא כשהוא רק חוזר על שמות התחנות */}
+      {adventure.description ? (
+      <section style={st.box} aria-label="על ההרפתקה">
+        <h2 style={st.h2}>על ההרפתקה</h2>
+        <p style={{ ...st.lead, ...(moreText ? null : st.clamp) }}>{description}</p>
+        {description.length > 120 && (
+          <button type="button" style={st.more} onClick={() => setMoreText((v) => !v)}>
+            {moreText ? 'פחות' : 'קרא עוד'}
+          </button>
+        )}
       </section>
-
-      {/* 7. לוח זמנים */}
-      <div style={{ display: 'grid', gap: 6 }}>
-        <Timeline adventure={adventure} collapsible onStop={setOpenPlace} />
-        {locStatus === 'denied' && <p style={st.hint}>אין גישה למיקום, ולכן הזמן לא כולל את הנסיעה אליכם וחזרה.</p>}
-      </div>
+      ) : null}
 
       <Reviews placeIds={adventure.stops.map((s) => s.id)} names={Object.fromEntries(adventure.stops.map((s) => [s.id, s.name]))} />
 
@@ -1067,6 +1113,12 @@ const st = {
   swap: { minHeight: 44, flex: '0 0 auto', border: '2px solid #FFC58F', boxShadow: 'none', background: '#fff', color: '#A34A15', borderRadius: 12, padding: '7px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   swapCol: { display: 'grid', gap: 4, flex: '0 0 auto' },
   del: { flex: '0 0 auto', width: 44, height: 44, margin: '-6px 0 -6px -8px', border: 0, background: 'none', color: '#6B6157', fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
+  stopsHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  editBtn: { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, border: '1.5px solid #E8782A', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '0 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  editOn: { background: '#E8782A', color: '#3B1C05' },
+  moves: { display: 'flex', gap: 6, marginTop: 4 },
+  moveBtn: { width: 44, height: 44, borderRadius: 12, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
+  wayLine: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 48, border: '1.5px dashed #D9C8B4', background: '#fff', borderRadius: 16, padding: '0 14px', fontSize: 15, fontWeight: 600, color: '#1F2A33', textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit' },
   swipeHint: { margin: '-10px 0 -6px', fontSize: 14, color: '#6B6157' },
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
   restore: { minHeight: 44, flex: '0 0 auto', border: '2px solid #EE7A16', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
