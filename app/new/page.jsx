@@ -121,8 +121,9 @@ function NewAdventure() {
     return () => window.removeEventListener('thv-coins', coins);
   }, [params, router]);
 
+  // מאיפה, מתי (וב"הפתע אותי" גם כמה זמן) – לא שואלים: מוצגים במסך האחרון, ומשנים רק אם רוצים.
   // הסעיפים לפי הסדר. נקודת סיום אחרת – אין אזור, התחנות לאורך הדרך
-  const STEPS = mode === 'custom' ? ['mode', ...(end ? [] : ['area', 'sub']), 'duration', 'style', 'types', 'origin', 'when', 'done'] : ['mode', 'duration', 'origin', 'when', 'done'];
+  const STEPS = mode === 'custom' ? ['mode', ...(end ? [] : ['area', 'sub']), 'duration', 'style', 'types', 'done'] : ['mode', 'done'];
   const at = Math.max(0, STEPS.indexOf(step));
   const done = step === 'done';
   const next = (from = step) => {
@@ -153,7 +154,7 @@ function NewAdventure() {
       setArea('');
       setRegion('');
       setStyle('');
-    }, () => setStep(m === 'custom' && !end ? 'area' : 'duration'));
+    }, () => setStep(m === 'surprise' ? 'done' : !end ? 'area' : 'duration'));
   }
   // חזרה: מהמקום שאליו חזרו לשנות – בלי לשנות כלום. אחרת – לסעיף הקודם
   const back = () => {
@@ -172,6 +173,7 @@ function NewAdventure() {
   const passed = (name) => STEPS.indexOf(resume || step) > STEPS.indexOf(name);
   const MANY = { מעיין: 'מעיינות', תצפית: 'תצפיות', מסלול: 'מסלולים' };
   const from = originText.replace(/ עכשיו$/, '');
+  const fromText = from === 'המיקום שלי' ? 'יוצאים מכאן' : `יוצאים מ${from}`;
   const summary = !mode || step === 'mode'
     ? []
     : [
@@ -179,8 +181,6 @@ function NewAdventure() {
         passed('duration') && { to: 'duration', text: duration === DURATIONS[0] ? 'עד 4 שעות' : duration || 'כל משך' },
         mode === 'custom' && passed('style') && { to: 'style', text: style },
         mode === 'custom' && passed('types') && { to: 'types', text: !types.length || types.length === PICK_TYPES.length ? 'הכל' : types.map((x) => MANY[x]).join(' ו') },
-        passed('origin') && { to: 'origin', text: `${from === 'המיקום שלי' ? 'מכאן' : `מ${from}`}${end ? ` ל${end.label}` : ''}` },
-        passed('when') && { to: 'when', text: whenLabel(date, depart).replace(' · ', ' ב-') },
       ].filter(Boolean);
   // הסיכום תמיד בשורה אחת: האותיות קטנות כמה שצריך (ומתחת ל-11 – גוללים הצידה)
   const lineRef = useRef(null);
@@ -294,7 +294,7 @@ function NewAdventure() {
           </div>
 
           {/* התקציר, בשורה אחת: כל בחירה מצטרפת לכאן. לחיצה על אחת חוזרת לשנות רק אותה */}
-          {step !== 'mode' ? (
+          {step !== 'mode' && mode === 'custom' ? (
             <div className="sumRow">
               <b className="sumName">תקציר:</b>
               {summary.length ? (
@@ -368,37 +368,6 @@ function NewAdventure() {
                   </button>
                 </div>
               ) : null}
-              {step === 'origin' ? (
-                <div className="group">
-                  <span className="label">מאיפה יוצאים?</span>
-                  <button type="button" className="whenBtn" onClick={() => setRouteOpen(true)} aria-haspopup="dialog">
-                    <Icon name="route" size={18} style={{ color: 'var(--or-ink)' }} />
-                    <span>
-                      {originText}
-                      {end ? ` ← ${end.label}` : ' · הלוך-חזור'}
-                    </span>
-                    <b className="chg">שינוי</b>
-                  </button>
-                  <button type="button" className="okBtn" onClick={() => next()}>
-                    <Icon name="check" size={20} stroke={2.6} />
-                    כן, יוצאים מכאן
-                  </button>
-                </div>
-              ) : null}
-              {step === 'when' ? (
-                <div className="group">
-                  <span className="label">מתי יוצאים?</span>
-                  <button type="button" className="whenBtn" onClick={() => setWhenOpen(true)} aria-haspopup="dialog">
-                    <Icon name="clock" size={18} style={{ color: 'var(--or-ink)' }} />
-                    <span>{whenLabel(date, depart)}</span>
-                    <b className="chg">שינוי</b>
-                  </button>
-                  <button type="button" className="okBtn" onClick={() => next()}>
-                    <Icon name="check" size={20} stroke={2.6} />
-                    כן, יוצאים {whenLabel(date, depart) === 'עכשיו' ? 'עכשיו' : 'בזמן הזה'}
-                  </button>
-                </div>
-              ) : null}
             </div>
           ) : null}
 
@@ -416,7 +385,11 @@ function NewAdventure() {
                   className="find ready"
                   onClick={() => {
                     setRouteOpen(false);
-                    next();
+                    // ביטלו נקודת סיום אחרת, ועוד לא נבחר אזור – שואלים עליו, וחוזרים לכאן
+                    if (mode === 'custom' && !end && !region) {
+                      setResume('done');
+                      setStep('area');
+                    }
                   }}
                 >
                   אישור
@@ -437,14 +410,33 @@ function NewAdventure() {
                 <button
                   type="button"
                   className="find ready"
-                  onClick={() => {
-                    setWhenOpen(false);
-                    next();
-                  }}
+                  onClick={() => setWhenOpen(false)}
                 >
                   אישור
                 </button>
               </div>
+            </div>
+          ) : null}
+
+          {/* המסך האחרון: ברירות המחדל בשורה אחת כל אחת. מתאים – ממשיכים. לא מתאים – לוחצים ומשנים */}
+          {done ? (
+            <div className="plan" role="group" aria-label="פרטי היציאה">
+              {[
+                ['route', fromText, end ? `מסיימים ב${end.label}` : 'וחוזרים לאותה נקודה', () => setRouteOpen(true), 'dialog'],
+                ['clock', whenLabel(date, depart) === 'עכשיו' ? 'יוצאים עכשיו' : whenLabel(date, depart), '', () => setWhenOpen(true), 'dialog'],
+                mode === 'surprise' && ['hourglass', duration === DURATIONS[0] ? 'עד 4 שעות' : duration || 'כל משך מתאים', '', () => change('duration')],
+              ]
+                .filter(Boolean)
+                .map(([icon, text, sub, onClick, pop]) => (
+                  <button key={icon} type="button" className="planRow" onClick={onClick} aria-haspopup={pop}>
+                    <Icon name={icon} size={20} style={{ color: 'var(--or-ink)', flex: 'none' }} />
+                    <span>
+                      <b>{text}</b>
+                      {sub ? <small>{sub}</small> : null}
+                    </span>
+                    <em>שינוי</em>
+                  </button>
+                ))}
             </div>
           ) : null}
 
@@ -586,6 +578,13 @@ function NewAdventure() {
         .chip .box { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #A9BCCB; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; line-height: 1; }
         .chip.on .box { border-color: var(--or); background: var(--or); color: #3B1C05; }
         .small { font-size: 12px; color: var(--muted); }
+        .plan { background: #fff; border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; animation: open .2s ease-out; }
+        .planRow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; background: none; text-align: right; cursor: pointer; font-family: inherit; color: var(--ink); }
+        .planRow + .planRow { border-top: 1px solid var(--line); }
+        .planRow span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+        .planRow b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .planRow small { font-size: 13px; color: #6B6157; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .planRow em { flex: none; font-style: normal; font-size: 14px; font-weight: 700; color: var(--or-ink); }
         .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); box-shadow: none; border-radius: 18px; padding: 12px 14px; }
         .newOnly input { width: 22px; height: 22px; accent-color: var(--or); }
         .find { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border: none; border-radius: 14px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #6B6157; background: #EAE3D8; cursor: not-allowed; font-family: inherit; }
@@ -606,7 +605,7 @@ function NewAdventure() {
         @media (prefers-reduced-motion: reduce) { .find.main.ready { animation: none; } }
         .arrow { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }
         .tile:focus-visible, .chip:focus-visible, .find:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-        @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .panel, .plan { animation: none; } }
       `}</style>
     </div>
   );
