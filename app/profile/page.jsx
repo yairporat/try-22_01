@@ -29,9 +29,11 @@ import {
   updateProfile,
   verifyAuth,
 } from '../../lib/profile';
-import { saveCustomOrigin } from '../../lib/origin';
 import { formatDate, loadVisited } from '../../lib/visited';
 import { ACHIEVEMENT_REWARD, achievementStatus, checkAchievements } from '../../lib/achievements';
+import { saveCustomOrigin } from '../../lib/origin';
+import { claimAdventure, heldAdventure } from '../../lib/guest';
+import { resetNavTo } from '../../lib/nav';
 import { loadFavorites } from '../../lib/favorites';
 import MyAdventures, { MyAdventuresList } from '../../components/MyAdventures';
 
@@ -71,15 +73,21 @@ export default function ProfilePage() {
     });
   }, []);
 
-  // נרשמו עכשיו (חשבון חדש) – קודם 5 דפי הסבר, אחריהם סיור מודרך עם הרפתקה ראשונה במתנה, ורק אז נכנסים
+  // נרשמו עכשיו (חשבון חדש) – סיור מודרך עם הרפתקה ראשונה, ואז נכנסים.
+  // נרשמו כדי לצאת להרפתקה שכבר ראו – קודם היא, והסיור מחכה לפעם הבאה שפותחים את המסך הראשי
   function signedIn(p, isNew = false, to = next) {
+    const mine = claimAdventure(to, isNew);
     setProfile(p);
     if (isNew) {
       try {
         localStorage.setItem('thv-tour-wait', '1'); // סגרו באמצע? הסיור ייפתח בכניסה הבאה
       } catch {}
     }
-    if (isNew) return router.replace(`/intro${to ? `?next=${encodeURIComponent(to)}` : ''}`);
+    if (mine) {
+      resetNavTo('/new'); // "חזרה" מההרפתקה – למסך הראשי, לא להרשמה
+      return router.replace(mine);
+    }
+    if (isNew) return router.replace(`/tour${to && to !== '/' ? `?next=${encodeURIComponent(to)}` : ''}`);
     if (to) router.replace(to);
   }
 
@@ -197,6 +205,66 @@ function PasswordInput({ id, value, onChange, autoComplete = 'current-password',
         {show ? 'הסתר' : 'הצג'}
       </button>
     </div>
+  );
+}
+
+// הפרטים שלי: שם, שם משתמש, שנת לידה, עיר ומה אוהבים. התמונה – בלחיצה עליה בפרופיל
+function Details({ profile, onSaved }) {
+  const [name, setName] = useState(profile.name || '');
+  const [username, setUsername] = useState(profile.username || '');
+  const [birthYear, setBirthYear] = useState(profile.birthYear || '');
+  const [city, setCity] = useState(profile.city || null);
+  const [likes, setLikes] = useState(profile.likes || []);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const user = username.trim().toLowerCase().replace(/^@/, '');
+  async function save(e) {
+    e.preventDefault();
+    if (!name.trim()) return setError('כתבו את השם שלכם');
+    if ((user || profile.username) && !/^[a-z0-9_.]{3,20}$/.test(user)) return setError('שם משתמש: 3–20 אותיות באנגלית, ספרות, נקודה או קו תחתון');
+    setBusy(true);
+    setError('');
+    const r = await saveProfileInfo({ name: name.trim(), username: user, birthYear: birthYear ? Number(birthYear) : undefined, city: city || undefined, likes });
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    onSaved(r);
+  }
+  return (
+    <form onSubmit={save} noValidate style={{ ...st.card, gap: 8 }}>
+      <label htmlFor="edName" style={st.label}>שם</label>
+      <input id="edName" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40} style={st.input} />
+      <label htmlFor="edUser" style={st.label}>שם משתמש (כך חברים מוצאים אתכם)</label>
+      <input id="edUser" dir="ltr" value={username} onChange={(e) => setUsername(e.target.value.replace(/\s/g, ''))} autoComplete="username" autoCapitalize="none" maxLength={21} style={{ ...st.input, textAlign: 'left' }} />
+      <div style={st.two}>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <label htmlFor="suYear" style={st.label}>שנת לידה</label>
+          <select id="suYear" value={birthYear} onChange={(e) => setBirthYear(e.target.value)} style={st.input}>
+            <option value="">לא חובה</option>
+            {YEARS.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <label htmlFor="suCity" style={st.label}>עיר מגורים</label>
+          <CityField value={city} onChange={setCity} />
+        </div>
+      </div>
+      <span style={st.label}>מה אתם הכי אוהבים? (אפשר כמה)</span>
+      <div style={st.likes}>
+        {LIKE_TYPES.map((t) => {
+          const on = likes.includes(t);
+          return (
+            <button key={t} type="button" role="checkbox" aria-checked={on} style={{ ...st.like, ...(on ? st.likeOn : null) }} onClick={() => setLikes(on ? likes.filter((x) => x !== t) : [...likes, t])}>
+              <span style={{ ...st.likeBox, ...(on ? st.likeBoxOn : null) }} aria-hidden="true">{on ? '✓' : ''}</span>
+              {t}
+            </button>
+          );
+        })}
+      </div>
+      {error ? <p role="alert" style={st.error}>{error}</p> : null}
+      <button type="submit" style={{ ...st.primary, opacity: busy ? 0.6 : 1 }} disabled={busy}>{busy ? 'שומרים...' : 'שמירה'}</button>
+    </form>
   );
 }
 
@@ -348,6 +416,9 @@ function SignUp({ google, onDone, onLogin }) {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [userError, setUserError] = useState('');
+  const [held, setHeld] = useState(null); // הרפתקה שראו לפני ההרשמה, ומחכה להם
+  useEffect(() => setHeld(google.next?.startsWith('/adventure') ? heldAdventure() : null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const router = useRouter();
   const [step, setStep] = useState(null); // { codeSent } – אחרי שליחת הקוד
   const cleanUser = username.trim().toLowerCase().replace(/^@/, '');
   const nameError = tried && !name.trim() ? 'כתבו את השם שלכם' : '';
@@ -406,10 +477,13 @@ function SignUp({ google, onDone, onLogin }) {
 
   return (
     <>
+      {held ? (
+        <button type="button" style={st.toPeek} onClick={() => router.replace(held.href, { slide: 'back' })}>→ חזרה להרפתקה</button>
+      ) : null}
       <section style={st.hero}>
         <img src="/phoenix-pin-2.png" alt="" style={st.heroBird} />
-        <h1 style={st.title}>הצטרפו ל-THV</h1>
-        <p style={st.sub}>פרופיל אישי שמרכז את המטבעות, ההרפתקאות והמקומות שלכם – בכל מכשיר.</p>
+        <h1 style={st.title}>{held ? 'ההרפתקה מחכה לכם' : 'הצטרפו ל-THV'}</h1>
+        <p style={st.sub}>{held ? 'נרשמים בחינם, חוזרים לאותה הרפתקה ויוצאים לדרך.' : 'פרופיל אישי שמרכז את המטבעות, ההרפתקאות והמקומות שלכם – בכל מכשיר.'}</p>
       </section>
       <GoogleButton {...google} />
       <form onSubmit={submit} noValidate style={st.card} autoComplete="on">
@@ -600,8 +674,6 @@ function Profile({ profile, onChange }) {
   const router = useRouter();
   const [wallet, setWallet] = useState({ coins: 0, history: [] });
   const [visited, setVisited] = useState({});
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(profile.name);
   const [confirmOut, setConfirmOut] = useState(false);
   const [panel, setPanel] = useState(null); // חלון פתוח: fav / done / ach / me
   const closePanel = () => setPanel(null);
@@ -684,26 +756,10 @@ function Profile({ profile, onChange }) {
           />
         </div>
         <div style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 2 }}>
-          {editing ? (
-            <form
-              style={{ display: 'flex', gap: 6 }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!name.trim()) return;
-                onChange(updateProfile({ name: name.trim() }));
-                setEditing(false);
-              }}
-            >
-              <label htmlFor="editName" style={st.srOnly}>שם</label>
-              <input id="editName" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} style={{ ...st.input, padding: 8 }} autoFocus />
-              <button type="submit" style={st.small}>שמירה</button>
-            </form>
-          ) : (
-            <h1 style={st.name}>
-              {profile.name}{' '}
-              <button type="button" className="thv-hit" style={{ ...st.link, color: '#B4561B', textDecoration: 'underline' }} onClick={() => setEditing(true)}>עריכה</button>
-            </h1>
-          )}
+          <h1 style={st.name}>
+            {profile.name}{' '}
+            <button type="button" className="thv-hit" style={{ ...st.link, color: '#B4561B', textDecoration: 'underline' }} onClick={() => setPanel('details')}>עריכה</button>
+          </h1>
           <p style={st.handle}>
             {profile.username ? <bdi dir="ltr">@{profile.username}</bdi> : null}
             {profile.username && profile.city?.name ? ' · ' : ''}
@@ -877,6 +933,18 @@ function Profile({ profile, onChange }) {
         </Sheet>
       ) : null}
 
+      {panel === 'details' ? (
+        <Sheet title="הפרטים שלי" onClose={closePanel}>
+          <Details
+            profile={profile}
+            onSaved={(p) => {
+              onChange(p);
+              closePanel();
+            }}
+          />
+        </Sheet>
+      ) : null}
+
       {panel === 'me' ? (
         <Sheet title="הגדרות וחשבון" onClose={closePanel}>
         <div style={st.card}>
@@ -895,6 +963,11 @@ function Profile({ profile, onChange }) {
           <p style={st.since}>חבר/ה מאז {formatDate(profile.createdAt)}</p>
         </div>
         <div style={st.rows}>
+          <button type="button" style={st.row} onClick={() => setPanel('details')}>
+            <Icon name="users" size={20} />
+            <span style={{ flex: 1 }}>הפרטים שלי</span>
+            <span aria-hidden="true">‹</span>
+          </button>
           <button type="button" style={st.row} onClick={() => router.push('/privacy')}>
             <Icon name="lock" size={20} />
             <span style={{ flex: 1 }}>מדיניות פרטיות</span>
@@ -1075,6 +1148,7 @@ rows: { display: 'grid', gap: 8 },
   avatarPick: { display: 'grid', justifyItems: 'center', gap: 6, marginBottom: 4 },
   cityList: { position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10, listStyle: 'none', margin: '4px 0 0', padding: 4, background: '#fff', border: `2px solid ${LINE}`, borderRadius: 12, boxShadow: '0 10px 24px rgba(20,33,61,.12)' },
   cityHit: { display: 'block', width: '100%', textAlign: 'right', background: 'none', border: 0, padding: '8px 10px', font: 'inherit', fontSize: 14, cursor: 'pointer', color: INK, borderRadius: 8 },
+  toPeek: { justifySelf: 'start', alignSelf: 'flex-start', minHeight: 44, border: 0, background: 'none', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
   pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 6, minWidth: 44, minHeight: 44 },
   favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', marginTop: 8 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },

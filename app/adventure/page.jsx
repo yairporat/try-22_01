@@ -15,6 +15,7 @@ import AdventureRouteMap from '../../components/AdventureRouteMap';
 import TypeIcon from '../../components/TypeIcon';
 import GalleryModal from '../../components/GalleryModal';
 import { isFavorite, moveFavorite, toggleFavorite } from '../../lib/favorites';
+import { holdAdventure } from '../../lib/guest';
 import { isKept, saveAdventure } from '../../lib/savedAdventures';
 
 import Timeline from '../../components/Timeline';
@@ -196,7 +197,12 @@ function AdventurePreview() {
   // הרפתקה שבנו ממקומות שכבר היו בהם (?built=1): מקום שכבר היו בו לא שווה מטבעות. מקום חדש שנוסף – כן
   const built = params.get('built') === '1';
   const withCoins = (stops) => (built ? stops.map((s) => (loadVisited()[s.id] ? { ...s, noCoins: true } : s)) : stops);
+  // בלי חשבון אפשר לראות הכול. לצאת, לשמור, לסמן בלב ולהזמין – אחרי הרשמה, וחוזרים לאותה הרפתקה בדיוק
+  const [noAccount, setNoAccount] = useState(false);
+  useEffect(() => setNoAccount(!loadProfile()), []);
+  const signUp = () => router.push(holdAdventure(query, { adventure, removed, origin: originRef.current }));
   const handleStart = async () => {
+    if (!loadProfile()) return signUp();
     const mid = activeTrip();
     if (mid) {
       setBusy(mid);
@@ -247,7 +253,7 @@ function AdventurePreview() {
   const ownAdventure = !!adventure?.purchased && !adventure?.curatedId && !params.get('curated');
   const stopIdsKey = adventure?.stops?.map((s) => s.id).join(',') || '';
   useEffect(() => {
-    if (!ownAdventure || !stopIdsKey) return;
+    if (!ownAdventure || !stopIdsKey || !loadProfile()) return;
     const key = `stops:${stopIdsKey}`;
     const q = new URLSearchParams({ pick: stopIdsKey, title: adventure.title || 'ההרפתקה שלי' });
     for (const k of ['region', 'style', 'duration']) if (adventure[k]) q.set(k, adventure[k]);
@@ -547,7 +553,7 @@ function AdventurePreview() {
       <div style={st.exitBox} onClick={(e) => e.stopPropagation()}>
         <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name="route" size={40} stroke={1.8} /></div>
         <h2 style={{ margin: 0, fontSize: 22 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
-        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>{ownAdventure ? 'אל דאגה – ההרפתקה שמורה ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
+        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>{noAccount ? 'עוד לא נרשמתם, אז ההרפתקה הזאת לא תישמר.' : ownAdventure ? 'אל דאגה – ההרפתקה שמורה ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
         <button type="button" style={st.exitYes} onClick={() => navBack(router)}>כן, לצאת</button>
         <button type="button" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
       </div>
@@ -630,17 +636,18 @@ function AdventurePreview() {
           → חזרה
         </button>
         {/* קופץ להזמנת משתתפים. למעלה ליד הלב, ולא צף מעל התוכן */}
-        {!guest ? (
+        {!guest && !noAccount ? (
           <button type="button" style={st.invitePill} onClick={() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="הזמנת משתמשים להרפתקה">
             <Icon name="users" size={18} /> הזמנה
           </button>
         ) : null}
         <button
           type="button"
-          style={{ ...st.circle, color: isFav ? '#E5484D' : '#1F2A33' }}
+          style={{ ...st.circle, ...(guest || noAccount ? { marginInlineStart: 'auto' } : null), color: isFav ? '#E5484D' : '#1F2A33' }}
           aria-pressed={isFav}
           aria-label={isFav ? 'הסרה מהמועדפות' : 'הוספה למועדפות'}
           onClick={() => {
+            if (noAccount) return signUp();
             const on = toggleFavorite(mine()) || false;
             setFav(on);
             notify(on ? 'סומנה כמועדפת בפרופיל' : 'הלב הוסר');
@@ -930,7 +937,7 @@ function AdventurePreview() {
             הרפתקה קבוצתית של <b>{group.owner}</b>. רק {group.owner} יכול/ה לשנות אותה ולהזמין. כשכולם מסיימים – כולם מקבלים בונוס.
           </span>
         </div>
-      ) : (
+      ) : noAccount ? null : (
         <InviteBox adventure={adventure} dateStr={params.get('date') || israelToday()} originLabel={originRef.current?.label || ''} />
       )}
       </div>
@@ -948,12 +955,13 @@ function AdventurePreview() {
       <footer className="l-foot" style={st.footer}>
         <div style={st.footCard}>
         <style>{'@media (max-height: 480px) { .footTitle { display: none; } }'}</style>
-        <p className="footTitle" style={st.footTitle}>{waitOwner ? 'אפשר לשמור בינתיים' : 'מוכנים? יוצאים לדרך או שומרים להמשך'}</p>
+        <p className="footTitle" style={st.footTitle}>{noAccount ? 'אהבתם? נרשמים בחינם ויוצאים לדרך' : waitOwner ? 'אפשר לשמור בינתיים' : 'מוכנים? יוצאים לדרך או שומרים להמשך'}</p>
         <div style={st.footRow}>
           <button
             type="button"
             style={{ ...st.saveBtn, ...(isSaved ? st.saveOn : null) }}
             onClick={() => {
+              if (noAccount) return signUp();
               saveAdventure({ ...mine(), kept: true });
               setKept(true);
               notify('נשמרה בפרופיל, ב"ההרפתקאות שלי"');
@@ -961,7 +969,11 @@ function AdventurePreview() {
           >
             {isSaved ? '✓ נשמרה' : t('adventure.save')}
           </button>
-          {waitOwner ? (
+          {noAccount ? (
+            <button type="button" style={st.joinBtn} onClick={signUp}>
+              להירשם ולצאת להרפתקה
+            </button>
+          ) : waitOwner ? (
             <div style={st.waitOwner} role="status">
               מחכים ש{group?.owner || 'מי שיצר את ההרפתקה'} יתחיל/תתחיל את ההרפתקה
             </div>
@@ -1069,6 +1081,7 @@ const st = {
   wayAdd: { minHeight: 44, flex: '0 0 auto', border: 0, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', borderRadius: 18, padding: '8px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
   footRow: { width: '100%', display: 'flex', gap: 8, alignItems: 'center' },
   saveBtn: { flex: '0 0 auto', minHeight: 58, border: '2.5px solid #E8782A', boxShadow: 'none', background: '#fff', color: '#B4561B', borderRadius: 18, padding: '0 10px', fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
+  joinBtn: { flex: 1, minWidth: 0, minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 16, lineHeight: 1.2, padding: '6px 10px', cursor: 'pointer', fontFamily: 'inherit' },
   saveOn: { borderColor: '#22A06B', color: '#17784F', background: '#E6F6EE' },
   footCard: { width: '100%', maxWidth: 520, boxSizing: 'border-box', background: '#fff', border: '2.5px solid #E8782A', borderRadius: 26, padding: '8px 10px 10px', boxShadow: '0 8px 28px rgba(180,86,27,.28)' },
   footTitle: { margin: '0 0 8px', textAlign: 'center', fontSize: 14, fontWeight: 700, color: '#1F2A33' },
