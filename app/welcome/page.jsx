@@ -48,7 +48,7 @@ export default function WelcomePage() {
       )}
       {blocked && (
         <p role="alert" style={{ margin: 0, background: '#FDECEC', color: '#C0392B', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
-          החשבון שלך חסום. לפרטים פנו למנהל האתר.
+          החשבון שלכם חסום. לפרטים פנו למנהל האתר.
         </p>
       )}
 

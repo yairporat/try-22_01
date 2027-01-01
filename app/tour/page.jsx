@@ -520,7 +520,7 @@ const st = {
   ok: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '11px 14px', fontWeight: 700, lineHeight: 1.45 },
   err: { margin: 0, color: '#B3261E', fontSize: 15, textAlign: 'center' },
   foot: { position: 'sticky', bottom: 0, display: 'grid', gap: 8, margin: '0 -18px', padding: '14px 18px calc(16px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FBF8F3 82%, rgba(251,248,243,0))' },
-  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit' },
   second: { minHeight: 50, width: '100%', borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
   link: { minHeight: 44, border: 0, background: 'none', color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
 };

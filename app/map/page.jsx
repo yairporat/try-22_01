@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from '../../lib/slideRouter';
 import BirdPicker from '../../components/BirdPicker';
 import VisitedMap from '../../components/VisitedMap';
-import { REGIONS } from '../../lib/regions';
+import { REGIONS, inRegion } from '../../lib/regions';
 import TabBar from '../../components/TabBar';
 import { formatDate, lastVisit, loadVisited, setVisitPin, visitedList } from '../../lib/visited';
 import { loadDoneAdventures } from '../../lib/history';
@@ -118,8 +118,8 @@ export default function MapPage() {
           <div style={st.head}>
             <ProfileButton />
             <h1 style={st.title}>המפה שלי</h1>
-            <a href="/users" data-tip="others" style={st.others}>מפות של אחרים</a>
-            <button type="button" style={st.helpBtn} onClick={openTips} aria-label="הסבר על המפה">?</button>
+            <a href="/users" data-tip="others" className="thv-hit" style={st.others}>מפות של אחרים</a>
+            <button type="button" className="thv-hit" style={st.helpBtn} onClick={openTips} aria-label="הסבר על המפה">?</button>
           </div>
           <div style={st.stats} data-tip="stats">
             <div style={st.stat}>
@@ -173,7 +173,7 @@ export default function MapPage() {
                     <span style={{ ...st.regionFill, width: `${r.pct}%` }} />
                   </div>
                   <span style={st.itemMeta}>
-                    {r.seen ? `ביקרת ב-${r.seen} מתוך ${r.total} מקומות באזור` : `עוד לא ביקרת כאן · ${r.total} מקומות באזור`}
+                    {r.seen ? `ביקרתם ב-${r.seen} מתוך ${r.total} מקומות באזור` : `עוד לא ביקרתם כאן · ${r.total} מקומות באזור`}
                   </span>
                   {r.seen ? (
                     <button type="button" style={st.regionListBtn} onClick={() => setRegionList(true)}>
@@ -282,7 +282,7 @@ export default function MapPage() {
         <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={`המקומות שביקרתי ב${shownRegion}`} onClick={() => setRegionList(false)}>
           <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <b style={{ flex: 1, fontSize: 18 }}>המקומות שביקרתי ב{shownRegion}</b>
+              <b style={{ flex: 1, fontSize: 18 }}>המקומות שביקרתי {inRegion(shownRegion)}</b>
               <button type="button" style={st.sheetX} onClick={() => setRegionList(false)} aria-label="סגירה">
                 ✕
               </button>
@@ -302,7 +302,7 @@ export default function MapPage() {
                         setOpen(p.id);
                       }}
                     >
-                      <span style={{ ...st.check, ...(p.v ? null : { background: '#E6DED2', color: '#8A8076' }) }} aria-hidden="true">
+                      <span style={{ ...st.check, ...(p.v ? null : { background: '#E6DED2', color: '#6B6157' }) }} aria-hidden="true">
                         {p.v ? '✓' : ''}
                       </span>
                       <span style={{ ...st.regionThumb, ...(p.image ? { backgroundImage: `url(${thumb(p.image, 384)})` } : null) }} aria-hidden="true" />
@@ -310,7 +310,7 @@ export default function MapPage() {
                         <b style={st.itemName}>{p.name}</b>
                         <span style={st.itemMeta}>
                           {p.type}
-                          {p.v ? ` · ביקרת ${formatDate(lastVisit(p.v))}` : ' · עוד לא ביקרת'}
+                          {p.v ? ` · ביקרתם ${formatDate(lastVisit(p.v))}` : ' · עוד לא ביקרתם'}
                         </span>
                       </span>
                       <span style={st.chev} aria-hidden="true">
@@ -355,7 +355,7 @@ export default function MapPage() {
 // אותם צבעים כמו מסך הבית
 const BLUE = '#EE7A16';
 const INK = '#1F2A33';
-const MUTED = '#6b7b88';
+const MUTED = '#6B6157';
 const LINE = '#e3e9ef';
 
 const st = {
@@ -363,18 +363,18 @@ const st = {
   regionPct: { color: '#2F8F3E', fontSize: 20, fontVariantNumeric: 'tabular-nums' },
   regionBar: { height: 10, borderRadius: 99, background: '#EFE8DC', overflow: 'hidden', display: 'flex' },
   regionFill: { display: 'block', height: '100%', background: 'linear-gradient(90deg,#7CCB48,#2F8F3E)', borderRadius: 99 },
-  regionListBtn: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  regionListBtn: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   regionThumb: { width: 44, height: 44, borderRadius: 12, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat' },
   head: { display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'auto' },
   full: { position: 'relative', height: '100dvh', overflow: 'hidden' },
   topOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 600, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 0', display: 'grid', gap: 8, pointerEvents: 'none', maxWidth: 520, margin: '0 auto' },
   editBtn: { position: 'absolute', left: 12, bottom: 'calc(160px + env(safe-area-inset-bottom, 0px))', zIndex: 600, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 48, padding: '6px 16px 6px 12px', borderRadius: 999, border: '1.5px solid #E6DED2', background: '#FFFBF4', color: '#B4561B', fontWeight: 800, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 4px 12px rgba(31,42,51,.16)' },
-  editDone: { border: 0, borderRadius: 12, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 15, padding: '9px 20px', cursor: 'pointer', fontFamily: 'inherit' },
+  editDone: { border: 0, borderRadius: 12, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 15, padding: '9px 20px', cursor: 'pointer', fontFamily: 'inherit' },
   listsFloat: { position: 'absolute', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', width: 'auto', zIndex: 600, maxWidth: 496, margin: '0 auto', boxShadow: '0 4px 14px rgba(31,42,51,.16)' },
   listsBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 14, padding: '12px 14px', fontSize: 15, fontWeight: 700, color: '#1F2A33', cursor: 'pointer', fontFamily: 'inherit' },
   sheetBack: { position: 'fixed', inset: 0, zIndex: 2800, background: 'rgba(31,42,51,.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '82dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: '22px 22px 0 0', padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
-  sheetX: { border: 0, background: 'none', fontSize: 18, color: '#8A8076', cursor: 'pointer', padding: 6 },
+  sheetX: { border: 0, background: 'none', fontSize: 18, color: '#6B6157', cursor: 'pointer', padding: 6 },
   puzzleCard: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '12px 14px' },
   puzzleIcon: { width: 42, height: 42, borderRadius: 12, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
@@ -394,7 +394,7 @@ const st = {
   regions: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 },
   region: { width: '100%', textAlign: 'start', cursor: 'pointer', font: 'inherit', color: 'inherit', display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 14px' },
   regionOn: { borderColor: '#F26B1D', boxShadow: '0 0 0 3px #FFE2C2' },
-  regionLocked: { background: '#EEF2F6', color: '#6b7b88' },
+  regionLocked: { background: '#EEF2F6', color: '#6B6157' },
   regionIcon: { width: 40, height: 40, borderRadius: 12, background: '#EAF6EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: '0 0 auto' },
   rBar: { height: 10, borderRadius: 5, background: '#E4ECF2', overflow: 'hidden' },
   rFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #5BBF4A, #9AD84A)' },
@@ -404,7 +404,7 @@ const st = {
   itemOn: { borderColor: BLUE },
   itemBird: { width: 40, height: 40, objectFit: 'contain', flex: '0 0 auto' },
   check: { width: 24, height: 24, borderRadius: '50%', background: '#22A06B', color: '#fff', fontWeight: 800, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
-  chev: { marginInlineStart: 'auto', color: '#9AA8B8', fontSize: 20 },
+  chev: { marginInlineStart: 'auto', color: '#6B6157', fontSize: 20 },
   advItem: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 12px' },
   advIcon: { width: 40, height: 40, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: '0 0 auto' },
   itemText: { display: 'grid', gap: 2, minWidth: 0 },
@@ -414,5 +414,5 @@ const st = {
   emptyBird: { width: 110, height: 110, objectFit: 'contain', filter: 'grayscale(1)', opacity: 0.4 },
   emptyTitle: { margin: 0, fontSize: '1.3rem', fontWeight: 800 },
   emptyText: { margin: 0, color: MUTED, lineHeight: 1.5 },
-  go: { marginTop: 8, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  go: { marginTop: 8, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#3B1C05', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
 };

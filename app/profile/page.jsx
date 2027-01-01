@@ -698,7 +698,7 @@ function Profile({ profile, onChange }) {
           ) : (
             <h1 style={st.name}>
               {profile.name}{' '}
-              <button type="button" style={{ ...st.link, color: '#B4561B', textDecoration: 'underline' }} onClick={() => setEditing(true)}>עריכה</button>
+              <button type="button" className="thv-hit" style={{ ...st.link, color: '#B4561B', textDecoration: 'underline' }} onClick={() => setEditing(true)}>עריכה</button>
             </h1>
           )}
           <p style={st.handle}>
@@ -709,7 +709,7 @@ function Profile({ profile, onChange }) {
           <span style={st.levelPill}>
             <Icon name="flag" size={15} /> רמה {lvl.n} · {lvl.name}
           </span>
-          <small style={st.levelNext}>{lvl.next ? `עוד ${lvl.toNext} ${lvl.toNext === 1 ? 'הרפתקה' : 'הרפתקאות'} לרמה ${lvl.n + 1}` : 'הגעת לרמה הכי גבוהה!'}</small>
+          <small style={st.levelNext}>{lvl.next ? `עוד ${lvl.toNext} ${lvl.toNext === 1 ? 'הרפתקה' : 'הרפתקאות'} לרמה ${lvl.n + 1}` : 'הגעתם לרמה הכי גבוהה!'}</small>
         </div>
       </section>
 
@@ -788,7 +788,7 @@ function Profile({ profile, onChange }) {
       <section style={{ display: 'grid', gap: 8 }}>
         <div style={st.rowHead}>
           <h2 style={st.h2}>הישגים</h2>
-          <button type="button" style={st.moreLink} onClick={() => setPanel('ach')}>
+          <button type="button" className="thv-hit" style={st.moreLink} onClick={() => setPanel('ach')}>
             לכולם ›
           </button>
         </div>
@@ -873,7 +873,7 @@ function Profile({ profile, onChange }) {
         </ul>
       ) : (
         <div style={st.card}>
-          <p style={{ margin: 0, color: '#6b7b88' }}>עוד לא סיימתם הרפתקה. כל הרפתקה שתסיימו תוסיף נקודות לפי התחנות שבה: ברגוע 20, קצת מזיעים 30, באים לעבוד 40.</p>
+          <p style={{ margin: 0, color: '#6B6157' }}>עוד לא סיימתם הרפתקה. כל הרפתקה שתסיימו תוסיף נקודות לפי התחנות שבה: ברגוע 20, קצת מזיעים 30, באים לעבוד 40.</p>
           <button type="button" style={st.primary} onClick={() => router.push('/new')}>יוצאים להרפתקה</button>
         </div>
       )}
@@ -913,7 +913,7 @@ function Profile({ profile, onChange }) {
           </>
         ) : (
           <div style={st.card}>
-            <p style={{ margin: 0, color: '#6b7b88' }}>עוד אין מועדפים. לוחצים על בהרפתקה או במקום – והם יופיעו כאן.</p>
+            <p style={{ margin: 0, color: '#6B6157' }}>עוד אין מועדפים. לוחצים על ♡ בעמוד של הרפתקה, והיא תופיע כאן.</p>
           </div>
         )}
         </Sheet>
@@ -956,7 +956,7 @@ function Profile({ profile, onChange }) {
             <input type="checkbox" checked={!profile.mapHidden} onChange={(e) => onChange(updateProfile({ mapHidden: !e.target.checked }))} />
             המפה שלי גלויה לכולם
             {profile.username && !profile.mapHidden ? (
-              <a href={`/u/${profile.username}`} style={{ color: '#EE7A16', fontWeight: 700 }}>
+              <a href={`/u/${profile.username}`} style={{ color: '#B4561B', fontWeight: 700 }}>
                 (לצפייה)
               </a>
             ) : null}
@@ -1041,7 +1041,7 @@ function Stat({ n, label }) {
 }
 
 const INK = '#1F2A33';
-const MUTED = '#6b7b88';
+const MUTED = '#6B6157';
 const LINE = '#E6DED2';
 const card = { background: '#fff', border: `2px solid ${LINE}`, boxShadow: 'none', borderRadius: 22 };
 
@@ -1049,7 +1049,7 @@ const st = {
   pHero: { position: 'relative', display: 'grid', justifyItems: 'center', gap: 8, margin: '-22px -18px 0', paddingBottom: 4 },
   sky: { position: 'relative', width: '100%', height: 'calc(96px + env(safe-area-inset-top, 0px))', background: '#BFE3F2', overflow: 'hidden' },
   hill: { position: 'absolute', bottom: -34, height: 68, borderRadius: '50%' },
-  gear: { position: 'absolute', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 14, width: 40, height: 40, borderRadius: '50%', border: 0, background: '#fff', color: INK, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  gear: { position: 'absolute', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 14, width: 44, height: 44, borderRadius: '50%', border: 0, background: '#fff', color: INK, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
   ring: { width: 100, height: 100, marginTop: -54, borderRadius: '50%', padding: 5, boxSizing: 'border-box', position: 'relative' },
   levelPill: { display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 6, background: '#FFF0DF', color: '#9A4A12', borderRadius: 999, padding: '5px 12px', fontSize: 14, fontWeight: 700 },
   levelNext: { fontSize: 12, color: MUTED },
@@ -1066,7 +1066,7 @@ const st = {
   slotTop: { height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' },
   slotTitle: { margin: '6px 8px 0', fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 34 },
   slotMeta: { margin: '0 8px 8px', fontSize: 11, color: MUTED },
-  slotX: { position: 'absolute', top: 5, left: 5, width: 24, height: 24, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,.9)', color: INK, fontSize: 11, cursor: 'pointer' },
+  slotX: { position: 'absolute', top: 0, left: 0, width: 44, height: 44, border: 0, background: 'none', color: '#3B1C05', fontSize: 14, fontWeight: 800, cursor: 'pointer' },
   slotEmpty: { borderRadius: 18, border: '1.5px dashed #D9C8B4', background: 'transparent', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, color: '#B4561B', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', minHeight: 120 },
   badges: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   badgeBtn: { background: 'none', border: 0, padding: 0, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit' },
@@ -1089,14 +1089,14 @@ const st = {
   heroStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
   heroStat: { background: '#FBF8F3', color: '#1F2A33', borderRadius: 14, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 0 },
   heroNum: { fontSize: '1.35rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 },
-  heroLabel: { color: '#6b7b88', fontSize: 12, fontWeight: 600 },
+  heroLabel: { color: '#6B6157', fontSize: 12, fontWeight: 600 },
   tabs: { display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0', scrollbarWidth: 'none' },
   tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', whiteSpace: 'nowrap' },
-  tabOn: { background: '#FFF0DF', borderColor: '#E8782A', color: '#B3561A' },
+  tabOn: { background: '#FFF0DF', borderColor: '#E8782A', color: '#A34A15' },
   google: { width: '100%', minHeight: 54, border: '1.5px solid #CFC6B8', borderRadius: 18, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
   or: { display: 'flex', alignItems: 'center', gap: 10, color: MUTED, fontSize: 14 },
   orLine: { flex: 1, height: 1, background: '#E6DED2' },
-  switchLink: { background: 'none', border: 0, padding: 8, color: '#EE7A16', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  switchLink: { background: 'none', border: 0, minHeight: 44, padding: 8, color: '#B4561B', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
   bar: { height: 12, borderRadius: 999, background: '#F3E7D7', marginTop: 6, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#FFC24A,#E8782A)' },
@@ -1113,18 +1113,18 @@ const st = {
   input: { font: 'inherit', fontSize: '1rem', padding: 12, border: `2px solid ${LINE}`, borderRadius: 12, background: '#fff', color: INK, width: '100%', boxSizing: 'border-box' },
   inputError: { borderColor: '#d92d20' },
   error: { margin: 0, color: '#b42318', fontSize: '0.85rem' },
-  primary: { marginTop: 6, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#fff', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { marginTop: 6, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#3B1C05', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
   note: { margin: 0, fontSize: '0.8rem', color: MUTED, textAlign: 'center' },
   suggestWrap: { position: 'relative', height: 0 },
   suggest: { position: 'absolute', top: 4, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 2, textAlign: 'start', background: '#fff', border: '2px solid #EE7A16', borderRadius: 12, padding: '10px 12px', boxShadow: '0 6px 18px rgba(20,33,43,.12)', cursor: 'pointer', font: 'inherit', color: INK },
-  suggestTitle: { fontSize: '0.8rem', fontWeight: 700, color: '#EE7A16' },
+  suggestTitle: { fontSize: '0.8rem', fontWeight: 700, color: '#B4561B' },
   suggestBody: { fontSize: '0.95rem', fontWeight: 700 },
   suggestEmail: { fontSize: '0.9rem', color: MUTED, textAlign: 'right' },
   head: { display: 'flex', alignItems: 'center', gap: 14 },
   avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', border: '3px solid #fff', boxShadow: '0 0 0 2px #EE7A16', display: 'grid', placeItems: 'center', flex: '0 0 auto' },
   avatarImg: { width: 58, height: 58, objectFit: 'contain' },
   name: { margin: 0, fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.2 },
-  link: { background: 'none', border: 0, color: '#EE7A16', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', padding: 0, fontFamily: 'inherit' },
+  link: { background: 'none', border: 0, color: '#B4561B', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', padding: 0, fontFamily: 'inherit' },
   email: { margin: '2px 0 0', color: MUTED, fontSize: '0.9rem', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis' },
   since: { margin: '2px 0 0', color: MUTED, fontSize: '0.8rem' },
   coins: { ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', background: '#fff8e1', borderColor: '#f6d58b' },
@@ -1143,7 +1143,7 @@ const st = {
   plus: { color: '#17784f', fontWeight: 800, background: '#e6f6ee', borderRadius: 999, padding: '4px 10px', flex: '0 0 auto' },
   confirm: { background: '#fff4e5', borderRadius: 14, padding: 12, display: 'grid', gap: 10, fontSize: 14 },
   small: { font: 'inherit', fontWeight: 800, padding: '8px 14px', border: `2px solid ${LINE}`, borderRadius: 12, background: '#fff', cursor: 'pointer', color: INK },
-  adminLink: { justifySelf: 'center', color: '#8A96A8', fontSize: 13, padding: 8, textDecoration: 'none' },
+  adminLink: { justifySelf: 'center', color: '#6B6157', fontSize: 13, padding: 8, textDecoration: 'none' },
 rows: { display: 'grid', gap: 8 },
   row: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52, padding: '0 14px', border: `1.5px solid ${LINE}`, borderRadius: 14, background: '#fff', color: INK, font: 'inherit', fontSize: 16, fontWeight: 700, textAlign: 'right', cursor: 'pointer', boxSizing: 'border-box' },
   two: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
@@ -1151,11 +1151,11 @@ rows: { display: 'grid', gap: 8 },
   like: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px 6px', borderRadius: 12, border: `2px solid ${LINE}`, background: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer', color: INK },
   likeOn: { borderColor: '#EE7A16', background: '#FFF0DF' },
   likeBox: { width: 18, height: 18, borderRadius: 5, border: '1.5px solid #9AA8BA', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 },
-  likeBoxOn: { borderColor: '#EE7A16', background: '#EE7A16', color: '#fff' },
+  likeBoxOn: { borderColor: '#EE7A16', background: '#EE7A16', color: '#3B1C05' },
   avatarPick: { display: 'grid', justifyItems: 'center', gap: 6, marginBottom: 4 },
   cityList: { position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10, listStyle: 'none', margin: '4px 0 0', padding: 4, background: '#fff', border: `2px solid ${LINE}`, borderRadius: 12, boxShadow: '0 10px 24px rgba(20,33,61,.12)' },
   cityHit: { display: 'block', width: '100%', textAlign: 'right', background: 'none', border: 0, padding: '8px 10px', font: 'inherit', fontSize: 14, cursor: 'pointer', color: INK, borderRadius: 8 },
-  pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#EE7A16', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', padding: 6 },
+  pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 6, minWidth: 44, minHeight: 44 },
   favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', marginTop: 8 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };
@@ -1164,10 +1164,10 @@ rows: { display: 'grid', gap: 8 },
 function ResetVisited() {
   const [ask, setAsk] = useState(false);
   const [done, setDone] = useState(false);
-  if (done) return <p style={{ ...st.since, color: '#1C8B5A', fontWeight: 700 }}>המקומות שביקרת בהם אופסו</p>;
+  if (done) return <p style={{ ...st.since, color: '#1C8B5A', fontWeight: 700 }}>המקומות שביקרתם בהם אופסו</p>;
   return ask ? (
     <div style={st.confirm}>
-      <span>לאפס את כל המקומות שביקרת בהם? המפה שלי תתרוקן, ואי אפשר לבטל. המטבעות וההישגים נשארים.</span>
+      <span>לאפס את כל המקומות שביקרתם בהם? המפה שלי תתרוקן, ואי אפשר לבטל. המטבעות וההישגים נשארים.</span>
       <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"

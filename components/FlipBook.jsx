@@ -276,7 +276,7 @@ export default function FlipBook({ count, index, start = 0, onIndex, renderPage,
         .thv-fbShade.r { background: linear-gradient(90deg, rgba(50,28,8,.5), rgba(50,28,8,.08)); }
         .thv-fbNav { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 14px; color: #6B6157; }
         .thv-fbSay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-        .thv-fbNav > button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #E8782A; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; font-family: inherit; }
+        .thv-fbNav > button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #E8782A; color: #3B1C05; font-size: 26px; line-height: 1; cursor: pointer; font-family: inherit; }
         .thv-fbNav > button:disabled { background: #EDE4D8; color: #B7AA9A; cursor: default; }
       `}</style>
     </div>

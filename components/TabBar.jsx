@@ -98,7 +98,7 @@ export default function TabBar({ active }) {
           ) : (
             <>
               <button type="button" data-tab="new" style={{ ...s.fab, ...(active === 'new' ? s.fabOn : null) }} onClick={() => router.push('/new')} aria-label={t('tabs.new')}>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B1C05" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </button>
@@ -122,10 +122,10 @@ const s = {
   },
   tab: {
     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 0', background: 'none', border: 0,
-    fontSize: 11, fontWeight: 700, cursor: 'pointer', color: '#9A8F82', fontFamily: font, borderRadius: 14, margin: '0 4px',
+    fontSize: 12, fontWeight: 700, cursor: 'pointer', color: '#6B6157', fontFamily: font, borderRadius: 14, margin: '0 4px',
   },
   // הלשונית הפעילה: כתום
-  on: { color: '#D9691C', fontWeight: 700 },
+  on: { color: '#B4561B', fontWeight: 700 },
   center: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, marginTop: -34 },
   fab: {
     width: 62, height: 62, borderRadius: '50%', border: '5px solid #fff', background: '#E8782A',
@@ -134,5 +134,5 @@ const s = {
   fabTrip: { background: '#22A06B', boxShadow: '0 4px 12px rgba(34,160,107,.3)', animation: 'thvTripPulse 2.4s ease-in-out infinite' },
   fabTripOn: { outline: '3px solid #BDEBD3' },
   fabOn: { background: '#D9691C' },
-  fabLabel: { fontSize: 11, fontWeight: 800, color: '#C2520F', fontFamily: font, whiteSpace: 'nowrap' },
+  fabLabel: { fontSize: 12, fontWeight: 800, color: '#B4561B', fontFamily: font, whiteSpace: 'nowrap' },
 };

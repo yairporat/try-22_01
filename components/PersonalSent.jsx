@@ -150,5 +150,5 @@ const s = {
   facts: { margin: 0, background: '#F6F9FC', borderRadius: 12, padding: '8px 12px', fontSize: 14, lineHeight: 1.6 },
   resend: { border: `1.5px solid ${LINE}`, background: '#fff', color: '#B4561B', borderRadius: 12, padding: '10px 14px', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   cancel: { border: 0, background: 'none', color: '#C0392B', fontWeight: 600, fontSize: 14, padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit' },
-  main: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 16, padding: '12px 18px', cursor: 'pointer', fontFamily: 'inherit' },
+  main: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 16, padding: '12px 18px', cursor: 'pointer', fontFamily: 'inherit' },
 };

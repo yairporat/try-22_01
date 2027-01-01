@@ -71,7 +71,7 @@ const s = {
   bird: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 6, border: '2px solid #E6DED2', background: '#fff', borderRadius: 18, padding: '10px 6px', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', textAlign: 'center' },
   on: { borderColor: '#E8782A', background: '#FFF4EA' },
   locked: { background: '#F4EFE7', color: '#6B6157', cursor: 'default' },
-  check: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: '50%', background: '#E8782A', color: '#fff', display: 'grid', placeItems: 'center' },
+  check: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: '50%', background: '#E8782A', color: '#3B1C05', display: 'grid', placeItems: 'center' },
   lock: { position: 'absolute', top: 40, left: 0, right: 0, display: 'grid', placeItems: 'center', color: '#8A7F72' },
   row: { display: 'flex', alignItems: 'center', gap: 10, border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 16, padding: '8px 12px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 16, color: 'inherit' },
   note: { margin: 0, fontSize: 13, color: '#6B6157', textAlign: 'center' },

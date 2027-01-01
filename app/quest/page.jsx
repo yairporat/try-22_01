@@ -284,10 +284,11 @@ export default function QuestPage() {
   return (
     <div dir="rtl" style={st.app}>
       <main className="l-quest" style={st.fullPage}>
+        <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', margin: 0 }}>{t('quest.title')}</h1>
         <header ref={headRef} style={st.headOverlay}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <ProfileButton size={36} />
-            <button type="button" style={st.helpBtn} data-tip="help" onClick={openTips} aria-label="הסבר על המסע">
+            <button type="button" className="thv-hit" style={st.helpBtn} data-tip="help" onClick={openTips} aria-label="הסבר על המסע">
               ?
             </button>
           </div>
@@ -296,7 +297,7 @@ export default function QuestPage() {
               type="button"
               style={st.adminBtn}
               onClick={() => {
-                if (!window.confirm('לאפס את המסע? הכל יימחק – ההתקדמות וגם "סיימת את המסע".')) return;
+                if (!window.confirm('לאפס את המסע? הכל יימחק – ההתקדמות וגם "סיימתם את המסע".')) return;
                 save({ ...quest, done: {}, runId: null, completed: [] });
                 setFinished(false);
               }}
@@ -304,7 +305,7 @@ export default function QuestPage() {
               איפוס המסע (מנהל)
             </button>
           ) : null}
-          {quest.completed?.length ? <p style={st.doneChip}>סיימת את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
+          {quest.completed?.length ? <p style={st.doneChip}>סיימתם את המסע {quest.completed.length > 1 ? `${quest.completed.length} פעמים` : ''}</p> : null}
           {n ? (
             <div style={st.progressWrap} data-tip="progress">
               <div style={st.progress} role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={places.filter((p) => quest.done[p.id]).length} aria-label="התקדמות במסע">
@@ -333,7 +334,7 @@ export default function QuestPage() {
         </header>
 
         {!n ? (
-          <p style={{ ...st.sub, padding: '140px 20px 0', textAlign: 'center', color: '#fff', fontWeight: 700 }}>המסע עוד לא מוכן. בקרוב!</p>
+          <p style={{ ...st.sub, padding: '140px 20px 0', textAlign: 'center', color: '#1F2A33', fontWeight: 700 }}>המסע עוד לא מוכן. בקרוב!</p>
         ) : (
           <div className="l-road" ref={scroller} style={st.scroller}>
           <div ref={box} style={{ ...st.board, ...st.boardFull, height: H, overflow: 'hidden' }}>
@@ -430,7 +431,7 @@ export default function QuestPage() {
 
       {/* סיום: התיבה גדלה, רועדת, המכסה נפתח עם אור – ואז ההודעה */}
       {finished && (
-        <div role="dialog" aria-modal="true" aria-label="סיימת את המסע" style={st.celebrate}>
+        <div role="dialog" aria-modal="true" aria-label="סיימתם את המסע" style={st.celebrate}>
           <style>{CHEST_CSS}</style>
           <div className="thv-burst" aria-hidden="true" />
           <div className="thv-chest-anim" aria-hidden="true">
@@ -446,7 +447,7 @@ export default function QuestPage() {
           </div>
           <div className="thv-done-card" style={st.modal}>
             <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{t('quest.done')}</h2>
-            <p style={st.sub}>הגעת לכל {n} המקומות במסע.</p>
+            <p style={st.sub}>הגעתם לכל {n} המקומות במסע.</p>
             {newAch.map((a) => (
               <p key={a.id} style={{ margin: 0, fontWeight: 800, color: '#C2520F' }}>
                 <Icon name={achIcon(a.icon)} size={18} style={{ verticalAlign: '-3px' }} /> הישג חדש: {a.title} · <bdi dir="ltr">+{ACHIEVEMENT_REWARD}</bdi> נקודות
@@ -551,8 +552,8 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
             {state === 'done' ? (
               <>
                 <p style={{ margin: 0, color: '#1C8B5A', fontWeight: 700 }}>
-                  הגעת לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}
-                  {doneInfo?.rating ? ` · דירגת ${doneInfo.rating}/5` : ''}
+                  הגעתם לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}
+                  {doneInfo?.rating ? ` · דירגתם ${doneInfo.rating}/5` : ''}
                 </p>
                 {doneInfo?.photo ? <img src={thumb(doneInfo.photo, 1080)} alt={`תמונה מ${place.name}`} style={{ width: '100%', borderRadius: 16 }} /> : null}
               </>
@@ -591,7 +592,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                         add(files);
                       }} />
                     </label>
-                    <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>הגעת ל{place.name}!</p>
+                    <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>הגעתם ל{place.name}!</p>
                     {/* דירוג המקום, ואז מתקדמים */}
                     <PhoenixRating
                       share
@@ -665,7 +666,7 @@ const st = {
   // היער מצויר ב-ForestScene – הלוח רק מסגרת
   curCard: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: '#fff', border: '2px solid #E8782A', boxShadow: '0 6px 18px rgba(20,60,10,.22)', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   curImg: { width: 56, height: 56, flex: '0 0 auto', borderRadius: 14, background: '#FFF0DF center / cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 },
-  curBtn: { flex: '0 0 auto', background: '#E8782A', color: '#fff', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: 'none' },
+  curBtn: { flex: '0 0 auto', background: '#E8782A', color: '#3B1C05', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: 'none' },
   here: { position: 'absolute', zIndex: 4, width: 68, textAlign: 'center', background: '#1F2A33', color: '#fff', fontSize: 12, fontWeight: 700, borderRadius: 10, padding: '5px 0', boxShadow: '0 3px 10px rgba(0,0,0,.2)', pointerEvents: 'none' },
   board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 14px 30px rgba(40,100,20,.18)' },
   // תחנה: עיגול גדול עם הילה בהירה (כמו בשביל של משחק); השם מתחת לעיגול
@@ -681,8 +682,8 @@ const st = {
   sheetImg: { height: 170, borderRadius: 18, background: '#EEF1F5 center/cover no-repeat' },
   sheetTitle: { margin: 0, fontSize: 22, fontWeight: 800 },
   navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
-  photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#EE7A16', fontWeight: 700, cursor: 'pointer' },
-  primary: { border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 900, fontSize: 17, padding: '14px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
+  photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#B4561B', fontWeight: 700, cursor: 'pointer' },
+  primary: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 900, fontSize: 17, padding: '14px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
   adminBtn: { border: '2px dashed #8A63D2', borderRadius: 999, background: '#F4EEFF', color: '#5B3FA8', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
   modal: { background: '#fff', borderRadius: 28, padding: '22px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10, position: 'relative', zIndex: 1, boxSizing: 'border-box' },

@@ -280,7 +280,7 @@ const st = {
   ok: { margin: 0, display: 'flex', alignItems: 'center', background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '2px 14px', fontWeight: 700, fontSize: 15 },
   x: { width: 44, height: 44, border: 0, background: 'none', color: 'inherit', fontSize: 16, cursor: 'pointer', flex: '0 0 auto' },
   err: { margin: 0, color: '#B3261E', fontSize: 15, lineHeight: 1.45 },
-  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
   item: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 60, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '6px 14px', boxSizing: 'border-box' },
   state: { borderRadius: 99, padding: '5px 10px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' },

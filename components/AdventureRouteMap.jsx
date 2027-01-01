@@ -199,18 +199,18 @@ export default function AdventureRouteMap({ stops, route: given = null, origin =
     <div style={full ? s.fullWrap : { ...s.wrap, height, ...(bare ? { borderRadius: 0, border: 0 } : null) }} data-noswipe>
       <div ref={box} dir="ltr" style={{ position: 'absolute', inset: 0 }} aria-label="מפת ההרפתקה: התחנות והדרך" role="region" />
       <div className={bare && !full ? 'l-mapbtns' : undefined} style={{ ...s.btns, ...(full ? { top: 'calc(10px + env(safe-area-inset-top, 0px))' } : controlsStyle) }}>
-        <LocateButton onClick={center} label={focus !== null ? 'מרכוז: אני והתחנה' : 'מרכוז המפה על ההרפתקה'} style={{ width: 42, height: 42 }} />
-        <button type="button" style={{ ...s.btn, padding: '0 10px' }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
+        <LocateButton onClick={center} label={focus !== null ? 'מרכוז: אני והתחנה' : 'מרכוז המפה על ההרפתקה'} style={{ width: 44, height: 44 }} />
+        <button type="button" style={{ ...s.btn, minWidth: 44, minHeight: 44, padding: '0 10px' }} onClick={() => setFull((v) => !v)} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>
           {full ? '✕' : <Icon name="map" size={17} />}
         </button>
       </div>
       {failed ? <span style={s.note}>הקו בין התחנות משוער</span> : null}
       <style>{`
-        .thv-rpin-wrap { width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
-        .thv-rpin { width: 32px; height: 32px; border-radius: 50%; background: #E8782A; color: #fff; font: 800 15px Rubik, system-ui, sans-serif;
+        .thv-rpin-wrap { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+        .thv-rpin { width: 32px; height: 32px; border-radius: 50%; background: #E8782A; color: #3B1C05; font: 800 15px Rubik, system-ui, sans-serif;
           display: flex; align-items: center; justify-content: center; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3);
           box-sizing: border-box; transition: transform .15s, background .15s; }
-        .thv-rpin.on { background: #1F2A33; transform: scale(1.2); }
+        .thv-rpin.on { background: #1F2A33; color: #fff; transform: scale(1.2); }
         .thv-rpin.dim { opacity: .45; }
         .thv-me { width: 18px; height: 18px; border-radius: 50%; background: #2E86DE; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(46,134,222,.25), 0 2px 6px rgba(0,0,0,.3); }
       `}</style>

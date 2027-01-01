@@ -63,6 +63,6 @@ const s = {
   share: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#3A4658', cursor: 'pointer' },
   actions: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8, marginTop: 4 },
   actionsOne: { display: 'grid', gridTemplateColumns: '1fr', marginTop: 4 }, // כפתור אחד – לכל הרוחב, באמצע
-  save: { width: '100%', border: 0, borderRadius: 14, padding: '13px 0', fontSize: 16, fontWeight: 700, background: '#E8782A', color: '#fff', cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
+  save: { width: '100%', border: 0, borderRadius: 14, padding: '13px 0', fontSize: 16, fontWeight: 700, background: '#E8782A', color: '#3B1C05', cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
   skip: { border: '1px solid #D5DFEB', borderRadius: 999, background: '#fff', color: '#3A4658', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' },
 };

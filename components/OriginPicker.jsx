@@ -144,5 +144,5 @@ const s = {
   groupLabel: { margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: '#3A4658' },
   cities: { display: 'flex', flexWrap: 'wrap', gap: 6 },
   city: { border: '1px solid #D5DFEB', background: '#fff', borderRadius: 999, padding: '7px 12px', fontSize: 13, cursor: 'pointer', fontFamily: font, color: '#1F2A33' },
-  cityOn: { background: '#EE7A16', borderColor: '#EE7A16', color: '#fff' },
+  cityOn: { background: '#EE7A16', borderColor: '#EE7A16', color: '#3B1C05' },
 };

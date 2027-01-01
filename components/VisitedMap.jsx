@@ -303,7 +303,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
     const b = document.createElement('b');
     b.textContent = p.name;
     const small = document.createElement('div');
-    small.textContent = 'ביקרת כאן';
+    small.textContent = 'ביקרתם כאן';
     box.append(b, small);
     const popup = new lib.Popup({ offset: 34, closeButton: false }).setDOMContent(box);
     const marker = new lib.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);
@@ -429,7 +429,7 @@ const VisitedMap = forwardRef(function VisitedMap({ places, onSelect, puzzle = n
         .thv-group img { width: 58px !important; height: 58px !important; }
         .thv-group b {
           position: absolute; top: -6px; left: -6px; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
-          border-radius: 13px; background: #F26B1D; color: #fff; font: 900 14px system-ui, sans-serif;
+          border-radius: 13px; background: #F26B1D; color: #3B1C05; font: 900 14px system-ui, sans-serif;
           display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: none;
         }
         .thv-bird span {

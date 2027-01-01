@@ -179,11 +179,11 @@ const st = {
   place: { width: '100%', height: '100%', display: 'grid', alignContent: 'start', gap: 2, padding: 8, borderRadius: 18, border: '1.5px solid #E6DED2', background: '#fff', color: 'inherit', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit' },
   placeOn: { borderColor: '#E8782A', background: '#FFF4EA' },
   pic: { position: 'relative', display: 'block', height: 92, borderRadius: 12, background: '#F3EDE4 center/cover no-repeat', marginBottom: 4 },
-  badge: { position: 'absolute', top: 6, insetInlineStart: 6, width: 28, height: 28, borderRadius: '50%', background: '#E8782A', border: '2px solid #fff', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 6, insetInlineStart: 6, width: 28, height: 28, borderRadius: '50%', background: '#E8782A', border: '2px solid #fff', color: '#3B1C05', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' },
   placeName: { fontSize: 15, lineHeight: 1.25 },
   meta: { color: '#6B6157', fontSize: 13 },
   foot: { position: 'sticky', bottom: 0, marginTop: 'auto', display: 'grid', gap: 8, marginInline: -16, padding: '14px 16px calc(16px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FBF8F3 80%, rgba(251,248,243,0))' },
-  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
   ok: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '10px 12px', fontWeight: 700, textAlign: 'center' },
   err: { margin: 0, color: '#B3261E', fontSize: 15 },
 };

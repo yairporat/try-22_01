@@ -219,7 +219,7 @@ const st = {
   status: { textAlign: 'center', color: '#6B6157', fontSize: 15, lineHeight: 1.5, padding: '40px 0' },
   card: { background: '#fff', borderRadius: 24, padding: 14, display: 'grid', gap: 12, boxShadow: '0 8px 24px rgba(20,33,61,.10)' },
   cardHead: { display: 'flex', alignItems: 'center', gap: 10 },
-  num: { width: 36, height: 36, borderRadius: '50%', background: '#F26B1D', color: '#fff', fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  num: { width: 36, height: 36, borderRadius: '50%', background: '#F26B1D', color: '#3B1C05', fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   h2: { margin: 0, fontSize: 19, fontWeight: 800 },
   muted: { color: '#5B6475', fontSize: 13 },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 8 },
@@ -227,5 +227,5 @@ const st = {
   scores: { background: '#FFF8E8', borderRadius: 16, padding: '10px 12px', display: 'grid', gap: 8 },
   scoreRow: { display: 'flex', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: '50%', display: 'inline-block' },
-  pick: { border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },
+  pick: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },
 };
