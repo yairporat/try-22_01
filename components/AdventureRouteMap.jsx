@@ -223,5 +223,5 @@ const s = {
   fullWrap: { position: 'fixed', inset: 0, zIndex: 2500, background: '#CDEA9A' },
   btns: { position: 'absolute', top: 10, insetInlineStart: 10, display: 'flex', gap: 6, zIndex: 2 },
   btn: { display: 'inline-flex', alignItems: 'center', gap: 5, height: 36, border: '1.5px solid #E6DED2', background: '#fff', color: '#1F2A33', borderRadius: 12, padding: '0 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' },
-  note: { position: 'absolute', bottom: 8, insetInlineStart: 10, background: 'rgba(255,255,255,.9)', borderRadius: 8, padding: '2px 8px', fontSize: 11, color: '#6B6157', zIndex: 2 },
+  note: { position: 'absolute', bottom: 8, insetInlineStart: 10, background: 'rgba(255,255,255,.9)', borderRadius: 8, padding: '2px 8px', fontSize: 13, color: '#6B6157', zIndex: 2 },
 };

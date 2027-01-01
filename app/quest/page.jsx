@@ -98,7 +98,7 @@ const XS = [0.3, 0.7, 0.3, 0.7, 0.3, 0.7]; // איפה כל תחנה לרוחב 
 const DONE_COLORS = [
   ['#2EA8F5', '#1A86CC'],
   ['#B27BF2', '#8E55D6'],
-  ['#FF9F43', '#E07A1F'],
+  ['#FF9F43', '#E8782A'],
   ['#FF7A6B', '#E0564A'],
 ];
 
@@ -325,7 +325,7 @@ export default function QuestPage() {
                 {places[current].image ? null : <Icon name="pin" size={24} />}
               </span>
               <span style={{ display: 'grid', flex: 1, minWidth: 0, textAlign: 'right' }}>
-                <small style={{ color: '#E07A1F', fontWeight: 900 }}>התחנה הנוכחית · {current + 1}/{n}</small>
+                <small style={{ color: '#E8782A', fontWeight: 900 }}>התחנה הנוכחית · {current + 1}/{n}</small>
                 <b style={{ fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{places[current].name}</b>
               </span>
               <span style={st.curBtn}>פרטי המקום</span>
@@ -449,7 +449,7 @@ export default function QuestPage() {
             <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{t('quest.done')}</h2>
             <p style={st.sub}>הגעתם לכל {n} המקומות במסע.</p>
             {newAch.map((a) => (
-              <p key={a.id} style={{ margin: 0, fontWeight: 800, color: '#C2520F' }}>
+              <p key={a.id} style={{ margin: 0, fontWeight: 800, color: '#B4561B' }}>
                 <Icon name={achIcon(a.icon)} size={18} style={{ verticalAlign: '-3px' }} /> הישג חדש: {a.title} · <bdi dir="ltr">+{ACHIEVEMENT_REWARD}</bdi> נקודות
               </p>
             ))}
@@ -551,7 +551,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
             <PlaceInfo place={place} showSpot />
             {state === 'done' ? (
               <>
-                <p style={{ margin: 0, color: '#1C8B5A', fontWeight: 700 }}>
+                <p style={{ margin: 0, color: '#2F8F3E', fontWeight: 700 }}>
                   הגעתם לכאן {doneInfo?.at ? `ב-${new Date(doneInfo.at).toLocaleDateString('he-IL')}` : ''}
                   {doneInfo?.rating ? ` · דירגתם ${doneInfo.rating}/5` : ''}
                 </p>
@@ -592,7 +592,7 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                         add(files);
                       }} />
                     </label>
-                    <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>הגעתם ל{place.name}!</p>
+                    <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 17 }}>הגעתם ל{place.name}!</p>
                     {/* דירוג המקום, ואז מתקדמים */}
                     <PhoenixRating
                       share
@@ -603,12 +603,12 @@ function StopSheet({ place, index, state, prevName, doneInfo, admin = false, onC
                     />
                   </>
                 )}
-                {msg ? <p style={{ margin: 0, textAlign: 'center', color: here ? '#1C8B5A' : '#5B6677' }} role="status">{msg}</p> : null}
+                {msg ? <p style={{ margin: 0, textAlign: 'center', color: here ? '#2F8F3E' : '#6B6157' }} role="status">{msg}</p> : null}
               </>
             )}
           </>
         )}
-        {photoError ? <p role="alert" style={{ margin: 0, textAlign: 'center', color: '#C0392B' }}>{photoError}</p> : null}
+        {photoError ? <p role="alert" style={{ margin: 0, textAlign: 'center', color: '#B42318' }}>{photoError}</p> : null}
         {saving ? <SaveRing done={!uploading} onEnd={() => finish(saving)} /> : null}
         <button type="button" style={st.close} onClick={onClose}>
           סגירה
@@ -633,7 +633,7 @@ const CHEST_CSS = `
 .thv-chest-body { clip-path: inset(46% 0 0 0); }
 .thv-chest-lid { clip-path: inset(0 0 54% 0); transform-origin: 15% 46%; animation: thvLid .55s cubic-bezier(.3,1.6,.5,1) 1.45s both; }
 .thv-burst { position: absolute; width: 520px; height: 520px; left: 50%; top: 42%; margin: -260px 0 0 -260px; border-radius: 50%; background: radial-gradient(circle, rgba(255,230,120,.95) 0%, rgba(255,190,60,.45) 35%, rgba(255,190,60,0) 70%); animation: thvBurst .6s ease-out 1.45s both; pointer-events: none; }
-.thv-spark { position: absolute; left: 50%; top: 40%; font-size: 30px; opacity: 0; animation: thvSpark 1.1s ease-out both; }
+.thv-spark { position: absolute; left: 50%; top: 40%; font-size: 28px; opacity: 0; animation: thvSpark 1.1s ease-out both; }
 .thv-done-card { animation: thvCard .5s ease-out 2.2s both; }
 .thv-chest-ready img { animation: thvGlow 1.6s ease-in-out infinite; }
 @keyframes thvPulse { 0%,100% { box-shadow: 0 0 0 6px rgba(255,214,90,.55), 0 0 22px 6px rgba(255,200,40,.8), 0 8px 0 rgba(0,0,0,.15) } 50% { box-shadow: 0 0 0 10px rgba(255,214,90,.35), 0 0 40px 14px rgba(255,200,40,1), 0 8px 0 rgba(0,0,0,.15) } }
@@ -648,26 +648,26 @@ const st = {
   // שכבה שקופה מעל התמונה: רק פרופיל, עזרה, קו התקדמות והתחנה הנוכחית – בלי כותרת ובלי רקע שמסתיר את התמונה
   headOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, display: 'grid', gap: 8, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 10px', background: 'none' },
   progressWrap: { display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,.92)', borderRadius: 999, padding: '6px 12px', boxShadow: '0 4px 14px rgba(20,60,10,.18)' },
-  progressNum: { fontSize: 14, fontWeight: 900, color: '#C2520F', fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' },
-  doneChip: { margin: 0, justifySelf: 'center', background: 'rgba(255,255,255,.92)', color: '#0E7A5C', fontWeight: 800, fontSize: 14, borderRadius: 999, padding: '4px 12px', boxShadow: '0 4px 14px rgba(20,60,10,.18)' },
+  progressNum: { fontSize: 15, fontWeight: 900, color: '#B4561B', fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' },
+  doneChip: { margin: 0, justifySelf: 'center', background: 'rgba(255,255,255,.92)', color: '#1F7A4D', fontWeight: 800, fontSize: 15, borderRadius: 999, padding: '4px 12px', boxShadow: '0 4px 14px rgba(20,60,10,.18)' },
   boardFull: { borderRadius: 0, border: 0, boxShadow: 'none' },
   chestBtn: { position: 'absolute', width: 120, height: 124, border: 0, background: 'none', padding: 0, cursor: 'pointer' },
   chestImg: { width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
   chestLocked: { filter: 'grayscale(.55) brightness(.85) drop-shadow(0 8px 10px rgba(0,0,0,.3))' },
-  chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 16, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
+  chestLock: { position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', background: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 17, boxShadow: '0 3px 8px rgba(0,0,0,.2)' },
   celebrate: { position: 'fixed', inset: 0, zIndex: 2100, background: 'rgba(14,22,44,.82)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, overflow: 'hidden' },
   app: { height: '100dvh', overflow: 'hidden', background: '#7CCB48', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 14px 104px', boxSizing: 'border-box', display: 'grid', gap: 10, alignContent: 'start' },
-  helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
-  title: { margin: 0, fontSize: 26, fontWeight: 800 },
-  sub: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
-  progress: { flex: 1, height: 12, borderRadius: 999, background: '#EFE8DC', overflow: 'hidden' },
+  helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+  title: { margin: 0, fontSize: 24, fontWeight: 800 },
+  sub: { margin: 0, color: '#6B6157', lineHeight: 1.5 },
+  progress: { flex: 1, height: 12, borderRadius: 999, background: '#E6DED2', overflow: 'hidden' },
   progressFill: { height: '100%', background: 'linear-gradient(90deg,#FFC24A,#E8782A)', borderRadius: 999, transition: 'width .6s' },
   // היער מצויר ב-ForestScene – הלוח רק מסגרת
   curCard: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: '#fff', border: '2px solid #E8782A', boxShadow: '0 6px 18px rgba(20,60,10,.22)', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   curImg: { width: 56, height: 56, flex: '0 0 auto', borderRadius: 14, background: '#FFF0DF center / cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 },
-  curBtn: { flex: '0 0 auto', background: '#E8782A', color: '#3B1C05', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 14, boxShadow: 'none' },
-  here: { position: 'absolute', zIndex: 4, width: 68, textAlign: 'center', background: '#1F2A33', color: '#fff', fontSize: 12, fontWeight: 700, borderRadius: 10, padding: '5px 0', boxShadow: '0 3px 10px rgba(0,0,0,.2)', pointerEvents: 'none' },
+  curBtn: { flex: '0 0 auto', background: '#E8782A', color: '#3B1C05', borderRadius: 12, padding: '8px 12px', fontWeight: 900, fontSize: 15, boxShadow: 'none' },
+  here: { position: 'absolute', zIndex: 4, width: 68, textAlign: 'center', background: '#1F2A33', color: '#fff', fontSize: 13, fontWeight: 700, borderRadius: 10, padding: '5px 0', boxShadow: '0 3px 10px rgba(0,0,0,.2)', pointerEvents: 'none' },
   board: { position: 'relative', borderRadius: 32, background: '#7CCB48', overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 14px 30px rgba(40,100,20,.18)' },
   // תחנה: עיגול גדול עם הילה בהירה (כמו בשביל של משחק); השם מתחת לעיגול
   node: { position: 'absolute', width: NODE, height: NODE, borderRadius: '50%', border: '5px solid rgba(255,255,255,.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxSizing: 'border-box', fontFamily: 'inherit', color: '#fff', padding: 0 },
@@ -675,16 +675,16 @@ const st = {
   nodeLocked: { background: '#9BDB6E', color: '#fff', boxShadow: '0 0 0 9px rgba(230,247,176,.6)' },
   nodeCur: { background: '#E8782A', transform: 'scale(1.18)', zIndex: 2, boxShadow: '0 0 0 9px rgba(255,255,255,.55)' },
   nodeLabel: { position: 'absolute', top: '100%', marginTop: 6, left: '50%', transform: 'translateX(-50%)', width: 130, fontSize: 15, fontWeight: 900, lineHeight: 1.15, textAlign: 'center', color: '#fff', textShadow: '0 2px 0 rgba(40,100,20,.75), 0 0 10px rgba(40,100,20,.5)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
-  star: { position: 'absolute', top: -10, left: -8, width: 32, height: 32, borderRadius: '50%', background: '#FFC93C', border: '3px solid #fff', color: '#7A4A00', fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'none' },
+  star: { position: 'absolute', top: -10, left: -8, width: 32, height: 32, borderRadius: '50%', background: '#FFC93C', border: '3px solid #fff', color: '#7A4B00', fontSize: 17, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'none' },
   bird: { position: 'absolute', width: 64, height: 64, objectFit: 'contain', transition: 'left 1.2s ease-in-out, top 1.2s ease-in-out', pointerEvents: 'none', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.3))' },
   overlay: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(20,33,61,.5)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { background: '#fff', width: '100%', maxWidth: 480, maxHeight: '88dvh', overflowY: 'auto', borderRadius: '28px 28px 0 0', padding: '20px 18px calc(20px + env(safe-area-inset-bottom))', display: 'grid', gap: 10, boxSizing: 'border-box' },
-  sheetImg: { height: 170, borderRadius: 18, background: '#EEF1F5 center/cover no-repeat' },
-  sheetTitle: { margin: 0, fontSize: 22, fontWeight: 800 },
+  sheetImg: { height: 170, borderRadius: 18, background: '#F3EDE4 center/cover no-repeat' },
+  sheetTitle: { margin: 0, fontSize: 24, fontWeight: 800 },
   navBtn: { display: 'block', textAlign: 'center', padding: '12px 0', borderRadius: 999, background: '#33CCFF', color: '#fff', fontWeight: 800, textDecoration: 'none' },
-  photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #B9C6D6', color: '#B4561B', fontWeight: 700, cursor: 'pointer' },
+  photoBtn: { display: 'block', textAlign: 'center', padding: '11px 0', borderRadius: 999, border: '2px dashed #E6DED2', color: '#B4561B', fontWeight: 700, cursor: 'pointer' },
   primary: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 900, fontSize: 17, padding: '14px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
   adminBtn: { border: '2px dashed #8A63D2', borderRadius: 999, background: '#F4EEFF', color: '#5B3FA8', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
-  close: { border: 0, background: 'none', color: '#5B6677', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
+  close: { border: 0, background: 'none', color: '#6B6157', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
   modal: { background: '#fff', borderRadius: 28, padding: '22px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 10, position: 'relative', zIndex: 1, boxSizing: 'border-box' },
 };

@@ -441,12 +441,12 @@ export default function GoPage() {
           <ProfileButton size={36} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={st.kicker}>מצב הרפתקה{paused ? ' · בהפסקה' : ''}</p>
-            <h1 style={{ ...st.h1, fontSize: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{trip.adventure.title}</h1>
+            <h1 style={{ ...st.h1, fontSize: 20, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{trip.adventure.title}</h1>
           </div>
         </div>
         <div style={st.progress} aria-hidden="true">
           {stops.map((s, i) => (
-            <span key={s.id} style={{ ...st.seg, height: 7, background: trip.verified[s.id] ? '#3FAE5A' : skipped[s.id] ? '#B9C3CF' : i === current ? '#E8782A' : '#E6DED2' }} />
+            <span key={s.id} style={{ ...st.seg, height: 7, background: trip.verified[s.id] ? '#2F8F3E' : skipped[s.id] ? '#B9C3CF' : i === current ? '#E8782A' : '#E6DED2' }} />
           ))}
         </div>
       </header>
@@ -527,7 +527,7 @@ export default function GoPage() {
               </button>
             )}
             {allHandled ? (
-              <HoldButton onConfirm={finishAll} sound={playFinish} label="החזיקו לסיום ההרפתקה" style={{ flex: 1, width: '100%', minHeight: 66, fontSize: 19, borderRadius: 20 }} />
+              <HoldButton onConfirm={finishAll} sound={playFinish} label="החזיקו לסיום ההרפתקה" style={{ flex: 1, width: '100%', minHeight: 66, fontSize: 20, borderRadius: 20 }} />
             ) : (
               <button type="button" style={st.finishBtn} onClick={() => setEnding('confirm')}>
                 סיום
@@ -692,7 +692,7 @@ function VerifyButtons({ stop, verify, check, locStatus, admin, onArrived, onSki
         </div>
       )}
       <div style={st.actionRow}>
-        <button type="button" style={compact ? { ...st.primary, minHeight: 44, padding: '9px 0', fontSize: 16 } : st.primary} onClick={check} disabled={verify.state === 'checking'}>
+        <button type="button" style={compact ? { ...st.primary, minHeight: 44, padding: '9px 0', fontSize: 17 } : st.primary} onClick={check} disabled={verify.state === 'checking'}>
           {verify.state === 'checking' ? 'בודקים מיקום...' : 'אימות נקודה'}
         </button>
         <button type="button" style={compact ? { ...st.skipBtn, minHeight: 44, padding: '9px 0', fontSize: 15 } : st.skipBtn} onClick={onSkip}>
@@ -726,7 +726,7 @@ function CurrentActions({ stop, index, userPos, locStatus, lastFix, admin, onArr
   return (
     <>
       <button type="button" style={st.curRow} onClick={onOpen}>
-        <span style={{ ...st.num, background: '#F26B1D' }}>{index + 1}</span>
+        <span style={{ ...st.num, background: '#E8782A' }}>{index + 1}</span>
         <span style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
           <b>{stop.name}</b>
           {air !== null ? <span style={st.curDist}> · {air < 1000 ? `${Math.round(air)} מ'` : formatKm(air / 1000)} ממך</span> : null}
@@ -762,7 +762,7 @@ function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       {verify.state === 'far' && !inside ? (
-        <p key={verify.meters} style={{ ...st.warn, fontSize: 14, padding: '10px 12px', textAlign: 'center', animation: 'thvFarPop .3s cubic-bezier(.3,1.4,.5,1) both' }} role="status">
+        <p key={verify.meters} style={{ ...st.warn, fontSize: 15, padding: '10px 12px', textAlign: 'center', animation: 'thvFarPop .3s cubic-bezier(.3,1.4,.5,1) both' }} role="status">
           <b>עוד לא הגעתם לנקודה.</b> עוד {verify.meters < 1000 ? `${Math.round(verify.meters)} מטר` : formatKm(verify.meters / 1000)} ל{stop.name}.{arrivalOf(stop).exact ? ' האימות הוא במקום עצמו, לא בחניה.' : ''}
           <style>{'@keyframes thvFarPop { from { opacity: 0; transform: translateY(12px) scale(.94); } }'}</style>
         </p>
@@ -777,7 +777,7 @@ function PointsVerify({ stop, userPos, lastFix, locStatus, admin, onArrived }) {
       ) : null}
       <button
         type="button"
-        style={{ ...st.primary, minHeight: 62, padding: '10px 0', fontSize: 20, fontWeight: 800, borderRadius: 18, border: '2.5px solid', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, ...(inside ? { borderColor: '#A9480F', boxShadow: '0 6px 18px rgba(232,120,42,.5)' } : { borderColor: '#E8782A', background: '#FFF4EA', color: '#B4561B', boxShadow: 'none' }) }}
+        style={{ ...st.primary, minHeight: 62, padding: '10px 0', fontSize: 20, fontWeight: 800, borderRadius: 18, border: '2.5px solid', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, ...(inside ? { borderColor: '#9A4A18', boxShadow: '0 6px 18px rgba(232,120,42,.5)' } : { borderColor: '#E8782A', background: '#FFF4EA', color: '#B4561B', boxShadow: 'none' }) }}
         onClick={() => {
           check(); // בודקים מיקום עדכני: ברדיוס – מאמתים, אחרת קופצת ההודעה שעוד לא הגעתם
         }}
@@ -882,7 +882,7 @@ function StopCarousel({ stops, trip, current, viewed, onViewed, userPos, group, 
               </span>
               <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                 <p style={st.sLabel}>
-                  <span style={{ ...st.num, width: 20, height: 20, fontSize: 11, color: done ? '#fff' : '#3B1C05', background: done ? '#2F8F3E' : wasSkipped ? '#C3CCD6' : isCur ? '#F2853A' : '#E3D8CA' }}>{done ? '✓' : i + 1}</span>
+                  <span style={{ ...st.num, width: 20, height: 20, fontSize: 13, color: done ? '#fff' : '#3B1C05', background: done ? '#2F8F3E' : wasSkipped ? '#C3CCD6' : isCur ? '#E8782A' : '#E6DED2' }}>{done ? '✓' : i + 1}</span>
                   {isCur ? <span style={st.here}>אתם כאן</span> : done ? <span style={st.doneTag}>הושלמה</span> : wasSkipped ? <span style={st.skipTag}>דילגתם</span> : <span>תחנה {i + 1} מתוך {stops.length}</span>}
                   {trip.invite ? <StopFaces group={group} stop={s} index={i} /> : null}
                 </p>
@@ -1056,7 +1056,7 @@ function RateModal({ stop, onSave, onSkip, rated = null, onClose = null }) {
           </label>
         )}
       </div>
-      {err ? <p style={{ margin: 0, color: '#C0392B', fontSize: 13, textAlign: 'center' }}>{err}</p> : null}
+      {err ? <p style={{ margin: 0, color: '#B42318', fontSize: 13, textAlign: 'center' }}>{err}</p> : null}
       {rated ? (
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" style={{ ...st.primary, flex: 2 }} disabled={!photos.length && !uploading} onClick={() => save({})}>
@@ -1191,7 +1191,7 @@ function Souvenir({ trip, onDone }) {
         const before = trip.verified[s.id].photos || [];
         return (
           <section key={s.id} style={st.rowCard} aria-label={s.name}>
-            <b style={{ fontSize: 16 }}>{s.name}</b>
+            <b style={{ fontSize: 17 }}>{s.name}</b>
             {before.length ? <small style={{ ...st.small, fontSize: 13 }}>{before.length === 1 ? 'כבר הוספת כאן תמונה אחת' : `כבר הוספת כאן ${before.length} תמונות`}</small> : null}
             <PhotoAdd photos={added[s.id] || []} onChange={(list) => setAdded((x) => ({ ...x, [s.id]: list }))} onBusy={(b, bad) => {
                 setBusy((x) => ({ ...x, [s.id]: b }));
@@ -1394,9 +1394,9 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
           const img = v?.photos?.[0] || s.image;
           return (
             <li key={s.id} data-beat={first + i} style={{ ...st.recapStop, ...pop(first + i) }}>
-              <span style={{ ...st.recapPic, borderColor: v ? '#3FAE5A' : '#C9485B' }}>
+              <span style={{ ...st.recapPic, borderColor: v ? '#2F8F3E' : '#C9485B' }}>
                 <span style={{ ...st.recapPicIn, ...(img ? { backgroundImage: `url(${thumb(img, 256)})` } : null), ...(v ? null : { filter: 'grayscale(1)', opacity: 0.6 }) }}>{img ? null : <TypeIcon type={s.type} size={26} />}</span>
-                <span style={{ ...st.recapMark, background: v ? '#3FAE5A' : '#C9485B' }} role="img" aria-label={v ? 'הייתם כאן' : 'לא הייתם כאן'}>{v ? '✓' : '✕'}</span>
+                <span style={{ ...st.recapMark, background: v ? '#2F8F3E' : '#C9485B' }} role="img" aria-label={v ? 'הייתם כאן' : 'לא הייתם כאן'}>{v ? '✓' : '✕'}</span>
               </span>
               <b style={st.recapName}>{s.name}</b>
             </li>
@@ -1426,7 +1426,7 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
             <circle cx="24" cy="24" r="19" fill="none" stroke="#E9E2D7" strokeWidth="7" />
             {rating ? <circle className={on(tilesAt + 2) ? 'thv-wheel' : undefined} cx="24" cy="24" r="19" fill="none" stroke="#3FAE5A" strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray={`${rating * 20} 100`} transform="rotate(-90 24 24)" /> : null}
           </svg>
-          <b style={{ ...st.tileVal, color: '#17784F' }}>{rating ? on(tilesAt + 2) ? <CountUp to={rating * 20} format={(n) => `${n}%`} /> : 0 : '–'}</b>
+          <b style={{ ...st.tileVal, color: '#1F7A4D' }}>{rating ? on(tilesAt + 2) ? <CountUp to={rating * 20} format={(n) => `${n}%`} /> : 0 : '–'}</b>
           <small style={st.tileLbl}>{rating ? 'הצלחה' : 'לא דירגתם'}</small>
         </div>
       </section>
@@ -1441,7 +1441,7 @@ function Recap({ trip, group, complete, userPos, oneWay, target, onNew }) {
                   <Icon name={achIcon(a.icon)} size={22} />
                 </span>
                 <span style={{ flex: 1 }}>הישג חדש: {a.title}</span>
-                <bdi dir="ltr" style={{ color: '#B4470F' }}>+{ACHIEVEMENT_REWARD}</bdi>
+                <bdi dir="ltr" style={{ color: '#B4561B' }}>+{ACHIEVEMENT_REWARD}</bdi>
               </li>
             ))}
           </ul>
@@ -1513,11 +1513,11 @@ function RateAdventure({ busy, askWorth, title, onSubmit }) {
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))' }}>
       <div style={st.rateBar} role="progressbar" aria-valuemin={0} aria-valuemax={steps} aria-valuenow={doneCount}>
         {Array.from({ length: steps }, (_, i) => (
-          <span key={i} style={{ ...st.rateSeg, background: i < doneCount ? '#E8782A' : '#EDE4D8' }} />
+          <span key={i} style={{ ...st.rateSeg, background: i < doneCount ? '#E8782A' : '#E6DED2' }} />
         ))}
       </div>
       <header style={{ textAlign: 'center', display: 'grid', gap: 2 }}>
-        <h1 style={{ ...st.h1, fontSize: 23 }}>איך היה?</h1>
+        <h1 style={{ ...st.h1, fontSize: 24 }}>איך היה?</h1>
         <p style={st.progressText}>{title}</p>
       </header>
 
@@ -1530,7 +1530,7 @@ function RateAdventure({ busy, askWorth, title, onSubmit }) {
               [1, 'thumbDown', 'לא ממש'],
             ].map(([v, icon, label]) => (
               <button key={v} type="button" role="radio" aria-checked={worth === v} onClick={() => setWorth(v)} style={{ ...st.worthBtn, ...(worth === v ? st.worthOn : null) }}>
-                <Icon name={icon} size={30} style={{ color: worth === v ? '#D9691C' : '#6B6157' }} />
+                <Icon name={icon} size={30} style={{ color: worth === v ? '#B4561B' : '#6B6157' }} />
                 <span>{label}</span>
               </button>
             ))}
@@ -1617,7 +1617,7 @@ function ExtraStopModal({ lastStop, having, target, oneWay, skip, someSkipped, o
           <div style={st.offer}>
             {w.image ? <div style={{ ...st.offerPic, backgroundImage: `url(${thumb(w.image, 828)})` }} aria-hidden="true" /> : null}
             <div style={{ display: 'grid', gap: 4, padding: '10px 14px 12px', textAlign: 'right' }}>
-              <b style={{ fontSize: 18 }}>{w.name}</b>
+              <b style={{ fontSize: 17 }}>{w.name}</b>
               <StopPitch stop={w} having={having} drive={drive} />
             </div>
           </div>
@@ -1692,158 +1692,158 @@ function HomeButton({ target, oneWay, from }) {
 }
 
 const INK = '#1F2A33';
-const MUTED = '#5B6677';
-const LINE = '#E3EAF3';
+const MUTED = '#6B6157';
+const LINE = '#E6DED2';
 const pill = { border: 0, borderRadius: 18, fontSize: 17, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit', padding: '13px 0', width: '100%' };
 
 const st = {
   rowCard: { background: '#fff', borderRadius: 18, border: '1.5px solid #E6DED2', padding: '12px 14px', display: 'grid', gap: 8, width: '100%', boxSizing: 'border-box' },
   souvIcon: { width: 68, height: 68, borderRadius: '50%', background: '#FFF0DF', color: '#E8782A', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  souv: { justifySelf: 'center', alignSelf: 'center', width: 'min(270px, 78%)', background: '#fff', border: '1.5px solid #EDE4D8', borderRadius: 8, padding: '10px 10px 12px', display: 'grid', gap: 8, boxShadow: '0 8px 20px rgba(31,42,51,.16)', rotate: '-2deg', cursor: 'pointer', fontFamily: 'inherit', color: INK, scrollMarginBottom: 12 },
+  souv: { justifySelf: 'center', alignSelf: 'center', width: 'min(270px, 78%)', background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 8, padding: '10px 10px 12px', display: 'grid', gap: 8, boxShadow: '0 8px 20px rgba(31,42,51,.16)', rotate: '-2deg', cursor: 'pointer', fontFamily: 'inherit', color: INK, scrollMarginBottom: 12 },
   souvPic: { display: 'block', width: '100%', aspectRatio: '4 / 3', borderRadius: 4, background: '#F3EDE4 center/cover no-repeat' },
-  souvCap: { fontSize: 14, fontWeight: 600, textAlign: 'center' },
+  souvCap: { fontSize: 15, fontWeight: 600, textAlign: 'center' },
   pzBox: { background: '#fff', borderRadius: 24, border: '1.5px solid #E6DED2', padding: '14px 14px 16px', display: 'grid', justifyItems: 'center', gap: 10 },
   pzText: { margin: 0, textAlign: 'center', fontSize: 15, color: INK, lineHeight: 1.5 },
   recapStops: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
   recapStop: { display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 3, textAlign: 'center', minWidth: 0 },
   recapPic: { position: 'relative', width: 66, height: 66, borderRadius: '50%', border: '3px solid', boxSizing: 'border-box', padding: 2 },
   recapPicIn: { width: '100%', height: '100%', borderRadius: '50%', background: '#FFF0DF center/cover no-repeat', color: '#9A4A18', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  recapMark: { position: 'absolute', bottom: -4, insetInlineEnd: -4, width: 26, height: 26, borderRadius: '50%', border: '2.5px solid #FBF8F3', boxSizing: 'border-box', color: '#fff', fontSize: 14, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  recapName: { fontSize: 14, lineHeight: 1.2, maxWidth: '100%', overflowWrap: 'anywhere' },
+  recapMark: { position: 'absolute', bottom: -4, insetInlineEnd: -4, width: 26, height: 26, borderRadius: '50%', border: '2.5px solid #FBF8F3', boxSizing: 'border-box', color: '#fff', fontSize: 15, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  recapName: { fontSize: 15, lineHeight: 1.2, maxWidth: '100%', overflowWrap: 'anywhere' },
   tiles: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
   tile: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 20, padding: '14px 4px 12px', display: 'grid', justifyItems: 'center', gap: 5 },
   tileVal: { fontSize: 20, fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 },
   tileLbl: { color: MUTED, fontSize: 13, fontWeight: 600 },
   shareFab: { position: 'fixed', left: 14, top: 'calc(14px + env(safe-area-inset-top, 0px))', zIndex: 900, width: 52, height: 52, padding: 0, borderRadius: '50%', border: '2px solid #fff', background: '#E8782A', color: '#3B1C05', display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 4px 14px rgba(31,42,51,.25)' },
   cheerHead: { position: 'relative', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 4, marginTop: 4 },
-  cheerTitle: { margin: '2px 0 0', fontSize: 34, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
+  cheerTitle: { margin: '2px 0 0', fontSize: 28, fontWeight: 900, color: '#F08A1C', letterSpacing: '-.5px' },
   recapImg: { position: 'relative', height: 96, borderRadius: 16, background: '#FFF0DF center/cover no-repeat', color: '#9A4A18', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  recapMeta: { fontSize: 12, color: '#E2A21A' },
-  bigBtn: { minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 900, fontSize: 19, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #B4561B', marginBottom: 6 },
-  homeBtn: { flex: '1 1 0', minWidth: 0, minHeight: 56, boxSizing: 'border-box', borderRadius: 18, background: '#33ccff', color: '#0b2a3a', fontWeight: 900, fontSize: 18, lineHeight: 1.2, textDecoration: 'none', boxShadow: '0 5px 0 #1B9CC8', marginBottom: 6, padding: '4px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' },
+  recapMeta: { fontSize: 13, color: '#E2A21A' },
+  bigBtn: { minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 900, fontSize: 20, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 5px 0 #B4561B', marginBottom: 6 },
+  homeBtn: { flex: '1 1 0', minWidth: 0, minHeight: 56, boxSizing: 'border-box', borderRadius: 18, background: '#33ccff', color: '#1F2A33', fontWeight: 900, fontSize: 17, lineHeight: 1.2, textDecoration: 'none', boxShadow: '0 5px 0 #1B9CC8', marginBottom: 6, padding: '4px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' },
   rateBar: { display: 'flex', gap: 6, position: 'sticky', top: 'calc(8px + env(safe-area-inset-top, 0px))', zIndex: 5 },
   rateSeg: { flex: 1, height: 9, borderRadius: 99, transition: 'background .3s' },
   rateRow: { background: '#fff', borderRadius: 20, padding: 16, border: '1.5px solid #E6DED2', display: 'grid', gap: 10 },
   rateQ: { fontSize: 17, textAlign: 'center' },
-  worthBtn: { flex: 1, padding: '12px 4px', borderRadius: 16, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, border: '1.5px solid #E6DED2', background: '#fff', color: INK },
+  worthBtn: { flex: 1, padding: '12px 4px', borderRadius: 16, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 15, border: '1.5px solid #E6DED2', background: '#fff', color: INK },
   worthOn: { border: '2px solid #E8782A', background: '#FFF4EA' },
   recapStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', textAlign: 'center', background: '#fff', borderRadius: 20, padding: '12px 6px', border: '1.5px solid #E6DED2' },
-  modePage: { position: 'fixed', inset: 0, background: '#EAF4F0', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', overflow: 'hidden' },
+  modePage: { position: 'fixed', inset: 0, background: '#E6F6EE', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', overflow: 'hidden' },
   modeHead: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 500, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 14px 10px', background: 'linear-gradient(to bottom, rgba(251,248,243,.97) 70%, rgba(251,248,243,0))', display: 'grid', gap: 8, maxWidth: 520, margin: '0 auto' },
   modeBottom: { position: 'absolute', bottom: 'calc(86px + env(safe-area-inset-bottom, 0px))', left: 0, right: 0, zIndex: 500, padding: 0, display: 'grid', gap: 8, maxWidth: 520, margin: '0 auto', pointerEvents: 'none' },
   carousel: { display: 'flex', gap: 10, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: '4px 7%', scrollbarWidth: 'none', pointerEvents: 'auto' },
   sCard: { flex: '0 0 86%', scrollSnapAlign: 'center', background: '#fff', border: '2px solid #E6DED2', borderRadius: 22, padding: 12, display: 'grid', gap: 10, boxSizing: 'border-box', boxShadow: '0 8px 22px rgba(20,33,61,.14)', alignContent: 'start' },
-  sCardCur: { borderColor: '#E8782A', background: '#FFFAF4' },
-  sCardDone: { borderColor: '#BFE5CB', background: '#F6FCF8' },
+  sCardCur: { borderColor: '#E8782A', background: '#FFF4EA' },
+  sCardDone: { borderColor: '#BFE5CB', background: '#E6F6EE' },
   sThumb: { width: 58, height: 58, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#9A4A18', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  sLabel: { margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#6B6157', flexWrap: 'wrap' },
+  sLabel: { margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#6B6157', flexWrap: 'wrap' },
   sName: { fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  sMeta: { fontSize: 12, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  sMeta: { fontSize: 13, color: MUTED, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
   cardBtns: { display: 'flex', gap: 8 },
   cardBtn: { flex: 2, minHeight: 44, border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   cardBtnSoft: { flex: 1, minHeight: 44, border: '1.5px solid #E6DED2', borderRadius: 14, background: '#fff', color: INK, fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
-  cardLink: { background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: '2px 0' },
+  cardLink: { background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: '2px 0' },
   statsBox: { margin: '0 12px', background: '#fff', borderRadius: 22, padding: '10px 12px', border: '1.5px solid #E6DED2', boxShadow: '0 8px 22px rgba(20,33,61,.14)', display: 'grid', gap: 10, pointerEvents: 'auto' },
   statsRow: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', textAlign: 'center' },
   statCell: { display: 'grid', gap: 1 },
-  statVal: { fontSize: 19, fontWeight: 900, fontVariantNumeric: 'tabular-nums', color: INK },
-  statLbl: { fontSize: 12, color: MUTED },
+  statVal: { fontSize: 20, fontWeight: 900, fontVariantNumeric: 'tabular-nums', color: INK },
+  statLbl: { fontSize: 13, color: MUTED },
   statsBtns: { display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }, // קטנים ושקטים: הכפתור הראשי הוא אימות הנקודה
-  pauseBtn2: { flex: '0 0 auto', minWidth: 104, minHeight: 44, padding: '0 16px', border: '1.5px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#5B5147', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
-  resumeBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#3FAE5A', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
-  finishBtn: { flex: '0 0 auto', minWidth: 104, minHeight: 44, padding: '0 16px', border: '1.5px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#5B5147', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
+  pauseBtn2: { flex: '0 0 auto', minWidth: 104, minHeight: 44, padding: '0 16px', border: '1.5px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  resumeBtn: { flex: 1, minHeight: 46, border: 0, borderRadius: 16, background: '#2F8F3E', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  finishBtn: { flex: '0 0 auto', minWidth: 104, minHeight: 44, padding: '0 16px', border: '1.5px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   homeStops: { display: 'grid', gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${LINE}` },
-  offer: { background: '#F6F9FC', borderRadius: 18, overflow: 'hidden' },
+  offer: { background: '#FBF8F3', borderRadius: 18, overflow: 'hidden' },
   offerPic: { height: 150, background: '#FFF0DF center/cover no-repeat' },
-  homeStop: { display: 'flex', alignItems: 'center', gap: 10, background: '#F6F9FC', borderRadius: 14, padding: 8 },
+  homeStop: { display: 'flex', alignItems: 'center', gap: 10, background: '#FBF8F3', borderRadius: 14, padding: 8 },
   homeThumb: { width: 46, height: 46, borderRadius: 12, background: '#FFF0DF center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   photoRow: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
-  photoThumb: { width: 64, height: 64, borderRadius: 12, background: '#EEF1F5 center/cover no-repeat', position: 'relative' },
-  photoX: { position: 'absolute', top: -6, left: -6, width: 22, height: 22, borderRadius: '50%', border: 0, background: '#1F2A33', color: '#fff', fontSize: 12, cursor: 'pointer' },
-  photoAdd: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '2px dashed #B9C6D6', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer' },
+  photoThumb: { width: 64, height: 64, borderRadius: 12, background: '#F3EDE4 center/cover no-repeat', position: 'relative' },
+  photoX: { position: 'absolute', top: -6, left: -6, width: 22, height: 22, borderRadius: '50%', border: 0, background: '#1F2A33', color: '#fff', fontSize: 13, cursor: 'pointer' },
+  photoAdd: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '2px dashed #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer' },
   page: { minHeight: '100vh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 60px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 },
-  empty: { textAlign: 'center', color: MUTED, fontSize: 16, margin: '60px 0 20px' },
+  empty: { textAlign: 'center', color: MUTED, fontSize: 17, margin: '60px 0 20px' },
   top: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   kicker: { margin: 0, fontSize: 13, color: MUTED },
-  h1: { margin: '2px 0 0', fontSize: 22, fontWeight: 700, textWrap: 'balance' },
-  h2: { margin: 0, fontSize: 16, fontWeight: 700 },
-  progressText: { margin: '4px 0 0', fontSize: 14, color: MUTED },
+  h1: { margin: '2px 0 0', fontSize: 24, fontWeight: 700, textWrap: 'balance' },
+  h2: { margin: 0, fontSize: 17, fontWeight: 700 },
+  progressText: { margin: '4px 0 0', fontSize: 15, color: MUTED },
   pauseBtn: { background: '#FFF0DF', border: 0, color: '#9A4A18', borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   endBtn: { flex: '0 0 auto', background: '#fff', border: '1px solid #F4C7C3', color: '#B42318', borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   progress: { display: 'flex', gap: 4 },
   seg: { flex: 1, height: 10, borderRadius: 99 },
   cards: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 },
   card: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start', background: '#fff', border: '2px solid transparent', borderRadius: 20, padding: 10, boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit', color: INK },
-  cardCur: { borderColor: '#E8782A', background: '#FFFAF4', boxShadow: 'none' },
-  cardDone: { background: '#F3FBF7' },
+  cardCur: { borderColor: '#E8782A', background: '#FFF4EA', boxShadow: 'none' },
+  cardDone: { background: '#E6F6EE' },
   thumb: { width: 64, height: 64, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#9A4A18', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   cardTop: { display: 'flex', alignItems: 'center', gap: 6 },
-  num: { width: 24, height: 24, borderRadius: '50%', color: '#fff', fontWeight: 700, fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
-  here: { background: '#FFF1E6', color: '#B4470F', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 700, marginInlineStart: 6 },
-  cardName: { fontSize: 16 },
-  cardMeta: { fontSize: 12, color: MUTED, display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
+  num: { width: 24, height: 24, borderRadius: '50%', color: '#fff', fontWeight: 700, fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  here: { background: '#FFF4EA', color: '#B4561B', borderRadius: 999, padding: '2px 8px', fontSize: 13, fontWeight: 700, marginInlineStart: 6 },
+  cardName: { fontSize: 17 },
+  cardMeta: { fontSize: 13, color: MUTED, display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   chev: { color: '#6B6157', fontSize: 20 },
   hint: { margin: 0, fontSize: 13, color: MUTED, lineHeight: 1.5 },
   gallery: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', margin: '0 -20px', padding: '0 20px', scrollbarWidth: 'none' },
   galleryImg: { flex: '0 0 86%', height: 220, objectFit: 'cover', borderRadius: 20, scrollSnapAlign: 'center' },
   galleryEmpty: { flex: '1 0 100%', height: 160, borderRadius: 20, background: 'linear-gradient(160deg,#B8E0F7,#4F9BD9)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  chip: { background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 12, padding: '4px 10px', fontSize: 12, fontWeight: 800 },
-  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#A34A15', borderRadius: 10, padding: '4px 10px', fontSize: 12, fontWeight: 900 },
+  chip: { background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 12, padding: '4px 10px', fontSize: 13, fontWeight: 800 },
+  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#9A4A18', borderRadius: 10, padding: '4px 10px', fontSize: 13, fontWeight: 900 },
   desc: { margin: 0, fontSize: 15, lineHeight: 1.65 },
   box: { background: '#fff', borderRadius: 18, padding: 14, border: '1.5px solid #E6DED2', boxShadow: 'none', display: 'grid', gap: 8 },
-  line: { margin: 0, fontSize: 14, lineHeight: 1.55 },
-  small: { fontSize: 12, color: MUTED, margin: 0 },
+  line: { margin: 0, fontSize: 15, lineHeight: 1.55 },
+  small: { fontSize: 13, color: MUTED, margin: 0 },
   navRow: { display: 'flex', gap: 10 },
   navBtn: { flex: 1, textAlign: 'center', background: '#E8782A', color: '#3B1C05', borderRadius: 16, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: 'none' },
-  waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: 'none' },
-  success: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '10px 12px', fontWeight: 700, textAlign: 'center' },
+  waze: { flex: '0 0 30%', background: '#33ccff', color: '#1F2A33', boxShadow: 'none' },
+  success: { margin: 0, background: '#E6F6EE', color: '#1F7A4D', borderRadius: 14, padding: '10px 12px', fontWeight: 700, textAlign: 'center' },
   footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 20px calc(12px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FFFFFF 80%, rgba(255,255,255,0))', zIndex: 1000 },
   footInner: { maxWidth: 440, margin: '0 auto', display: 'grid', gap: 8 },
-  eta: { margin: 0, textAlign: 'center', fontSize: 14, fontWeight: 600, color: '#3A4658', fontVariantNumeric: 'tabular-nums' },
-  warn: { margin: 0, background: '#FFF8E1', color: '#7A3F00', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5 },
-  warnBox: { background: '#FFF8E1', color: '#7A3F00', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, display: 'grid', gap: 8 },
-  manual: { ...pill, padding: '9px 0', fontSize: 15, background: '#fff', color: '#7A3F00', border: '2px solid #F6C48B' },
+  eta: { margin: 0, textAlign: 'center', fontSize: 15, fontWeight: 600, color: '#1F2A33', fontVariantNumeric: 'tabular-nums' },
+  warn: { margin: 0, background: '#FFF4EA', color: '#7A4B00', borderRadius: 14, padding: '10px 12px', fontSize: 15, lineHeight: 1.5 },
+  warnBox: { background: '#FFF4EA', color: '#7A4B00', borderRadius: 14, padding: '10px 12px', fontSize: 15, lineHeight: 1.5, display: 'grid', gap: 8 },
+  manual: { ...pill, padding: '9px 0', fontSize: 15, background: '#fff', color: '#7A4B00', border: '2px solid #F6C48B' },
   primary: { ...pill, minHeight: 54, background: '#E8782A', color: '#3B1C05', boxShadow: 'none' },
   secondary: { ...pill, background: '#fff', color: INK, border: '1.5px solid #E6DED2', boxShadow: 'none' },
-  danger: { ...pill, background: '#D92D20', color: '#fff' },
+  danger: { ...pill, background: '#B42318', color: '#fff' },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { width: '100%', maxWidth: 480, background: '#fff', borderRadius: '24px 24px 0 0', padding: '20px 20px calc(20px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'grid', gap: 12, maxHeight: '92vh', overflowY: 'auto', direction: 'rtl', fontFamily: '"Rubik", system-ui, sans-serif', color: INK },
-  modalTitle: { margin: 0, fontSize: 19, fontWeight: 700 },
-  modalText: { margin: 0, fontSize: 15, lineHeight: 1.55, color: '#3A4658' },
+  modalTitle: { margin: 0, fontSize: 20, fontWeight: 700 },
+  modalText: { margin: 0, fontSize: 15, lineHeight: 1.55, color: '#1F2A33' },
   modalActions: { display: 'grid', gap: 8 },
-  arrived: { margin: 0, textAlign: 'center', background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '8px 12px', fontWeight: 700 },
+  arrived: { margin: 0, textAlign: 'center', background: '#E6F6EE', color: '#1F7A4D', borderRadius: 14, padding: '8px 12px', fontWeight: 700 },
   radio: { display: 'flex', alignItems: 'center', gap: 10, border: `1px solid ${LINE}`, borderRadius: 14, padding: '12px 14px', fontSize: 15, cursor: 'pointer' },
   radioOn: { borderColor: '#E8782A', background: '#FFF0DF' },
-  ta: { font: 'inherit', fontSize: 15, padding: 12, borderRadius: 12, border: '1px solid #D5DFEB', resize: 'vertical', width: '100%', boxSizing: 'border-box' },
+  ta: { font: 'inherit', fontSize: 15, padding: 12, borderRadius: 12, border: '1px solid #E6DED2', resize: 'vertical', width: '100%', boxSizing: 'border-box' },
   doneHead: { display: 'grid', justifyItems: 'center', gap: 4, marginTop: 10, textAlign: 'center' },
-  reward: { display: 'flex', alignItems: 'center', gap: 8, background: '#FFF8E1', border: '2px solid #F6D58B', borderRadius: 999, padding: '8px 16px', marginTop: 6, fontSize: 16, color: '#8A5A00' },
+  reward: { display: 'flex', alignItems: 'center', gap: 8, background: '#FFF4EA', border: '2px solid #F6D58B', borderRadius: 999, padding: '8px 16px', marginTop: 6, fontSize: 17, color: '#7A4B00' },
   coin: { width: 28, height: 28, objectFit: 'contain' },
   listPage: { minHeight: '100vh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', paddingBottom: 310, boxSizing: 'border-box' },
   hero: { borderRadius: '0 0 28px 28px', overflow: 'hidden' },
   listSheet: { position: 'relative', marginTop: -26, background: '#fff', borderRadius: '28px 28px 0 0', padding: '20px 20px 10px', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -8px 24px rgba(0,80,130,.08)', zIndex: 2 },
-  walkBtn: { width: '100%', minHeight: 46, border: '2px solid #FFC58F', background: '#fff', color: '#A34A15', borderRadius: 16, boxShadow: 'none', fontWeight: 900, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  walkBtn: { width: '100%', minHeight: 46, border: '2px solid #FFC58F', background: '#fff', color: '#9A4A18', borderRadius: 16, boxShadow: 'none', fontWeight: 900, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   tourTitle: { margin: '6px 0 0', fontSize: 24, fontWeight: 900, color: INK },
   timeline: { listStyle: 'none', margin: 0, padding: 0 },
   tItem: { display: 'flex', gap: 12 },
   rail: { width: 22, display: 'flex', flexDirection: 'column', alignItems: 'center', flex: '0 0 auto', paddingTop: 2 },
-  dot: { width: 18, height: 18, borderRadius: '50%', border: '4px solid', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 9, fontWeight: 800, boxShadow: '0 0 0 4px #FFF1E6' },
+  dot: { width: 18, height: 18, borderRadius: '50%', border: '4px solid', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 800, boxShadow: '0 0 0 4px #FFF4EA' },
   railLine: { flex: 1, width: 2, background: '#EEE3D6', marginTop: 4 },
   tLabel: { margin: '0 0 8px', fontSize: 13, color: '#6B6157', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  doneTag: { background: '#E6F6EE', color: '#17784F', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
-  skipTag: { background: '#EEF1F5', color: '#5B6677', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
+  doneTag: { background: '#E6F6EE', color: '#1F7A4D', borderRadius: 999, padding: '2px 8px', fontSize: 13, fontWeight: 700 },
+  skipTag: { background: '#F3EDE4', color: '#6B6157', borderRadius: 999, padding: '2px 8px', fontSize: 13, fontWeight: 700 },
   tCard: { width: '100%', display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'start', flexWrap: 'wrap', background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 20, padding: 8, cursor: 'pointer', fontFamily: 'inherit', color: INK },
   detailBtn: { flexBasis: '100%', minHeight: 44, padding: '10px 14px', fontSize: 15, borderRadius: 14, marginBottom: 4 },
-  tCardCur: { borderColor: '#E8782A', background: '#FFFAF4', boxShadow: 'none' },
+  tCardCur: { borderColor: '#E8782A', background: '#FFF4EA', boxShadow: 'none' },
   tThumb: { width: 78, height: 78, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#9A4A18', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px rgba(20,33,61,.15)' },
-  tName: { fontSize: 16 },
+  tName: { fontSize: 17 },
   tDesc: { fontSize: 13, color: '#6B6157', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
-  tMetrics: { display: 'flex', gap: 14, fontSize: 12, color: '#6B6157', alignItems: 'center', flexWrap: 'wrap', marginTop: 2 },
-  metric: { color: '#E8833A', fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' },
+  tMetrics: { display: 'flex', gap: 14, fontSize: 13, color: '#6B6157', alignItems: 'center', flexWrap: 'wrap', marginTop: 2 },
+  metric: { color: '#E8782A', fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' },
   tType: { display: 'inline-flex', alignItems: 'center', gap: 3 },
   actionRow: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 },
   skipBtn: { ...pill, minHeight: 54, background: '#fff', color: INK, border: '1.5px solid #E6DED2', boxShadow: 'none' },
-  adminBtn: { ...pill, padding: '9px 0', fontSize: 14, background: '#1F2A33', color: '#fff' },
+  adminBtn: { ...pill, padding: '9px 0', fontSize: 15, background: '#1F2A33', color: '#fff' },
   curRow: { display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 14, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit', color: INK, fontSize: 15 },
   curDist: { color: MUTED, fontWeight: 400, fontSize: 13 },
   curMore: { color: '#B4561B', fontWeight: 600, fontSize: 13 },

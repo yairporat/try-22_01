@@ -107,7 +107,7 @@ export function T({ k, as: Tag = 'span', style, className, children }) {
   }
   return (
     <Tag
-      style={{ ...style, outline: '2px dashed #F26B1D', outlineOffset: 2, borderRadius: 6, cursor: 'text' }}
+      style={{ ...style, outline: '2px dashed #E8782A', outlineOffset: 2, borderRadius: 6, cursor: 'text' }}
       className={className}
       role="button"
       tabIndex={0}
@@ -199,21 +199,21 @@ function TextEditor({ k, current, onClose, onSave }) {
 const font = '"Rubik", system-ui, sans-serif';
 const bar = {
   wrap: { position: 'fixed', top: 8, left: 8, zIndex: 3000, fontFamily: font },
-  box: { display: 'flex', alignItems: 'center', gap: 6, background: '#14213D', color: '#fff', borderRadius: 999, padding: '6px 8px 6px 12px', boxShadow: '0 6px 18px rgba(0,0,0,.25)' },
-  btn: { background: 'rgba(255,255,255,.12)', color: '#fff', border: 0, borderRadius: 999, padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer', textDecoration: 'none', fontFamily: font },
-  on: { background: '#F26B1D' },
-  x: { background: 'none', border: 0, color: '#fff', fontSize: 18, cursor: 'pointer', padding: '0 4px', fontFamily: font },
-  mini: { width: 40, height: 40, borderRadius: '50%', border: 0, background: '#14213D', color: '#fff', fontSize: 18, cursor: 'pointer', boxShadow: '0 6px 18px rgba(0,0,0,.25)' },
+  box: { display: 'flex', alignItems: 'center', gap: 6, background: '#1F2A33', color: '#fff', borderRadius: 999, padding: '6px 8px 6px 12px', boxShadow: '0 6px 18px rgba(0,0,0,.25)' },
+  btn: { background: 'rgba(255,255,255,.12)', color: '#fff', border: 0, borderRadius: 999, padding: '6px 10px', fontSize: 13, fontWeight: 600, cursor: 'pointer', textDecoration: 'none', fontFamily: font },
+  on: { background: '#E8782A' },
+  x: { background: 'none', border: 0, color: '#fff', fontSize: 17, cursor: 'pointer', padding: '0 4px', fontFamily: font },
+  mini: { width: 40, height: 40, borderRadius: '50%', border: 0, background: '#1F2A33', color: '#fff', fontSize: 17, cursor: 'pointer', boxShadow: '0 6px 18px rgba(0,0,0,.25)' },
 };
 const ed = {
   overlay: { position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 4000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: font },
   sheet: { background: '#fff', width: '100%', maxWidth: 480, borderRadius: '24px 24px 0 0', padding: '18px 18px calc(18px + env(safe-area-inset-bottom))', display: 'grid', gap: 10, boxSizing: 'border-box' },
-  kicker: { margin: 0, fontSize: 13, color: '#5B6677', fontWeight: 600 },
-  input: { font: 'inherit', fontSize: 17, padding: 12, borderRadius: 12, border: '1px solid #D5DFEB', width: '100%', boxSizing: 'border-box', color: '#14213D' },
-  orig: { margin: 0, fontSize: 13, color: '#5B6677' },
-  err: { margin: 0, fontSize: 14, color: '#C0392B' },
+  kicker: { margin: 0, fontSize: 13, color: '#6B6157', fontWeight: 600 },
+  input: { font: 'inherit', fontSize: 17, padding: 12, borderRadius: 12, border: '1px solid #E6DED2', width: '100%', boxSizing: 'border-box', color: '#1F2A33' },
+  orig: { margin: 0, fontSize: 13, color: '#6B6157' },
+  err: { margin: 0, fontSize: 15, color: '#B42318' },
   row: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 },
-  save: { border: 0, borderRadius: 18, padding: '12px 0', fontSize: 16, fontWeight: 800, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', cursor: 'pointer', fontFamily: font },
-  ghost: { border: '1px solid #D5DFEB', borderRadius: 999, background: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: font },
-  reset: { background: 'none', border: 0, color: '#B4561B', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: font, justifySelf: 'center' },
+  save: { border: 0, borderRadius: 18, padding: '12px 0', fontSize: 17, fontWeight: 800, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', cursor: 'pointer', fontFamily: font },
+  ghost: { border: '1px solid #E6DED2', borderRadius: 999, background: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: font },
+  reset: { background: 'none', border: 0, color: '#B4561B', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: font, justifySelf: 'center' },
 };

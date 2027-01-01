@@ -101,7 +101,7 @@ export default function BuildPage() {
       {places && !places.length ? (
         <section style={st.empty}>
           <img src="/phoenix-pin-2.png" alt="" style={{ width: 84, height: 84, objectFit: 'contain' }} />
-          <b style={{ fontSize: 18 }}>עוד אין מקומות לבנות מהם</b>
+          <b style={{ fontSize: 17 }}>עוד אין מקומות לבנות מהם</b>
           <span style={st.lead}>כל תחנה שתגיעו אליה בהרפתקה תופיע כאן.</span>
           <button type="button" style={st.primary} onClick={() => router.push('/new')}>יוצאים להרפתקה</button>
         </section>
@@ -169,12 +169,12 @@ const st = {
   lead: { margin: 0, color: '#6B6157', fontSize: 15, lineHeight: 1.5 },
   empty: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 22, padding: '22px 18px', display: 'grid', justifyItems: 'center', gap: 8, textAlign: 'center' },
   box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 20, padding: 14, display: 'grid', gap: 12 },
-  label: { display: 'grid', gap: 6, fontWeight: 700, fontSize: 14 },
-  input: { font: 'inherit', fontSize: 16, fontWeight: 400, padding: '12px 14px', borderRadius: 14, border: '1.5px solid #E6DED2', background: '#FBF8F3', color: 'inherit', width: '100%', boxSizing: 'border-box' },
+  label: { display: 'grid', gap: 6, fontWeight: 700, fontSize: 15 },
+  input: { font: 'inherit', fontSize: 17, fontWeight: 400, padding: '12px 14px', borderRadius: 14, border: '1.5px solid #E6DED2', background: '#FBF8F3', color: 'inherit', width: '100%', boxSizing: 'border-box' },
   route: { display: 'grid', justifyItems: 'start', background: '#FBF8F3', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '2px 6px' },
-  hint: { color: '#6B6157', fontSize: 14, marginTop: -6 },
+  hint: { color: '#6B6157', fontSize: 15, marginTop: -6 },
   soft: { minHeight: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
-  warn: { margin: 0, background: '#FFF8EC', border: '1px solid #F1D9B5', borderRadius: 14, padding: '10px 12px', fontSize: 14, lineHeight: 1.5 },
+  warn: { margin: 0, background: '#FFF4EA', border: '1px solid #F1D9B5', borderRadius: 14, padding: '10px 12px', fontSize: 15, lineHeight: 1.5 },
   grid: { listStyle: 'none', margin: 0, padding: '0 0 8px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 },
   place: { width: '100%', height: '100%', display: 'grid', alignContent: 'start', gap: 2, padding: 8, borderRadius: 18, border: '1.5px solid #E6DED2', background: '#fff', color: 'inherit', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit' },
   placeOn: { borderColor: '#E8782A', background: '#FFF4EA' },
@@ -184,6 +184,6 @@ const st = {
   meta: { color: '#6B6157', fontSize: 13 },
   foot: { position: 'sticky', bottom: 0, marginTop: 'auto', display: 'grid', gap: 8, marginInline: -16, padding: '14px 16px calc(16px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FBF8F3 80%, rgba(251,248,243,0))' },
   primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
-  ok: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '10px 12px', fontWeight: 700, textAlign: 'center' },
-  err: { margin: 0, color: '#B3261E', fontSize: 15 },
+  ok: { margin: 0, background: '#E6F6EE', color: '#1F7A4D', borderRadius: 14, padding: '10px 12px', fontWeight: 700, textAlign: 'center' },
+  err: { margin: 0, color: '#B42318', fontSize: 15 },
 };

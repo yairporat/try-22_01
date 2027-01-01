@@ -87,7 +87,7 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
           </ul> : null}
           {pending.length ? (
             <div style={{ display: 'grid', gap: 8 }}>
-              <b style={{ color: '#C2520F' }}>מבקשים להצטרף ({pending.length})</b>
+              <b style={{ color: '#B4561B' }}>מבקשים להצטרף ({pending.length})</b>
               {pending.map((m) => (
                 <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Face avatar={m.avatar} name={m.name} style={s.face} />
@@ -102,8 +102,8 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
               ))}
             </div>
           ) : null}
-          {members.length < 2 ? <small style={{ color: '#55687A' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן. אם תצאו לדרך לפני שמישהו הצטרף, זו תהיה הרפתקה רגילה.</small> : null}
-          <small style={{ color: '#55687A' }}>כשכל המשתתפים מסיימים – כולם מקבלים בונוס. אחרי שיוצאים לדרך אי אפשר להצטרף.</small>
+          {members.length < 2 ? <small style={{ color: '#6B6157' }}>עוד אף אחד לא הצטרף. מי שיצטרף יופיע כאן. אם תצאו לדרך לפני שמישהו הצטרף, זו תהיה הרפתקה רגילה.</small> : null}
+          <small style={{ color: '#6B6157' }}>כשכל המשתתפים מסיימים – כולם מקבלים בונוס. אחרי שיוצאים לדרך אי אפשר להצטרף.</small>
         </div>
       ) : null}
     </section>
@@ -112,13 +112,13 @@ export default function InviteBox({ adventure, dateStr, originLabel }) {
 
 const s = {
   box: { display: 'grid', gap: 10 },
-  pickBox: { display: 'grid', gap: 6, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 16, padding: 10 },
+  pickBox: { display: 'grid', gap: 6, background: '#fff', border: '1px solid #E6DED2', borderRadius: 16, padding: 10 },
   btn: { minHeight: 50 },
-  err: { margin: 0, color: '#B42318', fontSize: 14 },
-  members: { display: 'grid', gap: 8, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 16, padding: 12 },
+  err: { margin: 0, color: '#B42318', fontSize: 15 },
+  members: { display: 'grid', gap: 8, background: '#fff', border: '1px solid #E6DED2', borderRadius: 16, padding: 12 },
   list: { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 },
-  person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4E8', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
-  yes: { border: 0, borderRadius: 12, background: '#22A06B', color: '#fff', fontWeight: 800, padding: '8px 12px', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
-  no: { border: 0, borderRadius: 12, background: '#EEF2F6', color: '#55687A', fontWeight: 800, width: 38, height: 38, cursor: 'pointer', fontFamily: 'inherit' },
+  person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4EA', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
+  yes: { border: 0, borderRadius: 12, background: '#2F8F3E', color: '#fff', fontWeight: 800, padding: '8px 12px', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
+  no: { border: 0, borderRadius: 12, background: '#F3EDE4', color: '#6B6157', fontWeight: 800, width: 38, height: 38, cursor: 'pointer', fontFamily: 'inherit' },
   face: { width: 30, height: 30, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
 };

@@ -159,7 +159,7 @@ function Choose() {
           </div>
           {o.weather ? <WeatherCard weather={o.weather} secret /> : null}
           {o.types.length ? (
-            <p style={{ margin: 0, fontSize: 14 }}>
+            <p style={{ margin: 0, fontSize: 15 }}>
               <b>מה מחכה לכם:</b> {o.types.join(' · ')}
             </p>
           ) : null}
@@ -167,7 +167,7 @@ function Choose() {
           <div style={st.scores}>
             {INDICES.map(({ key, label }) => (
               <div key={key} style={st.scoreRow}>
-                <span style={{ flex: 1, fontSize: 14 }}>
+                <span style={{ flex: 1, fontSize: 15 }}>
                   {label}
                 </span>
                 <Dots value={o.scores?.[key]} label={label} />
@@ -203,7 +203,7 @@ function Dots({ value, label }) {
       {[1, 2, 3, 4, 5].map((n) => {
         const fill = Math.max(0, Math.min(1, value - (n - 1)));
         return (
-          <span key={n} style={{ ...st.dot, background: `linear-gradient(to left, #FFB21E ${fill * 100}%, #E6EAF0 ${fill * 100}%)` }} />
+          <span key={n} style={{ ...st.dot, background: `linear-gradient(to left, #FFB21E ${fill * 100}%, #E6DED2 ${fill * 100}%)` }} />
         );
       })}
       <b style={{ fontSize: 13, marginInlineStart: 4 }}>{value}</b>
@@ -213,18 +213,18 @@ function Dots({ value, label }) {
 
 const st = {
   page: { maxWidth: 560, margin: '0 auto', padding: '16px 16px 40px', display: 'grid', gap: 16, fontFamily: 'Rubik, sans-serif', color: '#1F2A33' },
-  h1: { margin: 0, fontSize: 26, fontWeight: 800 },
-  sub: { margin: '-8px 0 0', color: '#5B6475' },
-  diff: { margin: 0, fontSize: 13, color: '#9A5B00', background: '#FFF4E5', borderRadius: 10, padding: '6px 10px' },
+  h1: { margin: 0, fontSize: 24, fontWeight: 800 },
+  sub: { margin: '-8px 0 0', color: '#6B6157' },
+  diff: { margin: 0, fontSize: 13, color: '#7A4B00', background: '#FFF4EA', borderRadius: 10, padding: '6px 10px' },
   status: { textAlign: 'center', color: '#6B6157', fontSize: 15, lineHeight: 1.5, padding: '40px 0' },
   card: { background: '#fff', borderRadius: 24, padding: 14, display: 'grid', gap: 12, boxShadow: '0 8px 24px rgba(20,33,61,.10)' },
   cardHead: { display: 'flex', alignItems: 'center', gap: 10 },
-  num: { width: 36, height: 36, borderRadius: '50%', background: '#F26B1D', color: '#3B1C05', fontWeight: 800, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  h2: { margin: 0, fontSize: 19, fontWeight: 800 },
-  muted: { color: '#5B6475', fontSize: 13 },
+  num: { width: 36, height: 36, borderRadius: '50%', background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  h2: { margin: 0, fontSize: 20, fontWeight: 800 },
+  muted: { color: '#6B6157', fontSize: 13 },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 8 },
-  fact: { background: '#F4F6FA', borderRadius: 14, padding: '8px 6px', display: 'grid', justifyItems: 'center', gap: 2, textAlign: 'center' },
-  scores: { background: '#FFF8E8', borderRadius: 16, padding: '10px 12px', display: 'grid', gap: 8 },
+  fact: { background: '#FBF8F3', borderRadius: 14, padding: '8px 6px', display: 'grid', justifyItems: 'center', gap: 2, textAlign: 'center' },
+  scores: { background: '#FFF4EA', borderRadius: 16, padding: '10px 12px', display: 'grid', gap: 8 },
   scoreRow: { display: 'flex', alignItems: 'center', gap: 8 },
   dot: { width: 14, height: 14, borderRadius: '50%', display: 'inline-block' },
   pick: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },

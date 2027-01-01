@@ -10,12 +10,12 @@ export default function StopPitch({ stop: w, having = [], drive = '', size = 14 
   const about = (w.description || '').trim();
   const fresh = !about && w.type && having.length && !having.includes(w.type);
   return (
-    <span style={{ display: 'grid', gap: 3, fontSize: size, lineHeight: 1.45, color: '#3A4658' }}>
+    <span style={{ display: 'grid', gap: 3, fontSize: size, lineHeight: 1.45, color: '#1F2A33' }}>
       <span>{facts}</span>
       {about ? <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{about}</span> : null}
       {fresh ? <span>עוד לא היה לכם {w.type} בהרפתקה הזו</span> : null}
       {drive ? (
-        <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#5B6677' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#6B6157' }}>
           <Icon name="car" size={16} style={{ flexShrink: 0 }} />
           {drive}
         </span>

@@ -43,12 +43,12 @@ export default function WelcomePage() {
       </h1>
       <T k="welcome.sub" as="p" style={st.sub} />
       {deleted && (
-        <p role="status" style={{ margin: 0, background: '#E9F7F0', color: '#14724C', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
+        <p role="status" style={{ margin: 0, background: '#E6F6EE', color: '#1F7A4D', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
           החשבון וכל הנתונים נמחקו. תודה שטיילתם איתנו.
         </p>
       )}
       {blocked && (
-        <p role="alert" style={{ margin: 0, background: '#FDECEC', color: '#C0392B', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
+        <p role="alert" style={{ margin: 0, background: '#FDECEC', color: '#B42318', borderRadius: 14, padding: '10px 14px', fontWeight: 600 }}>
           החשבון שלכם חסום. לפרטים פנו למנהל האתר.
         </p>
       )}
@@ -162,16 +162,16 @@ const st = {
   brand: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 },
   bird: { width: 84, height: 84, objectFit: 'contain', filter: 'drop-shadow(0 6px 10px rgba(242,107,29,.25))' },
   thv: { fontSize: 13, fontWeight: 800, letterSpacing: '0.3em', color: '#B4561B', marginTop: -4 },
-  title: { margin: '8px 0 0', fontSize: 26, lineHeight: 1.25, fontWeight: 700 },
-  name: { display: 'block', fontSize: 30, fontWeight: 800, color: '#B4561B', letterSpacing: '0.02em' },
-  sub: { margin: 0, color: '#6B6157', fontSize: 16 },
+  title: { margin: '8px 0 0', fontSize: 24, lineHeight: 1.25, fontWeight: 700 },
+  name: { display: 'block', fontSize: 28, fontWeight: 800, color: '#B4561B', letterSpacing: '0.02em' },
+  sub: { margin: 0, color: '#6B6157', fontSize: 17 },
   art: { width: '100%', height: 'auto', margin: '10px 0 4px', filter: 'drop-shadow(0 12px 24px rgba(90,50,20,.14))' },
   actions: { width: '100%', display: 'grid', gap: 6, marginTop: 'auto', paddingTop: 12 },
   primary: {
     border: 0,
     borderRadius: 18,
     padding: '16px 0',
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: 800,
     background: '#E8782A',
     color: '#3B1C05',

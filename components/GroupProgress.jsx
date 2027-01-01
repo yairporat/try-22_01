@@ -53,10 +53,10 @@ export function GroupStrip({ group, stops }) {
       <ul style={s.people}>
         {group.members.map((m, i) => (
           <li key={i} style={s.person}>
-            <Face avatar={m.avatar} name={m.name} style={{ ...s.face, borderColor: m.finished ? '#22A06B' : '#F26B1D' }} />
+            <Face avatar={m.avatar} name={m.name} style={{ ...s.face, borderColor: m.finished ? '#2F8F3E' : '#E8782A' }} />
             <span style={{ display: 'grid', lineHeight: 1.2 }}>
               <b style={{ fontSize: 13 }}>{firstName(m.name)}</b>
-              <small style={{ fontSize: 11, color: '#55687A' }}>
+              <small style={{ fontSize: 13, color: '#6B6157' }}>
                 {m.finished
                   ? `סיים/ה ✓ · ${m.reached.length}/${stops.length} תחנות`
                   : Number.isInteger(m.atStop) && stops[m.atStop]
@@ -83,7 +83,7 @@ export function StopFaces({ group, stop, index }) {
         const reached = m.reached.includes(stop.id);
         return (
           <span key={i} style={s.chip} title={`${m.name}: ${reached ? 'הגיע/ה לכאן' : 'בדרך לכאן'}`}>
-            <Face avatar={m.avatar} name={m.name} style={{ ...s.mini, borderColor: reached ? '#22A06B' : '#F26B1D' }} />
+            <Face avatar={m.avatar} name={m.name} style={{ ...s.mini, borderColor: reached ? '#2F8F3E' : '#E8782A' }} />
             <span style={s.chipName}>
               {firstName(m.name)} {reached ? '✓' : '…'}
             </span>
@@ -95,13 +95,13 @@ export function StopFaces({ group, stop, index }) {
 }
 
 const s = {
-  strip: { background: '#FFF4E8', border: '2px solid #FFD2A6', borderRadius: 18, padding: 10, display: 'grid', gap: 8, margin: '0 0 12px' },
+  strip: { background: '#FFF4EA', border: '2px solid #FFD2A6', borderRadius: 18, padding: 10, display: 'grid', gap: 8, margin: '0 0 12px' },
   stripTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
   people: { margin: 0, padding: 0, listStyle: 'none', display: 'flex', gap: 10, overflowX: 'auto' },
   person: { display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' },
   face: { width: 38, height: 38, borderRadius: '50%', border: '3px solid', boxSizing: 'border-box', background: '#fff' },
   faces: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  chip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#fff', border: '1px solid #E4ECF2', borderRadius: 999, padding: '2px 8px 2px 2px' },
+  chip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#fff', border: '1px solid #E6DED2', borderRadius: 999, padding: '2px 8px 2px 2px' },
   mini: { width: 24, height: 24, borderRadius: '50%', border: '2px solid', boxSizing: 'border-box' },
-  chipName: { fontSize: 11, fontWeight: 800, color: '#1F2A33' },
+  chipName: { fontSize: 13, fontWeight: 800, color: '#1F2A33' },
 };

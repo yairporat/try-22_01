@@ -32,8 +32,8 @@ export function suggestionHref(sug, params) {
 
 const st = {
   sugg: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: 14, display: 'grid', gap: 4, textAlign: 'center' },
-  suggLabel: { margin: 0, fontSize: 14, fontWeight: 700, color: '#B4561B' },
-  suggTitle: { margin: 0, fontSize: 18, fontWeight: 800 },
+  suggLabel: { margin: 0, fontSize: 15, fontWeight: 700, color: '#B4561B' },
+  suggTitle: { margin: 0, fontSize: 17, fontWeight: 800 },
   suggChange: { margin: 0, fontSize: 15, fontWeight: 600, color: '#B4561B', lineHeight: 1.5 },
   suggMeta: { margin: 0, fontSize: 15, color: '#6B6157', lineHeight: 1.5 },
 };

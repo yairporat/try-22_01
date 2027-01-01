@@ -10,6 +10,7 @@ import { useParams } from 'next/navigation';
 import Link from '../../../components/SlideLink';
 import VisitedMap from '../../../components/VisitedMap';
 import { useRouter } from '../../../lib/slideRouter';
+import MembersOnly from '../../../components/MembersOnly';
 import TabBar from '../../../components/TabBar';
 
 export default function UserMapPage() {
@@ -18,11 +19,13 @@ export default function UserMapPage() {
   const mapRef = useRef(null);
   const [user, setUser] = useState(null);
   const [error, setError] = useState('');
+  const [closed, setClosed] = useState(false); // לא מחוברים
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
     fetch(`/api/users?u=${encodeURIComponent(username)}`)
       .then(async (r) => {
+        if (r.status === 401) return setClosed(true);
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || 'לא מצאנו את המשתמש');
         setUser(j.user);
@@ -36,7 +39,9 @@ export default function UserMapPage() {
     <div dir="rtl" style={st.app}>
       <main style={st.page} className="thv-page thv-wide">
         <BackButton onClick={() => router.push('/users', { slide: 'back' })} label="חזרה לחיפוש משתמשים" />
-        {error ? (
+        {closed ? (
+          <MembersOnly next={`/u/${username}`} />
+        ) : error ? (
           <p style={st.sub}>{error}</p>
         ) : !user ? (
           <FlyingLoader />
@@ -72,7 +77,7 @@ export default function UserMapPage() {
                       <li key={p.id}>
                         <button
                           type="button"
-                          style={{ ...st.item, ...(selected === p.id ? { borderColor: '#EE7A16' } : null) }}
+                          style={{ ...st.item, ...(selected === p.id ? { borderColor: '#E8782A' } : null) }}
                           onClick={() => {
                             setSelected(p.id);
                             mapRef.current?.focus(p.id);
@@ -104,7 +109,7 @@ export default function UserMapPage() {
 function Stat({ n, label }) {
   return (
     <div style={st.stat}>
-      <b style={{ fontSize: '1.4rem', fontWeight: 800 }}>{n}</b>
+      <b style={{ fontSize: 24, fontWeight: 800 }}>{n}</b>
       <span style={st.meta}>{label}</span>
     </div>
   );
@@ -117,13 +122,13 @@ const st = {
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
   head: { display: 'flex', alignItems: 'center', gap: 14 },
-  avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', backgroundSize: 'cover', backgroundPosition: 'center', border: '3px solid #fff', boxShadow: '0 0 0 2px #EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
-  title: { margin: 0, fontSize: '1.5rem', fontWeight: 800 },
+  avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', backgroundSize: 'cover', backgroundPosition: 'center', border: '3px solid #fff', boxShadow: '0 0 0 2px #E8782A', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  title: { margin: 0, fontSize: 24, fontWeight: 800 },
   sub: { margin: 0, color: MUTED, lineHeight: 1.5 },
   stats: { display: 'flex', gap: 10 },
   stat: { flex: 1, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 6px', display: 'grid', justifyItems: 'center', gap: 2 },
-  listTitle: { margin: '8px 0 0', fontSize: '1.05rem', fontWeight: 800 },
+  listTitle: { margin: '8px 0 0', fontSize: 17, fontWeight: 800 },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 },
   item: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 12px', cursor: 'pointer', font: 'inherit', color: 'inherit' },
-  meta: { fontSize: '0.82rem', color: MUTED },
+  meta: { fontSize: 13, color: MUTED },
 };

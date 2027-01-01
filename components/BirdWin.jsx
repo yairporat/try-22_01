@@ -115,9 +115,9 @@ export default function BirdWin({ n, onClose }) {
 }
 
 const st = {
-  page: { position: 'fixed', inset: 0, zIndex: 3700, overflow: 'hidden', background: 'radial-gradient(circle at 50% 46%, #FFF6E2, #FBE7C8)', color: '#1F2A33', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', gap: 14, padding: 'calc(26px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', fontFamily: '"Rubik", system-ui, sans-serif' },
+  page: { position: 'fixed', inset: 0, zIndex: 3700, overflow: 'hidden', background: 'radial-gradient(circle at 50% 46%, #FFF4EA, #FBE7C8)', color: '#1F2A33', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', gap: 14, padding: 'calc(26px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', fontFamily: '"Rubik", system-ui, sans-serif' },
   top: { position: 'relative', display: 'grid', justifyItems: 'center', gap: 4, textAlign: 'center' },
-  small: { fontSize: 16, color: '#B4561B' },
+  small: { fontSize: 17, color: '#B4561B' },
   title: { margin: 0, fontSize: 36, fontWeight: 900, lineHeight: 1.1 },
   stage: { position: 'relative', minHeight: 0, width: '100%', maxWidth: 420, justifySelf: 'center' },
   end: { position: 'relative', display: 'grid', justifyItems: 'center', gap: 4, textAlign: 'center' },

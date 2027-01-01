@@ -102,7 +102,7 @@ export default function MyAdventures({ onAll }) {
       ) : (
         <button type="button" style={s.empty} onClick={() => router.push('/new')}>
           <b style={{ fontSize: 15 }}>עוד אין כאן הרפתקאות</b>
-          <span style={{ color: '#6B6157', fontSize: 14, fontWeight: 400 }}>כל הרפתקה שתקבלו תישמר כאן, עד שתצאו אליה ותסיימו אותה.</span>
+          <span style={{ color: '#6B6157', fontSize: 15, fontWeight: 400 }}>כל הרפתקה שתקבלו תישמר כאן, עד שתצאו אליה ותסיימו אותה.</span>
           <span style={{ fontSize: 15, color: '#B4561B' }}>+ למצוא הרפתקה</span>
         </button>
       )}
@@ -135,7 +135,7 @@ export function MyAdventuresList({ favOnly = false }) {
           {shown.map((a) => (
             <li key={a.key} style={s.row}>
               <button type="button" style={s.rowOpen} onClick={() => router.push(a.href)}>
-                <b style={{ fontSize: 16 }}>{a.title}</b>
+                <b style={{ fontSize: 17 }}>{a.title}</b>
                 <span style={{ fontSize: 13, color: '#6B6157' }}>{meta(a)}</span>
               </button>
               <Heart a={a} onClick={() => heart(a)} />
@@ -155,23 +155,23 @@ export function MyAdventuresList({ favOnly = false }) {
 const s = {
   head: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   h2: { margin: 0, fontSize: 17, fontWeight: 800 },
-  all: { background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
+  all: { background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 },
-  tile: { position: 'relative', background: '#fff', borderRadius: 18, border: '1.5px solid #EFE6DA', overflow: 'hidden' },
+  tile: { position: 'relative', background: '#fff', borderRadius: 18, border: '1.5px solid #E6DED2', overflow: 'hidden' },
   open: { display: 'grid', width: '100%', height: '100%', alignContent: 'start', padding: 0, border: 0, background: 'none', textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   top: { height: 58, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', color: '#fff', paddingBottom: 6, boxSizing: 'border-box' },
   title: { margin: '6px 8px 0', fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 34 },
-  meta: { margin: '0 8px 8px', fontSize: 12, color: '#6B6157' },
+  meta: { margin: '0 8px 8px', fontSize: 13, color: '#6B6157' },
   icon: { width: 44, height: 44, flex: '0 0 auto', border: 0, background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', color: '#3B1C05', display: 'grid', placeItems: 'center' },
   dot: { width: 28, height: 28, borderRadius: '50%', background: 'rgba(255,255,255,.92)', display: 'grid', placeItems: 'center', fontSize: 17, fontWeight: 800, lineHeight: 1 },
   empty: { display: 'grid', gap: 6, justifyItems: 'center', textAlign: 'center', borderRadius: 18, border: '1.5px dashed #D9C8B4', background: 'transparent', padding: '18px 16px', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, color: '#1F2A33', lineHeight: 1.45 },
-  undo: { display: 'flex', alignItems: 'center', gap: 10, background: '#1F2A33', color: '#fff', borderRadius: 14, padding: '4px 14px', fontSize: 14, fontWeight: 600 },
+  undo: { display: 'flex', alignItems: 'center', gap: 10, background: '#1F2A33', color: '#fff', borderRadius: 14, padding: '4px 14px', fontSize: 15, fontWeight: 600 },
   undoBtn: { minHeight: 44, minWidth: 44, border: 0, background: 'none', color: '#FFC58F', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   tabs: { display: 'flex', gap: 8 },
-  tab: { flex: 1, minHeight: 44, borderRadius: 14, border: '1.5px solid #E6DED2', background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
+  tab: { flex: 1, minHeight: 44, borderRadius: 14, border: '1.5px solid #E6DED2', background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   tabOn: { borderColor: '#E8782A', background: '#FFF0DF', color: '#9A4A18' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
-  row: { display: 'flex', alignItems: 'center', background: '#fff', border: '1.5px solid #EFE6DA', borderRadius: 18, padding: '4px 4px 4px 2px' },
+  row: { display: 'flex', alignItems: 'center', background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '4px 4px 4px 2px' },
   rowOpen: { flex: 1, minWidth: 0, display: 'grid', gap: 2, textAlign: 'right', background: 'none', border: 0, padding: '10px 12px', cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   none: { margin: 0, color: '#6B6157', background: '#fff', borderRadius: 18, padding: 18, lineHeight: 1.5, textAlign: 'center' },
 };

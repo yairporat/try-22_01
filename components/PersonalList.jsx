@@ -63,13 +63,13 @@ export default function PersonalList() {
 const LINE = '#E6DED2';
 const s = {
   wrap: { display: 'grid', gap: 10 },
-  h2: { margin: 0, fontSize: 18, fontWeight: 800, color: '#1F2A33' },
+  h2: { margin: 0, fontSize: 17, fontWeight: 800, color: '#1F2A33' },
   card: { background: '#fff', border: '2px solid #E8782A', borderRadius: 20, padding: 12, display: 'grid', gap: 10, color: '#1F2A33' },
   row: { display: 'flex', alignItems: 'center', gap: 12 },
   pic: { width: 64, height: 64, flex: '0 0 auto', borderRadius: 14, background: '#FFF0DF center/cover no-repeat', color: '#E8782A', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  muted: { color: '#6B6157', fontSize: 14 },
-  note: { margin: 0, background: '#FBF6EE', borderRadius: 12, padding: '10px 12px', fontSize: 15, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
-  x: { alignSelf: 'flex-start', width: 34, height: 34, border: 0, borderRadius: '50%', background: '#F6F0E6', color: '#6B6157', cursor: 'pointer', flex: '0 0 auto' },
+  muted: { color: '#6B6157', fontSize: 15 },
+  note: { margin: 0, background: '#FBF8F3', borderRadius: 12, padding: '10px 12px', fontSize: 15, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+  x: { alignSelf: 'flex-start', width: 34, height: 34, border: 0, borderRadius: '50%', background: '#F3EDE4', color: '#6B6157', cursor: 'pointer', flex: '0 0 auto' },
   remove: { border: `1.5px solid ${LINE}`, background: '#fff', color: '#B42318', borderRadius: 12, padding: '10px 0', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
-  go: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 16, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  go: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
 };

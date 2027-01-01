@@ -93,7 +93,7 @@ export default function Timeline({ adventure, collapsible = false, onStop = null
         <button type="button" style={st.head} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <span style={{ flex: 1, display: 'grid', gap: 2, textAlign: 'start' }}>
             <b style={{ fontSize: 17 }}>לוח זמנים</b>
-            <span style={{ color: '#6B6157', fontSize: 14 }}>
+            <span style={{ color: '#6B6157', fontSize: 15 }}>
               {plan?.end ? 'מגיעים לנקודת הסיום' : origin ? 'חוזרים' : 'מסיימים'} בערך ב-<b style={{ color: '#1F2A33' }}>{back}</b> · {formatMinutes(total)}
             </span>
           </span>
@@ -180,23 +180,23 @@ function initialLegs(adv) {
   return legs;
 }
 
-const MUTED = '#64748b';
+const MUTED = '#6B6157';
 const st = {
   head: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', border: 0, background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33' },
   box: { background: '#fff', borderRadius: 20, boxShadow: 'none', padding: 16, textAlign: 'start', display: 'grid', gap: 10, margin: 0, border: '1.5px solid #E6DED2' },
-  title: { margin: 0, fontSize: 18 },
+  title: { margin: 0, fontSize: 17 },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 },
-  leg: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: MUTED, padding: '2px 4px', borderInlineStart: '3px dotted #cbd5e1', marginInlineStart: 14 },
+  leg: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, color: MUTED, padding: '2px 4px', borderInlineStart: '3px dotted #E6DED2', marginInlineStart: 14 },
   legIcon: { fontSize: 15 },
-  legTime: { fontWeight: 700, color: '#334155', fontVariantNumeric: 'tabular-nums' },
+  legTime: { fontWeight: 700, color: '#1F2A33', fontVariantNumeric: 'tabular-nums' },
   stop: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 15 },
-  num: { width: 28, height: 28, borderRadius: '50%', background: '#f2653a', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', fontSize: 14 },
+  num: { width: 28, height: 28, borderRadius: '50%', background: '#f2653a', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', fontSize: 15 },
   stopBtn: { border: 0, background: 'none', padding: '6px 0', font: 'inherit', fontWeight: 700, color: '#B4561B', textDecoration: 'underline', textUnderlineOffset: 3, textAlign: 'start', cursor: 'pointer' },
   visit: { fontSize: 13, color: MUTED, flex: '0 0 auto' },
   totals: { display: 'flex', gap: 8, marginTop: 4 },
-  total: { flex: 1, background: '#f1f5f9', borderRadius: 12, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 2, fontSize: 16 },
+  total: { flex: 1, background: '#F3EDE4', borderRadius: 12, padding: '8px 4px', display: 'grid', justifyItems: 'center', gap: 2, fontSize: 17 },
   totalStrong: { background: '#FFF0DF', color: '#9A4A18' },
-  totalLabel: { fontSize: 12, color: MUTED },
-  note: { margin: 0, fontSize: 14, color: '#334155', lineHeight: 1.5 },
-  small: { margin: 0, fontSize: 12, color: MUTED },
+  totalLabel: { fontSize: 13, color: MUTED },
+  note: { margin: 0, fontSize: 15, color: '#1F2A33', lineHeight: 1.5 },
+  small: { margin: 0, fontSize: 13, color: MUTED },
 };

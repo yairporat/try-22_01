@@ -37,7 +37,7 @@ export default function PlaceInfo({ place, showSpot = false, gear = null, showDe
 
 const s = {
   wrap: { display: 'grid', gap: 10 },
-  sec: { background: '#fff', borderRadius: 16, padding: '10px 12px', border: '1px solid #E3EAF3' },
-  h3: { margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: '#14213D' },
-  text: { margin: 0, fontSize: 14, lineHeight: 1.6, color: '#3A4658', whiteSpace: 'pre-line' },
+  sec: { background: '#fff', borderRadius: 16, padding: '10px 12px', border: '1px solid #E6DED2' },
+  h3: { margin: '0 0 4px', fontSize: 15, fontWeight: 700, color: '#1F2A33' },
+  text: { margin: 0, fontSize: 15, lineHeight: 1.6, color: '#1F2A33', whiteSpace: 'pre-line' },
 };

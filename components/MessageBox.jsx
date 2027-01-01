@@ -16,7 +16,7 @@ export default function MessageBox({ icon = 'map', title, children, actions = []
         <h2 style={st.title}>{title}</h2>
         {children}
         {actions.filter(Boolean).map((a) => (
-          <button key={a.label} type="button" disabled={a.disabled} style={{ ...(a.soft ? BTN_SOFT : BTN), ...(a.danger ? { background: '#D92D20' } : null), ...(a.disabled ? { opacity: 0.55 } : null) }} onClick={a.onClick}>
+          <button key={a.label} type="button" disabled={a.disabled} style={{ ...(a.soft ? BTN_SOFT : BTN), ...(a.danger ? { background: '#B42318' } : null), ...(a.disabled ? { opacity: 0.55 } : null) }} onClick={a.onClick}>
             {a.label}
           </button>
         ))}

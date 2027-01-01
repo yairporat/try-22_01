@@ -49,7 +49,7 @@ export default function BookPage() {
     <div style={st.cover}>
       <span style={st.coverFrame} aria-hidden="true" />
       <img src="/phoenix-pin-2.png" alt="" style={{ width: birds.length ? 'min(170px, 19dvh)' : 170, height: 'auto' }} />
-      <h2 style={{ margin: 0, fontSize: 34, fontWeight: 900, lineHeight: 1.15 }}>ספר ההרפתקאות</h2>
+      <h2 style={{ margin: 0, fontSize: 28, fontWeight: 900, lineHeight: 1.15 }}>ספר ההרפתקאות</h2>
       <p style={{ margin: 0, fontSize: 15, opacity: 0.9 }}>
         {done} {done === 1 ? 'הרפתקה' : 'הרפתקאות'}
         <br />
@@ -78,7 +78,7 @@ export default function BookPage() {
           <PuzzleBoard have={have} n={k} idPrefix={`bk${k}${key}-`} fit={!!puzzleTheme(k).pic} />
         </div>
         <div style={{ textAlign: 'center' }}>
-          <b style={{ fontSize: left ? 19 : 17, color: left ? INK : '#17784F' }}>{!left ? `הושלם · ${formatDate(pieces[have - 1].date)}` : left === 1 ? 'נשאר חלק אחד להשלמה' : `נשארו ${left} חלקים להשלמה`}</b>
+          <b style={{ fontSize: left ? 19 : 17, color: left ? INK : '#1F7A4D' }}>{!left ? `הושלם · ${formatDate(pieces[have - 1].date)}` : left === 1 ? 'נשאר חלק אחד להשלמה' : `נשארו ${left} חלקים להשלמה`}</b>
           {left ? null : <br />}
           {left ? null : (
             // לחיצה כאן פותחת את הדמות, ולא מדפדפת
@@ -87,7 +87,7 @@ export default function BookPage() {
               {puzzleBird(k).name || 'לראות שוב'}
             </button>
           )}
-          <p style={{ margin: '4px 0 0', fontSize: 14, color: MUTED }}>
+          <p style={{ margin: '4px 0 0', fontSize: 15, color: MUTED }}>
             {!left ? null : k > current ? `נפתח אחרי ״${puzzleTheme(k - 1).name}״` : 'כל הרפתקה שתשלימו מוסיפה חלק'}
           </p>
         </div>
@@ -111,7 +111,7 @@ export default function BookPage() {
         renderPage={puzzlePage}
         label={(i) => (i === 0 ? 'כריכה' : `עמוד ${i} מתוך ${count - 1}`)}
       >
-        <button type="button" style={{ ...BTN, minHeight: 46, padding: '8px 16px', flex: 1, width: 'auto', height: 'auto', borderRadius: 14, fontSize: 16 }} onClick={() => router.push('/new')}>
+        <button type="button" style={{ ...BTN, minHeight: 46, padding: '8px 16px', flex: 1, width: 'auto', height: 'auto', borderRadius: 14, fontSize: 17 }} onClick={() => router.push('/new')}>
           {done ? 'להרפתקה הבאה' : 'להרפתקה הראשונה'}
         </button>
       </FlipBook>
@@ -130,8 +130,8 @@ function currentPuzzle(done) {
 const st = {
   page: { minHeight: '100dvh', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 14px 110px', display: 'grid', gap: 12, alignContent: 'start', maxWidth: 520, margin: '0 auto', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', boxSizing: 'border-box', overflowX: 'clip' },
   head: { display: 'flex', alignItems: 'center', gap: 10 },
-  h1: { margin: 0, fontSize: 22, fontWeight: 900 },
-  cover: { position: 'absolute', inset: 0, background: 'linear-gradient(160deg,#C96A28,#9A4A18)', color: '#FFF3DE', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, textAlign: 'center', padding: 18, boxSizing: 'border-box' },
+  h1: { margin: 0, fontSize: 24, fontWeight: 900 },
+  cover: { position: 'absolute', inset: 0, background: 'linear-gradient(160deg,#B4561B,#9A4A18)', color: '#FFF4EA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, textAlign: 'center', padding: 18, boxSizing: 'border-box' },
   coverFrame: { position: 'absolute', inset: 14, border: '2px solid rgba(255,226,170,.6)', borderRadius: 8, pointerEvents: 'none' },
   sheet: { position: 'absolute', inset: 0, padding: '22px 26px 12px 18px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 10, color: INK },
   title: { margin: 0, fontSize: 28, fontWeight: 900, lineHeight: 1.15, textAlign: 'center' },

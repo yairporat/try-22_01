@@ -34,7 +34,7 @@ export default function WheelPicker({ items, value, onChange, label, style }) {
   return (
     <div style={{ position: 'relative', flex: 1, height: ROW * VISIBLE, ...style }}>
       {/* פס הבחירה באמצע */}
-      <div aria-hidden="true" style={{ position: 'absolute', left: 4, right: 4, top: ROW * 2, height: ROW, borderRadius: 10, background: '#F1ECE4', pointerEvents: 'none' }} />
+      <div aria-hidden="true" style={{ position: 'absolute', left: 4, right: 4, top: ROW * 2, height: ROW, borderRadius: 10, background: '#F3EDE4', pointerEvents: 'none' }} />
       <div
         ref={ref}
         role="listbox"
@@ -52,7 +52,7 @@ export default function WheelPicker({ items, value, onChange, label, style }) {
               ref.current?.scrollTo({ top: i * ROW, behavior: 'smooth' });
               onChange(it.value);
             }}
-            style={{ height: ROW, scrollSnapAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: i === idx ? 700 : 500, color: i === idx ? '#1F2A33' : '#9A8F82', cursor: 'pointer', userSelect: 'none' }}
+            style={{ height: ROW, scrollSnapAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: i === idx ? 700 : 500, color: i === idx ? '#1F2A33' : '#6B6157', cursor: 'pointer', userSelect: 'none' }}
           >
             {it.label}
           </div>

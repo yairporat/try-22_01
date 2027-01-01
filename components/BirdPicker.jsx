@@ -26,7 +26,7 @@ export default function BirdPicker({ places, won, onSet, onClose }) {
               →
             </button>
           ) : null}
-          <b style={{ flex: 1, fontSize: 18, lineHeight: 1.3 }}>{place ? `איזו דמות תופיע על ${place.name}?` : 'לאיזה מקום לבחור דמות?'}</b>
+          <b style={{ flex: 1, fontSize: 17, lineHeight: 1.3 }}>{place ? `איזו דמות תופיע על ${place.name}?` : 'לאיזה מקום לבחור דמות?'}</b>
           <button type="button" style={s.x} onClick={onClose} aria-label="סגירה">
             ✕
           </button>
@@ -66,13 +66,13 @@ export default function BirdPicker({ places, won, onSet, onClose }) {
 const s = {
   back: { position: 'fixed', inset: 0, zIndex: 2900, background: 'rgba(31,42,51,.35)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33' },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '82dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: '22px 22px 0 0', padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 12, boxSizing: 'border-box' },
-  x: { border: 0, background: 'none', fontSize: 18, color: '#6B6157', cursor: 'pointer', width: 40, height: 40, fontFamily: 'inherit' },
+  x: { border: 0, background: 'none', fontSize: 17, color: '#6B6157', cursor: 'pointer', width: 40, height: 40, fontFamily: 'inherit' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
   bird: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 6, border: '2px solid #E6DED2', background: '#fff', borderRadius: 18, padding: '10px 6px', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', textAlign: 'center' },
   on: { borderColor: '#E8782A', background: '#FFF4EA' },
-  locked: { background: '#F4EFE7', color: '#6B6157', cursor: 'default' },
+  locked: { background: '#F3EDE4', color: '#6B6157', cursor: 'default' },
   check: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: '50%', background: '#E8782A', color: '#3B1C05', display: 'grid', placeItems: 'center' },
-  lock: { position: 'absolute', top: 40, left: 0, right: 0, display: 'grid', placeItems: 'center', color: '#8A7F72' },
-  row: { display: 'flex', alignItems: 'center', gap: 10, border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 16, padding: '8px 12px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 16, color: 'inherit' },
+  lock: { position: 'absolute', top: 40, left: 0, right: 0, display: 'grid', placeItems: 'center', color: '#6B6157' },
+  row: { display: 'flex', alignItems: 'center', gap: 10, border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 16, padding: '8px 12px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 17, color: 'inherit' },
   note: { margin: 0, fontSize: 13, color: '#6B6157', textAlign: 'center' },
 };

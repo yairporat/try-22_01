@@ -558,8 +558,8 @@ function AdventurePreview() {
     <div role="dialog" aria-modal="true" aria-label="לצאת מההרפתקה?" style={st.exitBack} onClick={() => setConfirmExit(false)}>
       <div style={st.exitBox} onClick={(e) => e.stopPropagation()}>
         <div style={{ color: '#E8782A', display: 'flex', justifyContent: 'center' }} aria-hidden="true"><Icon name="route" size={40} stroke={1.8} /></div>
-        <h2 style={{ margin: 0, fontSize: 22 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
-        <p style={{ margin: 0, color: '#5B6475', lineHeight: 1.5 }}>{noAccount ? 'עוד לא נרשמתם, אז ההרפתקה הזאת לא תישמר.' : ownAdventure ? 'אל דאגה – ההרפתקה שמורה ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
+        <h2 style={{ margin: 0, fontSize: 24 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
+        <p style={{ margin: 0, color: '#6B6157', lineHeight: 1.5 }}>{noAccount ? 'עוד לא נרשמתם, אז ההרפתקה הזאת לא תישמר.' : ownAdventure ? 'אל דאגה – ההרפתקה שמורה ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
         <button type="button" style={st.exitYes} onClick={() => navBack(router)}>כן, לצאת</button>
         <button type="button" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
       </div>
@@ -868,7 +868,7 @@ function AdventurePreview() {
           <h2 style={st.wayTitle}>אפשר לעצור בדרך</h2>
           <p style={st.wayText}>מקומות שנמצאים על הדרך להרפתקה ובין התחנות. אפשר להוסיף עצירה, והזמנים יתעדכנו.</p>
           {ways.map((w) => (
-              <div key={w.id} onClick={() => setOpenPlace(w.id)} style={{ ...st.wayItem, cursor: 'pointer', ...(w.breakStop || w.recommended ? { border: '2px solid #F26B1D' } : null) }}>
+              <div key={w.id} onClick={() => setOpenPlace(w.id)} style={{ ...st.wayItem, cursor: 'pointer', ...(w.breakStop || w.recommended ? { border: '2px solid #E8782A' } : null) }}>
                 <span style={{ ...st.thumb, ...(w.image ? { backgroundImage: `url(${thumb(w.image, 384)})` } : null) }} aria-hidden="true">
                   {w.image ? null : <TypeIcon type={w.type} size={20} />}
                 </span>
@@ -909,7 +909,7 @@ function AdventurePreview() {
               </span>
               <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                 <b style={{ fontSize: 15 }}>{r.name}</b>
-                <small style={{ color: MUTED, fontSize: 12 }}>
+                <small style={{ color: MUTED, fontSize: 13 }}>
                   {r.type} · {r.region}
                 </small>
                 <button type="button" style={st.aboutBtn} aria-label={`פרטים על ${r.name}`}>
@@ -1050,92 +1050,92 @@ function collageGrid(n) {
 const collageBig = (n, i) => i === 0 && (n === 3 || n === 5);
 
 const INK = '#1F2A33';
-const MUTED = '#5B6677';
-const LINE = '#E3EAF3';
+const MUTED = '#6B6157';
+const LINE = '#E6DED2';
 const st = {
-  aboutBtn: { justifySelf: 'start', alignSelf: 'start', border: 0, background: 'none', padding: '3px 0', color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
+  aboutBtn: { justifySelf: 'start', alignSelf: 'start', border: 0, background: 'none', padding: '3px 0', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   strip: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', margin: '0 -20px', padding: '0 20px 4px', scrollbarWidth: 'none' },
-  stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#EFE9DF center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },
-  collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 0, background: '#EFE9DF' },
-  cTile: { border: 0, padding: 0, margin: 0, background: '#EFE9DF center/cover no-repeat', cursor: 'pointer', minHeight: 0, minWidth: 0, width: '100%', height: '100%', display: 'block' },
+  stripImg: { flex: '0 0 auto', width: 132, height: 132, borderRadius: 14, border: 0, padding: 0, background: '#E6DED2 center/cover no-repeat', scrollSnapAlign: 'start', cursor: 'pointer' },
+  collage: { height: 240, borderRadius: 22, overflow: 'hidden', display: 'grid', gap: 0, background: '#E6DED2' },
+  cTile: { border: 0, padding: 0, margin: 0, background: '#E6DED2 center/cover no-repeat', cursor: 'pointer', minHeight: 0, minWidth: 0, width: '100%', height: '100%', display: 'block' },
   dateNote: { alignSelf: 'flex-start', background: '#FFF4EA', color: '#B4561B', borderRadius: 10, padding: '3px 10px', fontSize: 13, fontWeight: 700 },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   fact: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 14, padding: '8px 4px', display: 'grid', justifyItems: 'center', alignContent: 'start', gap: 1, textAlign: 'center', minWidth: 0 },
   factVal: { fontSize: 13, lineHeight: 1.25, overflowWrap: 'anywhere' },
   factIcon: { color: '#B4561B', display: 'flex', marginBottom: 1 },
-  factLabel: { color: '#6B6157', fontSize: 11 },
+  factLabel: { color: '#6B6157', fontSize: 13 },
   box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '14px 16px', display: 'grid', gap: 8 },
-  h2: { margin: 0, fontSize: 18, fontWeight: 800 },
+  h2: { margin: 0, fontSize: 17, fontWeight: 800 },
   invitePill: { marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, border: '1.5px solid #E8782A', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '0 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
-  waitOwner: { flex: 1, minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', borderRadius: 18, background: '#FFF0DF', border: '2px solid #FFC58F', color: '#A34A15', fontWeight: 800, fontSize: 15, padding: '8px 12px' },
-  groupNote: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF4E8', border: '2px solid #FFD2A6', borderRadius: 16, padding: 10, fontSize: 14, lineHeight: 1.45 },
+  waitOwner: { flex: 1, minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', borderRadius: 18, background: '#FFF0DF', border: '2px solid #FFC58F', color: '#9A4A18', fontWeight: 800, fontSize: 15, padding: '8px 12px' },
+  groupNote: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF4EA', border: '2px solid #FFD2A6', borderRadius: 16, padding: 10, fontSize: 15, lineHeight: 1.45 },
   groupFace: { width: 34, height: 34, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
-  beenHere: { display: 'block', color: '#0E7A5C', fontSize: 12, fontWeight: 600, marginTop: 2 },
-  recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
+  beenHere: { display: 'block', color: '#1F7A4D', fontSize: 13, fontWeight: 600, marginTop: 2 },
+  recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap' },
   exitBack: { fontFamily: '"Rubik", system-ui, sans-serif', color: INK, position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
   exitBox: { background: '#fff', borderRadius: 26, padding: '22px 20px', maxWidth: 380, width: '100%', display: 'grid', gap: 12, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)' },
   exitYes: { border: 0, borderRadius: 18, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
-  exitNo: { border: '2px solid #D5DBE5', borderRadius: 999, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 16, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  exitNo: { border: '2px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 17, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   page: { minHeight: '100vh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 170px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16 },
   topbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   circle: { width: 44, height: 44, borderRadius: '50%', border: 0, background: '#fff', fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#1F2A33', boxShadow: 'none' },
   hero: { height: 230, borderRadius: 26, background: 'linear-gradient(160deg,#B8E0F7,#4F9BD9) center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'none' },
   titleRow: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-  rate: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF1E6', color: '#B4470F', borderRadius: 999, padding: '6px 10px', fontSize: 14, flex: '0 0 auto', marginTop: 4 },
+  rate: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF4EA', color: '#B4561B', borderRadius: 999, padding: '6px 10px', fontSize: 15, flex: '0 0 auto', marginTop: 4 },
   clamp: { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
-  more: { alignSelf: 'flex-start', background: 'none', border: 0, padding: 0, color: '#B4561B', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
+  more: { alignSelf: 'flex-start', background: 'none', border: 0, padding: 0, color: '#B4561B', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   thumbs: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   th: { aspectRatio: '1', borderRadius: 14, border: 0, background: '#FFF0DF center/cover no-repeat', cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: 0 },
-  plus: { position: 'absolute', inset: 0, background: 'rgba(20,33,61,.55)', color: '#fff', fontWeight: 700, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  status: { textAlign: 'center', color: MUTED, fontSize: 16, lineHeight: 1.6, marginTop: 40 },
+  plus: { position: 'absolute', inset: 0, background: 'rgba(20,33,61,.55)', color: '#fff', fontWeight: 700, fontSize: 17, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  status: { textAlign: 'center', color: MUTED, fontSize: 17, lineHeight: 1.6, marginTop: 40 },
   head: { display: 'grid', gap: 8 },
-  title: { margin: 0, fontSize: 25, fontWeight: 900, textWrap: 'balance' },
+  title: { margin: 0, fontSize: 24, fontWeight: 900, textWrap: 'balance' },
   lead: { margin: 0, color: MUTED, fontSize: 15, lineHeight: 1.5 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  points: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF8EC', border: '1.5px solid #F1D9B5', borderRadius: 999, padding: '6px 16px 6px 8px', fontSize: 15, fontWeight: 700, color: INK },
+  points: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF4EA', border: '1.5px solid #F1D9B5', borderRadius: 999, padding: '6px 16px 6px 8px', fontSize: 15, fontWeight: 700, color: INK },
   pointsCoin: { width: 30, height: 30, objectFit: 'contain' },
   pointsNum: { fontSize: 20, fontWeight: 800, color: '#B4561B' },
-  stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#7A4B00', borderRadius: 999, padding: '0 7px', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' },
+  stopPts: { marginInlineStart: 6, background: '#FFF4EA', color: '#7A4B00', borderRadius: 999, padding: '0 7px', fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap' },
   chip: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 10, padding: '5px 12px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
   item: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 20, padding: 8, boxShadow: 'none', border: '1.5px solid #E6DED2', cursor: 'pointer' },
   itemOn: { borderColor: '#E8782A', boxShadow: 'none' },
   num: { width: 28, height: 28, borderRadius: '50%', background: '#E8782A', boxShadow: 'none', color: '#3B1C05', fontWeight: 900, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   thumb: { width: 64, height: 64, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#9A4A18', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: 800, display: 'grid' },
-  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#9A4A18', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600, flex: '0 0 auto' },
+  name: { flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800, display: 'grid' },
+  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#9A4A18', borderRadius: 999, padding: '4px 10px', fontSize: 13, fontWeight: 600, flex: '0 0 auto' },
   moreBox: { background: '#fff', borderRadius: 18, padding: '12px 14px', border: '1.5px solid #E6DED2', boxShadow: 'none' },
-  stopRate: { display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color: '#B4470F', marginTop: 2 },
-  onWay: { background: '#FFF4E5', color: '#8A5A00', borderRadius: 999, padding: '1px 7px', fontSize: 11, fontWeight: 700, marginInlineStart: 4 },
+  stopRate: { display: 'flex', alignItems: 'center', gap: 3, fontSize: 13, fontWeight: 500, color: '#B4561B', marginTop: 2 },
+  onWay: { background: '#FFF4EA', color: '#7A4B00', borderRadius: 999, padding: '1px 7px', fontSize: 13, fontWeight: 700, marginInlineStart: 4 },
   stopType: { display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 13, fontWeight: 500, color: '#B4561B', marginTop: 2 },
-  swap: { minHeight: 44, flex: '0 0 auto', border: '2px solid #FFC58F', boxShadow: 'none', background: '#fff', color: '#A34A15', borderRadius: 12, padding: '7px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  swap: { minHeight: 44, flex: '0 0 auto', border: '2px solid #FFC58F', boxShadow: 'none', background: '#fff', color: '#9A4A18', borderRadius: 12, padding: '7px 10px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   swapCol: { display: 'grid', gap: 4, flex: '0 0 auto' },
-  del: { flex: '0 0 auto', width: 44, height: 44, margin: '-6px 0 -6px -8px', border: 0, background: 'none', color: '#6B6157', fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
+  del: { flex: '0 0 auto', width: 44, height: 44, margin: '-6px 0 -6px -8px', border: 0, background: 'none', color: '#6B6157', fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
   stopsHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   editBtn: { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, border: '1.5px solid #E8782A', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '0 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   editOn: { background: '#E8782A', color: '#3B1C05' },
   moves: { display: 'flex', gap: 6, marginTop: 4 },
-  moveBtn: { width: 44, height: 44, borderRadius: 12, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
+  moveBtn: { width: 44, height: 44, borderRadius: 12, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
   wayLine: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 48, border: '1.5px dashed #D9C8B4', background: '#fff', borderRadius: 16, padding: '0 14px', fontSize: 15, fontWeight: 600, color: '#1F2A33', textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit' },
-  swipeHint: { margin: '-10px 0 -6px', fontSize: 14, color: '#6B6157' },
-  removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
-  restore: { minHeight: 44, flex: '0 0 auto', border: '2px solid #EE7A16', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
-  originNote: { margin: 0, fontSize: 14, color: '#6B6157' },
-  fallbackNote: { margin: 0, background: '#FFF4E5', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33', lineHeight: 1.5 },
-  hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF0DF', border: '2px solid #FFC58F', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33' },
-  wayBox: { display: 'grid', gap: 8, background: '#FFF8EE', border: '1px solid #F6D58B', borderRadius: 18, padding: 12 },
-  wayTitle: { margin: 0, fontSize: 16, fontWeight: 700 },
+  swipeHint: { margin: '-10px 0 -6px', fontSize: 15, color: '#6B6157' },
+  removedBox: { display: 'grid', gap: 8, background: '#F3EDE4', borderRadius: 18, padding: 12 },
+  restore: { minHeight: 44, flex: '0 0 auto', border: '2px solid #E8782A', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  originNote: { margin: 0, fontSize: 15, color: '#6B6157' },
+  fallbackNote: { margin: 0, background: '#FFF4EA', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 15, color: '#1F2A33', lineHeight: 1.5 },
+  hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF0DF', border: '2px solid #FFC58F', borderRadius: 16, padding: '10px 12px', fontSize: 15, color: '#1F2A33' },
+  wayBox: { display: 'grid', gap: 8, background: '#FFF4EA', border: '1px solid #F6D58B', borderRadius: 18, padding: 12 },
+  wayTitle: { margin: 0, fontSize: 17, fontWeight: 700 },
   wayText: { margin: 0, fontSize: 13, color: MUTED },
   wayItem: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 14, padding: 6 },
   wayAdd: { minHeight: 44, flex: '0 0 auto', border: 0, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', borderRadius: 18, padding: '8px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
   footRow: { width: '100%', display: 'flex', gap: 8, alignItems: 'center' },
-  saveBtn: { flex: '0 0 auto', minHeight: 58, border: '2.5px solid #E8782A', boxShadow: 'none', background: '#fff', color: '#B4561B', borderRadius: 18, padding: '0 10px', fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
-  joinBtn: { flex: 1, minWidth: 0, minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 16, lineHeight: 1.2, padding: '6px 10px', cursor: 'pointer', fontFamily: 'inherit' },
-  saveOn: { borderColor: '#22A06B', color: '#17784F', background: '#E6F6EE' },
+  saveBtn: { flex: '0 0 auto', minHeight: 58, border: '2.5px solid #E8782A', boxShadow: 'none', background: '#fff', color: '#B4561B', borderRadius: 18, padding: '0 10px', fontSize: 15, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
+  joinBtn: { flex: 1, minWidth: 0, minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, lineHeight: 1.2, padding: '6px 10px', cursor: 'pointer', fontFamily: 'inherit' },
+  saveOn: { borderColor: '#2F8F3E', color: '#1F7A4D', background: '#E6F6EE' },
   footCard: { width: '100%', maxWidth: 520, boxSizing: 'border-box', background: '#fff', border: '2.5px solid #E8782A', borderRadius: 26, padding: '8px 10px 10px', boxShadow: '0 8px 28px rgba(180,86,27,.28)' },
-  footTitle: { margin: '0 0 8px', textAlign: 'center', fontSize: 14, fontWeight: 700, color: '#1F2A33' },
-  goBtn: { flex: 1, width: 'auto', padding: '0 6px', background: '#E8782A', color: '#3B1C05', border: '2.5px solid #A9480F', boxShadow: '0 4px 14px rgba(232,120,42,.45)' },
-  toast: { position: 'fixed', bottom: 150, left: '50%', transform: 'translateX(-50%)', background: '#1F2A33', color: '#fff', borderRadius: 999, padding: '10px 18px', fontSize: 14, zIndex: 1500, boxShadow: '0 8px 20px rgba(0,0,0,.2)', maxWidth: '90vw', textAlign: 'center' },
+  footTitle: { margin: '0 0 8px', textAlign: 'center', fontSize: 15, fontWeight: 700, color: '#1F2A33' },
+  goBtn: { flex: 1, width: 'auto', padding: '0 6px', background: '#E8782A', color: '#3B1C05', border: '2.5px solid #9A4A18', boxShadow: '0 4px 14px rgba(232,120,42,.45)' },
+  toast: { position: 'fixed', bottom: 150, left: '50%', transform: 'translateX(-50%)', background: '#1F2A33', color: '#fff', borderRadius: 999, padding: '10px 18px', fontSize: 15, zIndex: 1500, boxShadow: '0 8px 20px rgba(0,0,0,.2)', maxWidth: '90vw', textAlign: 'center' },
   moreSum: { cursor: 'pointer', fontWeight: 600, fontSize: 15 },
   hint: { margin: 0, fontSize: 13, color: MUTED },
   footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 12px calc(12px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FFFFFF 75%, rgba(255,255,255,0))', display: 'flex', justifyContent: 'center', zIndex: 1000 },

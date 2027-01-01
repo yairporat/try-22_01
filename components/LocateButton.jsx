@@ -16,7 +16,7 @@ const st = {
   height: 48,
   borderRadius: '50%',
   border: '1.5px solid #E6DED2',
-  background: '#FFFBF4',
+  background: '#FFF4EA',
   color: '#E8782A',
   display: 'flex',
   alignItems: 'center',

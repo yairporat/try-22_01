@@ -105,7 +105,7 @@ export default function InviteAlerts() {
                   {j.avatar ? <Face avatar={j.avatar} name={j.name} style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
                   <span style={{ display: 'grid', flex: 1, minWidth: 0 }}>
                     <b>{j.name || 'מטייל/ת'}</b>
-                    <small style={{ color: '#55687A' }}>{j.title}</small>
+                    <small style={{ color: '#6B6157' }}>{j.title}</small>
                   </span>
                   <button type="button" style={s.yes} onClick={() => decide(j, true)}>
                     אישור
@@ -120,7 +120,7 @@ export default function InviteAlerts() {
                   {j.avatar ? <Face avatar={j.avatar} name={j.name} style={s.face} /> : <span style={s.avatar}>{(j.name || '?').trim().charAt(0)}</span>}
                   <span style={{ display: 'grid' }}>
                     <b>{j.name || 'מטייל/ת'} הצטרף/ה</b>
-                    <small style={{ color: '#55687A' }}>{j.title}</small>
+                    <small style={{ color: '#6B6157' }}>{j.title}</small>
                   </span>
                 </li>
               ))}
@@ -142,18 +142,18 @@ export default function InviteAlerts() {
 }
 
 const s = {
-  bonus: { position: 'fixed', top: 'calc(12px + env(safe-area-inset-top))', left: 12, right: 12, maxWidth: 480, margin: '0 auto', zIndex: 3600, display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '2px solid #E8782A', borderRadius: 20, padding: 12, boxShadow: '0 10px 30px rgba(0,0,0,.18)', fontSize: 14, lineHeight: 1.4 },
+  bonus: { position: 'fixed', top: 'calc(12px + env(safe-area-inset-top))', left: 12, right: 12, maxWidth: 480, margin: '0 auto', zIndex: 3600, display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '2px solid #E8782A', borderRadius: 20, padding: 12, boxShadow: '0 10px 30px rgba(0,0,0,.18)', fontSize: 15, lineHeight: 1.4 },
   // לשונית קטנה שמבצבצת מצד ימין של המסך
-  tab: { position: 'fixed', right: 0, top: '38%', zIndex: 3500, display: 'flex', alignItems: 'center', gap: 8, maxWidth: 210, border: 0, borderRadius: '18px 0 0 18px', background: '#E8782A', color: '#3B1C05', boxShadow: '0 6px 16px rgba(0,0,0,.18)', padding: '10px 12px 10px 14px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', animation: 'thvPop .4s ease-out' },
-  badge: { minWidth: 24, height: 24, borderRadius: 12, background: '#fff', color: '#C2520F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 },
+  tab: { position: 'fixed', right: 0, top: '38%', zIndex: 3500, display: 'flex', alignItems: 'center', gap: 8, maxWidth: 210, border: 0, borderRadius: '18px 0 0 18px', background: '#E8782A', color: '#3B1C05', boxShadow: '0 6px 16px rgba(0,0,0,.18)', padding: '10px 12px 10px 14px', fontWeight: 800, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', animation: 'thvPop .4s ease-out' },
+  badge: { minWidth: 24, height: 24, borderRadius: 12, background: '#fff', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 },
   tabText: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
   back: { position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 4000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
-  sheet: { background: '#fff', width: '100%', maxWidth: 520, borderRadius: '28px 28px 0 0', padding: '18px 18px calc(22px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#12324A' },
+  sheet: { background: '#fff', width: '100%', maxWidth: 520, borderRadius: '28px 28px 0 0', padding: '18px 18px calc(22px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33' },
   title: { margin: 0, fontSize: 20, textAlign: 'center' },
   list: { margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 10, maxHeight: '45vh', overflow: 'auto' },
   row: { display: 'flex', alignItems: 'center', gap: 10 },
   face: { width: 42, height: 42, borderRadius: '50%', flex: '0 0 auto', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
-  yes: { border: 0, borderRadius: 14, background: '#22A06B', color: '#fff', fontWeight: 800, padding: '10px 14px', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 },
-  no: { border: 0, borderRadius: 14, background: '#EEF2F6', color: '#55687A', fontWeight: 800, width: 42, height: 42, cursor: 'pointer', fontFamily: 'inherit', fontSize: 16 },
+  yes: { border: 0, borderRadius: 14, background: '#2F8F3E', color: '#fff', fontWeight: 800, padding: '10px 14px', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 },
+  no: { border: 0, borderRadius: 14, background: '#F3EDE4', color: '#6B6157', fontWeight: 800, width: 42, height: 42, cursor: 'pointer', fontFamily: 'inherit', fontSize: 17 },
   avatar: { width: 38, height: 38, borderRadius: '50%', background: '#E8782A', color: '#3B1C05', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 17, flex: '0 0 auto' },
 };
