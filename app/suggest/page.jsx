@@ -1,6 +1,7 @@
 'use client';
 
 // הצעת מקום חדש, שלב אחד בכל מסך: סוג, שם, מיקום, קושי, תמונות, תיאור. המנהל בודק לפני שהמקום נכנס לאפליקציה.
+import BackButton from '../../components/BackButton';
 import { useEffect, useRef, useState } from 'react';
 import Icon, { typeIcon } from '../../components/Icon';
 import PhotoAdd from '../../components/PhotoAdd';
@@ -128,7 +129,7 @@ export default function SuggestPage() {
   return (
     <main dir="rtl" className="thv-page" style={st.page}>
       <header style={st.head}>
-        <button type="button" style={st.back} onClick={back} aria-label={step > 0 && !sent ? 'לשלב הקודם' : 'חזרה'}>›</button>
+        <BackButton onClick={back} label={step > 0 && !sent ? 'חזרה לשלב הקודם' : 'חזרה'} style={{ alignSelf: 'center' }} />
         <span style={st.h1}>להציע מקום חדש</span>
         {sent ? null : <span style={st.count}>שלב {step + 1} מתוך {STEPS.length}</span>}
       </header>
@@ -257,7 +258,6 @@ export default function SuggestPage() {
 const st = {
   page: { minHeight: '100dvh', maxWidth: 520, margin: '0 auto', boxSizing: 'border-box', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 16, alignContent: 'start', background: '#FBF8F3', color: '#1F2A33', fontFamily: '"Rubik", system-ui, sans-serif' },
   head: { display: 'flex', alignItems: 'center', gap: 10 },
-  back: { width: 44, height: 44, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'inherit', flex: '0 0 auto' },
   h1: { flex: 1, fontSize: 17, fontWeight: 800 },
   count: { color: '#6B6157', fontSize: 14, fontWeight: 600 },
   bar: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '1fr', gap: 5 },

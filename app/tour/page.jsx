@@ -4,6 +4,7 @@
 // מתרגלים מה קורה בדרך ובסוף – ואז יוצאים אליה או שומרים אותה. נפתח שוב מהפרופיל (?again=1).
 // הטקסטים של הציפור ניתנים לעריכה בעמוד המנהל (קבוצה "סיור מודרך").
 
+import BackButton from '../../components/BackButton';
 import { useEffect, useRef, useState } from 'react';
 import { TeaserMap } from '../../components/AdventureTeaser';
 import FlyingLoader from '../../components/FlyingLoader';
@@ -185,7 +186,7 @@ export default function TourPage() {
     <main dir="rtl" style={st.page} className="thv-page">
       <header style={st.top}>
         {step > 0 ? (
-          <button type="button" style={st.back} onClick={() => go(step - 1)} aria-label="לשלב הקודם">›</button>
+          <BackButton onClick={() => go(step - 1)} label="חזרה לשלב הקודם" style={{ alignSelf: 'center' }} />
         ) : null}
         <div style={st.bar} role="progressbar" aria-label="התקדמות בסיור" aria-valuemin={1} aria-valuemax={LAST + 1} aria-valuenow={step + 1}>
           <span style={{ ...st.fill, width: `${((step + 1) / (LAST + 1)) * 100}%` }} />
@@ -485,7 +486,6 @@ function PracticeRate({ stop }) {
 const st = {
   page: { minHeight: '100dvh', maxWidth: 480, margin: '0 auto', boxSizing: 'border-box', padding: 'calc(12px + env(safe-area-inset-top, 0px)) 18px 0', display: 'flex', flexDirection: 'column', gap: 16, background: '#FBF8F3', color: '#1F2A33', fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   top: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 },
-  back: { width: 44, height: 44, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'inherit', flex: '0 0 auto' },
   bar: { flex: 1, height: 10, borderRadius: 99, background: '#EDE4D8', overflow: 'hidden' },
   fill: { display: 'block', height: '100%', borderRadius: 99, background: '#E8782A', transition: 'width .4s ease' },
   skip: { minHeight: 44, border: 0, background: 'none', color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: '0 4px' },

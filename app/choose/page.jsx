@@ -2,6 +2,7 @@
 
 // עד 3 אפשרויות להרפתקה (אחרי "בחר את ההרפתקה שלך"): הכי טובות לפי הדירוג – וואו, שווה את המאמץ, נסתרות.
 // לכל אחת: זמנים, כמה תחנות, מה מחכה, ומפה עם סימן שאלה. התחנות עצמן לא נחשפות עד שבוחרים.
+import BackButton from '../../components/BackButton';
 import OneAdventure from '../../components/OneAdventure';
 import FlyingLoader from '../../components/FlyingLoader';
 import Icon from '../../components/Icon';
@@ -127,7 +128,7 @@ function Choose() {
 
   return (
     <main dir="rtl" style={st.page} className="thv-page">
-      <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה אחורה">→ חזרה</button>
+      <BackButton onClick={() => navBack(router)} />
       <h1 style={st.h1}>
         {!data ? 'מחפשים הרפתקאות...' : data.notice ? (data.options.length === 1 ? 'ההרפתקה הכי קרובה למה שביקשתם' : `${data.options.length} ההרפתקאות הכי קרובות למה שביקשתם`) : data.options.length === 1 ? 'נמצאה הרפתקה אחת מתאימה' : `נמצאו ${data.options.length} הרפתקאות מתאימות`}
       </h1>
@@ -212,7 +213,6 @@ function Dots({ value, label }) {
 
 const st = {
   page: { maxWidth: 560, margin: '0 auto', padding: '16px 16px 40px', display: 'grid', gap: 16, fontFamily: 'Rubik, sans-serif', color: '#1F2A33' },
-  back: { justifySelf: 'start', border: 0, background: '#fff', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 12px rgba(20,33,61,.10)', fontFamily: 'inherit', color: 'inherit' },
   h1: { margin: 0, fontSize: 26, fontWeight: 800 },
   sub: { margin: '-8px 0 0', color: '#5B6475' },
   diff: { margin: 0, fontSize: 13, color: '#9A5B00', background: '#FFF4E5', borderRadius: 10, padding: '6px 10px' },

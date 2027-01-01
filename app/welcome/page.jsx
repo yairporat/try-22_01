@@ -76,8 +76,8 @@ function Landscape() {
     <svg viewBox="0 0 360 250" style={st.art} role="img" aria-label="מטייל משקיף על עמק ירוק עם נחל">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#CFE8FB" />
-          <stop offset="1" stopColor="#F1F8FE" />
+          <stop offset="0" stopColor="#FFD9AE" />
+          <stop offset="1" stopColor="#FFF6EA" />
         </linearGradient>
         <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#7CC0F2" />
@@ -89,12 +89,12 @@ function Landscape() {
       </defs>
       <g clipPath="url(#frame)">
         <rect width="360" height="250" fill="url(#sky)" />
-        <circle cx="282" cy="58" r="24" fill="#FFC56B" />
-        <circle cx="282" cy="58" r="36" fill="#FFC56B" opacity=".22" />
+        <circle cx="282" cy="58" r="24" fill="#F7934C" />
+        <circle cx="282" cy="58" r="36" fill="#F7934C" opacity=".22" />
         <path d="M60 50c8-10 26-10 32 0 10-2 18 4 16 12H48c-4-6 2-12 12-12z" fill="#fff" opacity=".9" />
         <path d="M178 34c6-8 20-8 25 0 8-1 13 3 12 9h-45c-3-5 1-9 8-9z" fill="#fff" opacity=".8" />
         {/* הרים רחוקים */}
-        <path d="M0 140 L58 82 L104 122 L160 66 L222 118 L270 88 L360 138 V250 H0Z" fill="#9CC3E6" />
+        <path d="M0 140 L58 82 L104 122 L160 66 L222 118 L270 88 L360 138 V250 H0Z" fill="#D8AE92" />
         <path d="M160 66 L176 82 L168 84 L160 76 L150 86 L144 82Z" fill="#fff" opacity=".85" />
         {/* גבעות */}
         <path d="M0 158 C60 126 120 150 180 138 C240 126 300 146 360 132 V250 H0Z" fill="#7FC28B" />
@@ -155,17 +155,17 @@ const st = {
     alignItems: 'center',
     textAlign: 'center',
     gap: 10,
-    background: 'linear-gradient(180deg,#EAF4FD 0%,#F6F9FC 55%)',
-    color: '#14213D',
+    background: 'linear-gradient(180deg,#FFEBD6 0%,#FBF8F3 55%)',
+    color: '#1F2A33',
     fontFamily: '"Rubik", system-ui, sans-serif',
   },
   brand: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 },
   bird: { width: 84, height: 84, objectFit: 'contain', filter: 'drop-shadow(0 6px 10px rgba(242,107,29,.25))' },
-  thv: { fontSize: 13, fontWeight: 800, letterSpacing: '0.3em', color: '#1E6FD9', marginTop: -4 },
+  thv: { fontSize: 13, fontWeight: 800, letterSpacing: '0.3em', color: '#B4561B', marginTop: -4 },
   title: { margin: '8px 0 0', fontSize: 26, lineHeight: 1.25, fontWeight: 700 },
-  name: { display: 'block', fontSize: 30, fontWeight: 800, color: '#1E6FD9', letterSpacing: '0.02em' },
-  sub: { margin: 0, color: '#5B6677', fontSize: 16 },
-  art: { width: '100%', height: 'auto', margin: '10px 0 4px', filter: 'drop-shadow(0 12px 24px rgba(20,33,61,.12))' },
+  name: { display: 'block', fontSize: 30, fontWeight: 800, color: '#B4561B', letterSpacing: '0.02em' },
+  sub: { margin: 0, color: '#6B6157', fontSize: 16 },
+  art: { width: '100%', height: 'auto', margin: '10px 0 4px', filter: 'drop-shadow(0 12px 24px rgba(90,50,20,.14))' },
   actions: { width: '100%', display: 'grid', gap: 6, marginTop: 'auto', paddingTop: 12 },
   primary: {
     border: 0,
@@ -179,5 +179,5 @@ const st = {
     cursor: 'pointer',
     fontFamily: 'inherit',
   },
-  link: { background: 'none', border: 0, padding: 12, color: '#1E6FD9', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  link: { background: 'none', border: 0, minHeight: 44, padding: 12, color: '#B4561B', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
 };

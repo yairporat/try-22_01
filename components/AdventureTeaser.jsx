@@ -4,6 +4,7 @@
 // ומתחת הפרטים הכלליים: כמה תחנות, כמה זמן, נסיעה לתחנה הראשונה, מרחק, ושעת סיום משוערת.
 // כפתור "לקבל את ההרפתקה" פותח את ההרפתקה המלאה (כרגע בחינם – בהמשך אפשר במטבעות).
 
+import BackButton from './BackButton';
 import { useEffect, useRef, useState } from 'react';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
@@ -156,7 +157,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
   return (
     <main dir="rtl" className="thv-page l-tease" style={s.page}>
       <div style={s.topRow}>
-        <button type="button" style={s.back} onClick={onBack}>חזרה</button>
+        <BackButton onClick={onBack} />
         {adventure.scores?.average ? (
           <span style={s.rateChip} aria-label={`דירוג ההרפתקה: ${adventure.scores.average} מתוך 5`}>
             <Icon name="star" size={16} /> {adventure.scores.average}
@@ -228,7 +229,6 @@ const LINE = '1.5px solid #E6DED2';
 const s = {
   page: { height: '100dvh', overflowX: 'hidden', overflowY: 'auto', maxWidth: 480, margin: '0 auto', padding: 'calc(10px + env(safe-area-inset-top, 0px)) 16px calc(10px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   topRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flex: '0 0 auto' },
-  back: { border: LINE, background: '#fff', borderRadius: 999, minHeight: 44, padding: '6px 16px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK },
   rateChip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF4EA', color: '#B4561B', borderRadius: 999, padding: '5px 10px', fontWeight: 800, fontSize: 14 },
   kicker: { color: '#B4561B', fontWeight: 700, fontSize: 12.5 },
   title: { margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.2 },

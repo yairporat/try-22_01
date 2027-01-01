@@ -2,6 +2,7 @@
 
 // מסך השיתוף: תמונת סיכום של ההרפתקה (נבנית במכשיר, על canvas), ושיתוף דרך התפריט של הטלפון –
 // ווצאפ, אינסטגרם, הודעות... מכשיר שלא יודע לשתף תמונה – שומרים אותה.
+import BackButton from './BackButton';
 import { useEffect, useRef, useState } from 'react';
 import { BTN, BTN_SOFT } from '../lib/ui';
 import { thumb } from '../lib/img';
@@ -270,9 +271,7 @@ export default function ShareCard({ onBack, ...card }) {
   return (
     <main dir="rtl" className="thv-page l-share" style={s.page}>
       <header style={s.head}>
-        <button type="button" style={s.back} onClick={onBack} aria-label="חזרה לסיכום">
-          ›
-        </button>
+        <BackButton onClick={onBack} label="חזרה לסיכום" style={{ alignSelf: 'center' }} />
         <h1 style={s.h1}>שיתוף ההרפתקה</h1>
       </header>
       <div className="l-shareImg" style={s.frame}>
@@ -308,7 +307,6 @@ export default function ShareCard({ onBack, ...card }) {
 const s = {
   page: { minHeight: '100dvh', maxWidth: 520, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start', color: '#1F2A33', fontFamily: '"Rubik", system-ui, sans-serif' },
   head: { display: 'flex', alignItems: 'center', gap: 10 },
-  back: { width: 40, height: 40, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: '#1F2A33', flex: '0 0 auto' },
   h1: { margin: 0, fontSize: 22, fontWeight: 900 },
   frame: { width: '100%', maxWidth: 'calc((100dvh - 230px) * .8)', minWidth: 220, aspectRatio: '4 / 5', margin: '0 auto' },
   img: { width: '100%', height: '100%', display: 'block', borderRadius: 20, boxShadow: '0 14px 34px rgba(40,30,20,.28)', animation: 'thvCardIn .55s cubic-bezier(.3,1.4,.5,1) both', WebkitTouchCallout: 'default' },

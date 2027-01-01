@@ -1,6 +1,7 @@
 'use client';
 
 // בניית הרפתקה ממקומות שכבר ביקרתי בהם: בוחרים עד 6 מקומות, מסדרים, נותנים שם – ושומרים או יוצאים.
+import BackButton from '../../components/BackButton';
 import { useEffect, useMemo, useState } from 'react';
 import SortList from '../../components/SortList';
 import Icon from '../../components/Icon';
@@ -90,7 +91,7 @@ export default function BuildPage() {
   return (
     <main dir="rtl" className="thv-page" style={st.page}>
       <header style={st.head}>
-        <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה">›</button>
+        <BackButton onClick={() => navBack(router)} style={{ alignSelf: 'center' }} />
         <h1 style={st.h1}>בונים הרפתקה</h1>
       </header>
       <p style={st.lead}>בחרו עד {MAX} מקומות שכבר הייתם בהם. אפשר לחזור אליהם, או לקחת לשם חברים. על מקומות שכבר הייתם בהם לא מקבלים מטבעות שוב.</p>
@@ -164,7 +165,6 @@ export default function BuildPage() {
 const st = {
   page: { minHeight: '100dvh', maxWidth: 520, margin: '0 auto', boxSizing: 'border-box', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 16px 0', display: 'flex', flexDirection: 'column', gap: 14, background: '#FBF8F3', color: '#1F2A33', fontFamily: '"Rubik", system-ui, sans-serif' },
   head: { display: 'flex', alignItems: 'center', gap: 10 },
-  back: { width: 44, height: 44, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'inherit', flex: '0 0 auto' },
   h1: { margin: 0, fontSize: 24, fontWeight: 900 },
   lead: { margin: 0, color: '#6B6157', fontSize: 15, lineHeight: 1.5 },
   empty: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 22, padding: '22px 18px', display: 'grid', justifyItems: 'center', gap: 8, textAlign: 'center' },
