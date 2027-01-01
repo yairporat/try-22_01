@@ -63,7 +63,7 @@ export default function SyncAgent() {
         <div style={{ ...s.box, padding: '18px 18px 20px' }} onClick={(e) => e.stopPropagation()}>
           {image ? <img src={thumb(image, 640)} alt="" style={s.photo} /> : null}
           <h2 style={s.title}>{one ? 'המקום שהצעת נכנס לאפליקציה!' : 'המקומות שהצעת נכנסו לאפליקציה!'}</h2>
-          <b style={{ fontSize: 18 }}>{gift.places.map((p) => p.name).join(' · ')}</b>
+          <b style={{ fontSize: 17 }}>{gift.places.map((p) => p.name).join(' · ')}</b>
           <p style={s.text}>{one ? 'אישרנו אותו, ועכשיו כולם יכולים לצאת אליו. תודה!' : 'אישרנו אותם, ועכשיו כולם יכולים לצאת אליהם. תודה!'}</p>
           <p style={s.coins}><img src="/coin.png" alt="" style={{ width: 34, height: 34 }} /> {plus ? `קיבלת ${gift.amount} מטבעות` : `ירדו ${Math.abs(gift.amount)} מטבעות`}</p>
           {gift.reasons.length ? <p style={s.text}>כולל: {gift.reasons.join(' · ')}</p> : null}
@@ -92,10 +92,10 @@ export default function SyncAgent() {
 
 const s = {
   overlay: { position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(20,33,61,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  box: { background: '#fff', borderRadius: 28, padding: '26px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 8, boxShadow: '0 20px 50px rgba(0,0,0,.25)', fontFamily: '"Rubik", "Heebo", system-ui, sans-serif', color: '#14213D' },
+  box: { background: '#fff', borderRadius: 28, padding: '26px 22px', maxWidth: 340, width: '100%', textAlign: 'center', display: 'grid', gap: 8, boxShadow: '0 20px 50px rgba(0,0,0,.25)', fontFamily: '"Rubik", "Heebo", system-ui, sans-serif', color: '#1F2A33' },
   title: { margin: 0, fontSize: 24, fontWeight: 800 },
-  text: { margin: 0, color: '#5B6677', lineHeight: 1.5 },
+  text: { margin: 0, color: '#6B6157', lineHeight: 1.5 },
   photo: { width: '100%', height: 170, objectFit: 'cover', borderRadius: 18, display: 'block', marginBottom: 4 },
-  coins: { margin: '4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 19, fontWeight: 800 },
+  coins: { margin: '4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 20, fontWeight: 800 },
   btn: { marginTop: 8, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '13px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
 };

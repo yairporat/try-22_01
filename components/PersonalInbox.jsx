@@ -56,10 +56,10 @@ export default function PersonalInbox() {
     >
       <p style={MSG_TEXT}>{item.note || 'בחרנו במיוחד בשבילך הרפתקה שמתאימה לך.'}</p>
       <div style={{ background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: 14, display: 'grid', gap: 4, textAlign: 'center' }}>
-        <b style={{ fontSize: 18 }}>{item.title}</b>
+        <b style={{ fontSize: 17 }}>{item.title}</b>
         <span style={MSG_TEXT}>{personalMeta(item)}</span>
       </div>
-      <p style={{ ...MSG_TEXT, fontSize: 14 }}>היא מחכה לך גם בפרופיל.</p>
+      <p style={{ ...MSG_TEXT, fontSize: 15 }}>היא מחכה לך גם בפרופיל.</p>
     </MessageBox>
   );
 }

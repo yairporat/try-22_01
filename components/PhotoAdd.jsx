@@ -66,8 +66,8 @@ export function PendingPhoto({ src, style, xStyle, onDrop, children }) {
 const s = {
   row: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' },
   pic: { position: 'relative', width: 64, height: 64, borderRadius: 14, background: '#F3EDE4 center/cover no-repeat', flex: '0 0 auto' },
-  x: { position: 'absolute', top: -7, insetInlineEnd: -7, width: 26, height: 26, borderRadius: '50%', border: '2px solid #fff', background: '#1F2A33', color: '#fff', fontSize: 12, padding: 0, cursor: 'pointer' },
-  add: { position: 'relative', minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 14px', borderRadius: 14, border: '1.5px dashed #E0A878', background: '#FFFAF4', color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer' },
+  x: { position: 'absolute', top: -7, insetInlineEnd: -7, width: 26, height: 26, borderRadius: '50%', border: '2px solid #fff', background: '#1F2A33', color: '#fff', fontSize: 13, padding: 0, cursor: 'pointer' },
+  add: { position: 'relative', minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 14px', borderRadius: 14, border: '1.5px dashed #E0A878', background: '#FFF4EA', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer' },
   file: { position: 'absolute', inset: 0, opacity: 0, width: '100%', cursor: 'pointer' },
-  err: { margin: 0, color: '#B3261E', fontSize: 14 },
+  err: { margin: 0, color: '#B42318', fontSize: 15 },
 };

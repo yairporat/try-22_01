@@ -122,7 +122,7 @@ const s = {
   },
   tab: {
     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 0', background: 'none', border: 0,
-    fontSize: 12, fontWeight: 700, cursor: 'pointer', color: '#6B6157', fontFamily: font, borderRadius: 14, margin: '0 4px',
+    fontSize: 13, fontWeight: 700, cursor: 'pointer', color: '#6B6157', fontFamily: font, borderRadius: 14, margin: '0 4px',
   },
   // הלשונית הפעילה: כתום
   on: { color: '#B4561B', fontWeight: 700 },
@@ -131,8 +131,8 @@ const s = {
     width: 62, height: 62, borderRadius: '50%', border: '5px solid #fff', background: '#E8782A',
     boxShadow: '0 4px 12px rgba(232,120,42,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0,
   },
-  fabTrip: { background: '#22A06B', boxShadow: '0 4px 12px rgba(34,160,107,.3)', animation: 'thvTripPulse 2.4s ease-in-out infinite' },
+  fabTrip: { background: '#2F8F3E', boxShadow: '0 4px 12px rgba(34,160,107,.3)', animation: 'thvTripPulse 2.4s ease-in-out infinite' },
   fabTripOn: { outline: '3px solid #BDEBD3' },
-  fabOn: { background: '#D9691C' },
-  fabLabel: { fontSize: 12, fontWeight: 800, color: '#B4561B', fontFamily: font, whiteSpace: 'nowrap' },
+  fabOn: { background: '#E8782A' },
+  fabLabel: { fontSize: 13, fontWeight: 800, color: '#B4561B', fontFamily: font, whiteSpace: 'nowrap' },
 };

@@ -74,7 +74,7 @@ input, textarea, [contenteditable="true"], .thv-selectable { -webkit-user-select
 img, svg { -webkit-user-drag: none; user-drag: none; }
 #thv-splash { position: fixed; inset: 0; z-index: 9999; background: #FBF8F3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding-bottom: 16vh; transition: opacity .45s ease; }
 #thv-splash img { width: 50vw; max-width: 260px; height: auto; }
-#thv-splash span { font: 700 15px/1 Rubik, system-ui, sans-serif; letter-spacing: .34em; color: #7A6E60; margin-inline-start: .34em; }
+#thv-splash span { font: 700 15px/1 Rubik, system-ui, sans-serif; letter-spacing: .34em; color: #6B6157; margin-inline-start: .34em; }
 #thv-splash.gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
 .thv-side, .thv-main { display: contents; }
 .thv-side > .o1 { order: 1; } .thv-main > .o2 { order: 2; } .thv-side > .o3 { order: 3; } .thv-main > * { order: 6; } .thv-main > .o2 { order: 2; } .thv-main > .o4 { order: 4; } .thv-side > .o5 { order: 5; }

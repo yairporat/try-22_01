@@ -96,6 +96,6 @@ const st = {
   card: { position: 'fixed', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', zIndex: 1500, maxWidth: 460, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '10px 12px', boxShadow: '0 8px 24px rgba(31,42,51,.16)', fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33', direction: 'rtl' },
   icon: { width: 46, height: 46, borderRadius: 12, flex: '0 0 auto' },
   sub: { fontSize: 13, color: '#6B6157', lineHeight: 1.4 },
-  btn: { border: 0, borderRadius: 12, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 14, padding: '9px 14px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
-  x: { border: 0, background: 'none', color: '#6B6157', fontSize: 16, cursor: 'pointer', padding: 4, flex: '0 0 auto' },
+  btn: { border: 0, borderRadius: 12, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 15, padding: '9px 14px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+  x: { border: 0, background: 'none', color: '#6B6157', fontSize: 17, cursor: 'pointer', padding: 4, flex: '0 0 auto' },
 };

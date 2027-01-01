@@ -177,7 +177,7 @@ export default function JoinPage({ params }) {
         ) : data.joined ? (
           <>
             <div style={st.okBox}>
-              <Face avatar={data.myAvatar} name={data.myName} style={{ width: 60, height: 60, border: '3px solid #22A06B' }} />
+              <Face avatar={data.myAvatar} name={data.myName} style={{ width: 60, height: 60, border: '3px solid #2F8F3E' }} />
               <span style={{ display: 'grid' }}>
                 <b style={st.ok}>הצטרפת להרפתקה!</b>
                 <small style={st.muted}>
@@ -215,27 +215,27 @@ export default function JoinPage({ params }) {
 }
 
 const st = {
-  page: { maxWidth: 520, margin: '0 auto', minHeight: '100dvh', padding: '28px 20px 40px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33', background: '#F6F9FC' },
+  page: { maxWidth: 520, margin: '0 auto', minHeight: '100dvh', padding: '28px 20px 40px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33', background: '#FBF8F3' },
   bird: { width: 84, alignSelf: 'center', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.15))' },
-  kicker: { margin: 0, textAlign: 'center', color: '#C2520F', fontWeight: 800 },
-  h1: { margin: 0, textAlign: 'center', fontSize: 26, lineHeight: 1.25 },
-  h2: { margin: '0 0 8px', fontSize: 18 },
+  kicker: { margin: 0, textAlign: 'center', color: '#B4561B', fontWeight: 800 },
+  h1: { margin: 0, textAlign: 'center', fontSize: 24, lineHeight: 1.25 },
+  h2: { margin: '0 0 8px', fontSize: 17 },
   facts: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px 14px', fontWeight: 700, color: '#35536B' },
-  card: { background: '#fff', border: '1px solid #E4ECF2', borderRadius: 20, padding: 14 },
+  card: { background: '#fff', border: '1px solid #E6DED2', borderRadius: 20, padding: 14 },
   stops: { margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 10 },
   stop: { display: 'flex', gap: 10, alignItems: 'center' },
   pic: { width: 52, height: 52, borderRadius: 12, flex: '0 0 auto', background: '#DDF0F7 center / cover no-repeat' },
-  muted: { color: '#55687A', margin: 0 },
+  muted: { color: '#6B6157', margin: 0 },
   people: { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 8 },
-  person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4E8', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
+  person: { display: 'flex', alignItems: 'center', gap: 6, background: '#FFF4EA', borderRadius: 999, padding: '3px 12px 3px 3px', fontWeight: 700 },
   face: { width: 32, height: 32, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
-  ownerTag: { background: '#E8782A', color: '#3B1C05', borderRadius: 999, padding: '0 6px', fontSize: 11, fontWeight: 800 },
+  ownerTag: { background: '#E8782A', color: '#3B1C05', borderRadius: 999, padding: '0 6px', fontSize: 13, fontWeight: 800 },
   actions: { display: 'grid', gap: 12, marginTop: 4 },
   back: { position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 4000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
-  sheet: { background: '#F6F9FC', width: '100%', maxWidth: 520, borderRadius: '28px 28px 0 0', padding: '18px 16px calc(18px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12 },
-  cancel: { background: 'none', border: 0, padding: 8, fontSize: 16, fontWeight: 700, color: '#55687A', cursor: 'pointer', fontFamily: 'inherit' },
-  waitBox: { display: 'flex', alignItems: 'center', gap: 12, background: '#FFF4E8', border: '2px solid #FFD2A6', borderRadius: 18, padding: 10 },
-  okBox: { display: 'flex', alignItems: 'center', gap: 12, background: '#ECF8F1', borderRadius: 18, padding: 10 },
-  ok: { color: '#1F7A4D', fontSize: 18 },
-  link: { background: 'none', border: 0, padding: 0, color: '#C2520F', fontWeight: 800, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' },
+  sheet: { background: '#FBF8F3', width: '100%', maxWidth: 520, borderRadius: '28px 28px 0 0', padding: '18px 16px calc(18px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12 },
+  cancel: { background: 'none', border: 0, padding: 8, fontSize: 17, fontWeight: 700, color: '#6B6157', cursor: 'pointer', fontFamily: 'inherit' },
+  waitBox: { display: 'flex', alignItems: 'center', gap: 12, background: '#FFF4EA', border: '2px solid #FFD2A6', borderRadius: 18, padding: 10 },
+  okBox: { display: 'flex', alignItems: 'center', gap: 12, background: '#E6F6EE', borderRadius: 18, padding: 10 },
+  ok: { color: '#1F7A4D', fontSize: 17 },
+  link: { background: 'none', border: 0, padding: 0, color: '#B4561B', fontWeight: 800, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' },
 };

@@ -66,12 +66,12 @@ const s = {
   wrap: { display: 'grid', gap: 12 },
   // בשורה אחת (בתחתית המסך): שני כפתורים זה לצד זה
   row: { display: 'flex', gap: 10 },
-  half: { flex: 1, minWidth: 0, minHeight: 50, padding: '12px 8px', fontSize: 16 },
+  half: { flex: 1, minWidth: 0, minHeight: 50, padding: '12px 8px', fontSize: 17 },
   back: { position: 'fixed', inset: 0, background: 'rgba(18,50,74,.45)', zIndex: 4000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
-  sheet: { background: '#fff', width: '100%', maxWidth: 520, borderRadius: '28px 28px 0 0', padding: '12px 18px calc(22px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12, fontFamily: '"Rubik", system-ui, sans-serif', color: '#12324A' },
-  grip: { width: 44, height: 5, borderRadius: 3, background: '#D5DFEB', justifySelf: 'center' },
+  sheet: { background: '#fff', width: '100%', maxWidth: 520, borderRadius: '28px 28px 0 0', padding: '12px 18px calc(22px + env(safe-area-inset-bottom))', boxSizing: 'border-box', display: 'grid', gap: 12, fontFamily: '"Rubik", system-ui, sans-serif', color: '#1F2A33' },
+  grip: { width: 44, height: 5, borderRadius: 3, background: '#E6DED2', justifySelf: 'center' },
   title: { margin: 0, fontSize: 20, fontWeight: 800, textAlign: 'center' },
-  sub: { margin: '-6px 0 4px', fontSize: 14, color: '#55687A', textAlign: 'center' },
+  sub: { margin: '-6px 0 4px', fontSize: 15, color: '#6B6157', textAlign: 'center' },
   app: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none' },
-  cancel: { background: 'none', border: 0, padding: 10, fontSize: 16, fontWeight: 700, color: '#55687A', cursor: 'pointer', fontFamily: 'inherit' },
+  cancel: { background: 'none', border: 0, padding: 10, fontSize: 17, fontWeight: 700, color: '#6B6157', cursor: 'pointer', fontFamily: 'inherit' },
 };

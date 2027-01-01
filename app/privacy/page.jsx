@@ -137,9 +137,9 @@ const st = {
   page: { minHeight: '100dvh', maxWidth: 560, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'grid', gap: 12, alignContent: 'start', color: '#1F2A33', fontFamily: '"Rubik", system-ui, sans-serif' },
   head: { display: 'flex', alignItems: 'center', gap: 10 },
   h1: { margin: 0, fontSize: 24, fontWeight: 900 },
-  h2: { margin: 0, fontSize: 18, fontWeight: 800 },
-  muted: { margin: 0, fontSize: 14, color: '#6B6157' },
+  h2: { margin: 0, fontSize: 17, fontWeight: 800 },
+  muted: { margin: 0, fontSize: 15, color: '#6B6157' },
   card: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '14px 16px', display: 'grid', gap: 8 },
-  p: { margin: 0, fontSize: 15.5, lineHeight: 1.6 },
-  list: { margin: 0, paddingInlineStart: 20, fontSize: 15.5, lineHeight: 1.6, display: 'grid', gap: 6 },
+  p: { margin: 0, fontSize: 15, lineHeight: 1.6 },
+  list: { margin: 0, paddingInlineStart: 20, fontSize: 15, lineHeight: 1.6, display: 'grid', gap: 6 },
 };

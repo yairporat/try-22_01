@@ -158,7 +158,7 @@ export default function MapPage() {
               return (
                 <div className="l-region" style={st.regionCard} role="dialog" aria-label={shownRegion}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <b style={{ flex: 1, fontSize: 18 }}>{shownRegion}</b>
+                    <b style={{ flex: 1, fontSize: 17 }}>{shownRegion}</b>
                     <b style={st.regionPct}>
                       <bdi dir="ltr">{r.pct}%</bdi>
                     </b>
@@ -213,7 +213,7 @@ export default function MapPage() {
         <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label="המקומות וההרפתקאות שלי" onClick={() => setLists(false)}>
           <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <b style={{ flex: 1, fontSize: 18 }}>המקומות וההרפתקאות שלי</b>
+              <b style={{ flex: 1, fontSize: 17 }}>המקומות וההרפתקאות שלי</b>
               <button type="button" style={st.sheetX} onClick={() => setLists(false)} aria-label="סגירה">
                 ✕
               </button>
@@ -263,7 +263,7 @@ export default function MapPage() {
           <ul style={st.list}>
             {done.map((a) => (
               <li key={a.key} style={st.advItem}>
-                <span style={{ ...st.advIcon, background: a.status === 'completed' ? '#22A06B' : '#B9C3CF' }} aria-hidden="true">
+                <span style={{ ...st.advIcon, background: a.status === 'completed' ? '#2F8F3E' : '#B9C3CF' }} aria-hidden="true">
                   <Icon name={a.status === 'completed' ? 'trophy' : 'flag'} size={20} />
                 </span>
                 <span style={st.itemText}>
@@ -287,7 +287,7 @@ export default function MapPage() {
         <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={`המקומות שביקרתי ב${shownRegion}`} onClick={() => setRegionList(false)}>
           <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <b style={{ flex: 1, fontSize: 18 }}>המקומות שביקרתי {inRegion(shownRegion)}</b>
+              <b style={{ flex: 1, fontSize: 17 }}>המקומות שביקרתי {inRegion(shownRegion)}</b>
               <button type="button" style={st.sheetX} onClick={() => setRegionList(false)} aria-label="סגירה">
                 ✕
               </button>
@@ -358,7 +358,7 @@ export default function MapPage() {
 }
 
 // אותם צבעים כמו מסך הבית
-const BLUE = '#EE7A16';
+const BLUE = '#E8782A';
 const INK = '#1F2A33';
 const MUTED = '#6B6157';
 const LINE = '#E6DED2';
@@ -366,59 +366,59 @@ const LINE = '#E6DED2';
 const st = {
   regionCard: { position: 'absolute', left: 12, right: 12, bottom: 'calc(150px + env(safe-area-inset-bottom, 0px))', zIndex: 650, maxWidth: 496, margin: '0 auto', background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '12px 14px', display: 'grid', gap: 8, boxShadow: '0 8px 22px rgba(31,42,51,.18)', direction: 'rtl' },
   regionPct: { color: '#2F8F3E', fontSize: 20, fontVariantNumeric: 'tabular-nums' },
-  regionBar: { height: 10, borderRadius: 99, background: '#EFE8DC', overflow: 'hidden', display: 'flex' },
+  regionBar: { height: 10, borderRadius: 99, background: '#E6DED2', overflow: 'hidden', display: 'flex' },
   regionFill: { display: 'block', height: '100%', background: 'linear-gradient(90deg,#7CCB48,#2F8F3E)', borderRadius: 99 },
   regionListBtn: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 15, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   regionThumb: { width: 44, height: 44, borderRadius: 12, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat' },
   head: { display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'auto' },
   full: { position: 'relative', height: '100dvh', overflow: 'hidden' },
   topOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 600, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 12px 0', display: 'grid', gap: 8, pointerEvents: 'none', maxWidth: 520, margin: '0 auto' },
-  editBtn: { position: 'absolute', left: 12, bottom: 'calc(160px + env(safe-area-inset-bottom, 0px))', zIndex: 600, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 48, padding: '6px 16px 6px 12px', borderRadius: 999, border: '1.5px solid #E6DED2', background: '#FFFBF4', color: '#B4561B', fontWeight: 800, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 4px 12px rgba(31,42,51,.16)' },
+  editBtn: { position: 'absolute', left: 12, bottom: 'calc(160px + env(safe-area-inset-bottom, 0px))', zIndex: 600, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 48, padding: '6px 16px 6px 12px', borderRadius: 999, border: '1.5px solid #E6DED2', background: '#FFF4EA', color: '#B4561B', fontWeight: 800, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 4px 12px rgba(31,42,51,.16)' },
   editDone: { border: 0, borderRadius: 12, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 15, padding: '9px 20px', cursor: 'pointer', fontFamily: 'inherit' },
   listsFloat: { position: 'absolute', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', width: 'auto', zIndex: 600, maxWidth: 496, margin: '0 auto', boxShadow: '0 4px 14px rgba(31,42,51,.16)' },
   listsBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 14, padding: '12px 14px', fontSize: 15, fontWeight: 700, color: '#1F2A33', cursor: 'pointer', fontFamily: 'inherit' },
   sheetBack: { position: 'fixed', inset: 0, zIndex: 2800, background: 'rgba(31,42,51,.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '82dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: '22px 22px 0 0', padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
-  sheetX: { border: 0, background: 'none', fontSize: 18, color: '#6B6157', cursor: 'pointer', padding: 6 },
+  sheetX: { border: 0, background: 'none', fontSize: 17, color: '#6B6157', cursor: 'pointer', padding: 6 },
   puzzleCard: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '12px 14px' },
   puzzleIcon: { width: 42, height: 42, borderRadius: 12, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
-  hi: { margin: 0, color: MUTED, fontSize: '0.95rem' },
+  hi: { margin: 0, color: MUTED, fontSize: 15 },
   others: { display: 'inline-block', padding: '7px 12px', borderRadius: 999, background: 'rgba(255,255,255,.92)', color: '#B4561B', fontWeight: 700, fontSize: 13, textDecoration: 'none', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
-  suggest: { pointerEvents: 'auto', justifySelf: 'start', alignSelf: 'flex-start', minHeight: 44, border: '1.5px solid #E6DED2', background: 'rgba(255,255,255,.95)', color: '#B4561B', borderRadius: 999, padding: '0 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
-  helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit', padding: 0, flex: '0 0 auto' },
-  title: { margin: 0, flex: 1, fontSize: 22, fontWeight: 800, lineHeight: 1.15, textShadow: '0 1px 0 rgba(255,255,255,.8)' },
+  suggest: { pointerEvents: 'auto', justifySelf: 'start', alignSelf: 'flex-start', minHeight: 44, border: '1.5px solid #E6DED2', background: 'rgba(255,255,255,.95)', color: '#B4561B', borderRadius: 999, padding: '0 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
+  helpBtn: { width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', padding: 0, flex: '0 0 auto' },
+  title: { margin: 0, flex: 1, fontSize: 24, fontWeight: 800, lineHeight: 1.15, textShadow: '0 1px 0 rgba(255,255,255,.8)' },
   stats: { display: 'flex', gap: 6, pointerEvents: 'auto' },
   stat: { flex: 1, background: 'rgba(255,255,255,.92)', borderRadius: 12, padding: '5px 4px', display: 'grid', justifyItems: 'center', gap: 0, boxShadow: '0 2px 8px rgba(31,42,51,.12)' },
   statBtn: { border: '2px solid #E8782A', padding: '3px 4px', font: 'inherit', color: 'inherit', cursor: 'pointer' },
   statBig: { fontSize: 17, fontWeight: 800, fontVariantNumeric: 'tabular-nums' },
-  statOf: { fontSize: '0.95rem', color: MUTED, fontWeight: 700 },
-  statLabel: { fontSize: 11, color: MUTED },
+  statOf: { fontSize: 15, color: MUTED, fontWeight: 700 },
+  statLabel: { fontSize: 13, color: MUTED },
   bar: { height: 10, borderRadius: 5, background: LINE, overflow: 'hidden' },
-  barFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #ee6a1f, #f6b93b)', marginInlineStart: 0 },
+  barFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #E8782A, #f6b93b)', marginInlineStart: 0 },
   regions: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 },
   region: { width: '100%', textAlign: 'start', cursor: 'pointer', font: 'inherit', color: 'inherit', display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 14px' },
-  regionOn: { borderColor: '#F26B1D', boxShadow: '0 0 0 3px #FFE2C2' },
-  regionLocked: { background: '#EEF2F6', color: '#6B6157' },
-  regionIcon: { width: 40, height: 40, borderRadius: 12, background: '#EAF6EC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: '0 0 auto' },
-  rBar: { height: 10, borderRadius: 5, background: '#E4ECF2', overflow: 'hidden' },
+  regionOn: { borderColor: '#E8782A', boxShadow: '0 0 0 3px #FFE2C2' },
+  regionLocked: { background: '#F3EDE4', color: '#6B6157' },
+  regionIcon: { width: 40, height: 40, borderRadius: 12, background: '#E6F6EE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: '0 0 auto' },
+  rBar: { height: 10, borderRadius: 5, background: '#E6DED2', overflow: 'hidden' },
   rFill: { display: 'block', height: '100%', borderRadius: 5, background: 'linear-gradient(90deg, #5BBF4A, #9AD84A)' },
-  listTitle: { margin: '8px 0 0', fontSize: '1.05rem', fontWeight: 800, color: INK },
+  listTitle: { margin: '8px 0 0', fontSize: 17, fontWeight: 800, color: INK },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 },
   item: { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start', background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 12px', cursor: 'pointer', font: 'inherit', color: 'inherit' },
   itemOn: { borderColor: BLUE },
   itemBird: { width: 40, height: 40, objectFit: 'contain', flex: '0 0 auto' },
-  check: { width: 24, height: 24, borderRadius: '50%', background: '#22A06B', color: '#fff', fontWeight: 800, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  check: { width: 24, height: 24, borderRadius: '50%', background: '#2F8F3E', color: '#fff', fontWeight: 800, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   chev: { marginInlineStart: 'auto', color: '#6B6157', fontSize: 20 },
   advItem: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 12px' },
   advIcon: { width: 40, height: 40, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flex: '0 0 auto' },
   itemText: { display: 'grid', gap: 2, minWidth: 0 },
-  itemName: { fontSize: '1.05rem', fontWeight: 800 },
-  itemMeta: { fontSize: '0.82rem', color: MUTED },
+  itemName: { fontSize: 17, fontWeight: 800 },
+  itemMeta: { fontSize: 13, color: MUTED },
   empty: { background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 22, padding: '28px 20px', display: 'grid', justifyItems: 'center', gap: 8, textAlign: 'center' },
   emptyBird: { width: 110, height: 110, objectFit: 'contain', filter: 'grayscale(1)', opacity: 0.4 },
-  emptyTitle: { margin: 0, fontSize: '1.3rem', fontWeight: 800 },
+  emptyTitle: { margin: 0, fontSize: 20, fontWeight: 800 },
   emptyText: { margin: 0, color: MUTED, lineHeight: 1.5 },
-  go: { marginTop: 8, width: '100%', padding: 16, fontSize: '1.1rem', fontWeight: 800, color: '#3B1C05', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
+  go: { marginTop: 8, width: '100%', padding: 16, fontSize: 17, fontWeight: 800, color: '#3B1C05', background: '#E8782A', border: 0, boxShadow: 'none', borderRadius: 18, cursor: 'pointer', fontFamily: 'inherit' },
 };

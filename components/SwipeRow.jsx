@@ -136,8 +136,8 @@ export default function SwipeRow({ children, onRemove, onClick, selected, label,
 
 const s = {
   wrap: { position: 'relative', borderRadius: 18, overflow: 'hidden', listStyle: 'none' },
-  under: { position: 'absolute', inset: 0, background: '#E5484D', color: '#fff', fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', padding: '0 18px', borderRadius: 18 },
+  under: { position: 'absolute', inset: 0, background: '#E5484D', color: '#fff', fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', padding: '0 18px', borderRadius: 18 },
   row: { position: 'relative', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 18, padding: 8, boxShadow: '0 4px 14px rgba(20,33,61,.06)', border: '2px solid transparent', cursor: 'pointer', touchAction: 'pan-y', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none' },
-  on: { borderColor: '#EE7A16' },
-  drag: { borderColor: '#F26B1D' },
+  on: { borderColor: '#E8782A' },
+  drag: { borderColor: '#E8782A' },
 };

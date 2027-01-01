@@ -263,7 +263,7 @@ export default function TourPage() {
 
         {step === 4 && adv ? (
           <>
-            <b style={{ fontSize: 18 }}>{adv.title}</b>
+            <b style={{ fontSize: 17 }}>{adv.title}</b>
             <ul style={st.stops}>
               {adv.stops.map((s, i) => (
                 <li key={s.id} style={st.stop}>
@@ -363,12 +363,12 @@ export default function TourPage() {
 function Choice({ on, onClick, icon, label, sub }) {
   return (
     <button type="button" role="radio" aria-checked={on} style={{ ...st.choice, ...(on ? st.on : null) }} onClick={onClick}>
-      {icon ? <Icon name={icon} size={28} style={{ color: on ? '#C8641C' : '#6B6157', flexShrink: 0 }} /> : null}
+      {icon ? <Icon name={icon} size={28} style={{ color: on ? '#B4561B' : '#6B6157', flexShrink: 0 }} /> : null}
       <span style={{ display: 'grid', gap: 2, flex: 1 }}>
         <b style={{ fontSize: 17 }}>{label}</b>
         <small style={st.muted}>{sub}</small>
       </span>
-      {on ? <Icon name="check" size={20} style={{ color: '#C8641C' }} /> : null}
+      {on ? <Icon name="check" size={20} style={{ color: '#B4561B' }} /> : null}
     </button>
   );
 }
@@ -377,7 +377,7 @@ function Options({ rows }) {
   return (
     <ul style={st.options}>
       {rows.map(([icon, title, text], i) => (
-        <li key={title} style={{ ...st.option, ...(i ? { borderTop: '1px solid #F1E9DE' } : null) }}>
+        <li key={title} style={{ ...st.option, ...(i ? { borderTop: '1px solid #E6DED2' } : null) }}>
           <Icon name={icon} size={22} style={{ color: '#E8782A', flexShrink: 0, marginTop: 1 }} />
           <span style={{ display: 'grid', gap: 1 }}>
             <b>{title}</b>
@@ -404,7 +404,7 @@ function Peek({ adv, origin }) {
       <div style={st.two}>
         {facts.map(([icon, label, value]) => (
           <div key={label} style={st.fact}>
-            <Icon name={icon} size={20} style={{ color: '#C8641C', flexShrink: 0 }} />
+            <Icon name={icon} size={20} style={{ color: '#B4561B', flexShrink: 0 }} />
             <span style={{ display: 'grid' }}>
               <small style={st.muted}>{label}</small>
               <b>{value}</b>
@@ -412,7 +412,7 @@ function Peek({ adv, origin }) {
           </div>
         ))}
       </div>
-      {weather ? <p style={st.note}><Icon name={weather.icon} size={20} style={{ color: '#C8641C' }} /> {weatherLine(weather)}</p> : null}
+      {weather ? <p style={st.note}><Icon name={weather.icon} size={20} style={{ color: '#B4561B' }} /> {weatherLine(weather)}</p> : null}
     </>
   );
 }
@@ -486,25 +486,25 @@ function PracticeRate({ stop }) {
 const st = {
   page: { minHeight: '100dvh', maxWidth: 480, margin: '0 auto', boxSizing: 'border-box', padding: 'calc(12px + env(safe-area-inset-top, 0px)) 18px 0', display: 'flex', flexDirection: 'column', gap: 16, background: '#FBF8F3', color: '#1F2A33', fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   top: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 },
-  bar: { flex: 1, height: 10, borderRadius: 99, background: '#EDE4D8', overflow: 'hidden' },
+  bar: { flex: 1, height: 10, borderRadius: 99, background: '#E6DED2', overflow: 'hidden' },
   fill: { display: 'block', height: '100%', borderRadius: 99, background: '#E8782A', transition: 'width .4s ease' },
   skip: { minHeight: 44, border: 0, background: 'none', color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: '0 4px' },
   guide: { display: 'flex', alignItems: 'flex-start', gap: 10 },
   bird: { width: 76, height: 76, objectFit: 'contain', flex: '0 0 auto' },
   bubble: { flex: 1, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: '6px 20px 20px 20px', padding: '12px 14px', display: 'grid', gap: 4 },
   title: { margin: 0, fontSize: 20, fontWeight: 800, lineHeight: 1.25, textWrap: 'balance' },
-  text: { margin: 0, fontSize: 15.5, lineHeight: 1.5, color: '#4C4A45' },
+  text: { margin: 0, fontSize: 15, lineHeight: 1.5, color: '#6B6157' },
   body: { flex: 1, display: 'grid', gap: 12, alignContent: 'start' },
   plan: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 },
   planRow: { display: 'flex', alignItems: 'center', gap: 12, fontSize: 17, fontWeight: 600 },
-  dot: { width: 44, height: 44, borderRadius: '50%', background: '#FFF0DF', color: '#C8641C', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  dot: { width: 44, height: 44, borderRadius: '50%', background: '#FFF0DF', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   stack: { display: 'grid', gap: 10 },
   choice: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '10px 14px', borderRadius: 18, border: '1.5px solid #E6DED2', background: '#fff', color: 'inherit', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit' },
   on: { borderColor: '#E8782A', background: '#FFF4EA' },
   three: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
-  chip: { minHeight: 56, padding: '6px 4px', borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: 'inherit', fontWeight: 700, fontSize: 14, lineHeight: 1.25, cursor: 'pointer', fontFamily: 'inherit' },
-  h2: { margin: '4px 0 0', fontSize: 16, fontWeight: 800 },
-  muted: { color: '#6B6157', fontSize: 14, lineHeight: 1.45 },
+  chip: { minHeight: 56, padding: '6px 4px', borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: 'inherit', fontWeight: 700, fontSize: 15, lineHeight: 1.25, cursor: 'pointer', fontFamily: 'inherit' },
+  h2: { margin: '4px 0 0', fontSize: 17, fontWeight: 800 },
+  muted: { color: '#6B6157', fontSize: 15, lineHeight: 1.45 },
   note: { margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, lineHeight: 1.45 },
   soft: { minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   two: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
@@ -517,10 +517,10 @@ const st = {
   options: { listStyle: 'none', margin: 0, padding: '2px 14px', background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 20 },
   option: { display: 'flex', gap: 12, padding: '11px 0' },
   rate: { background: 'none', border: 0, padding: 2, cursor: 'pointer', minHeight: 48 },
-  ok: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 14, padding: '11px 14px', fontWeight: 700, lineHeight: 1.45 },
-  err: { margin: 0, color: '#B3261E', fontSize: 15, textAlign: 'center' },
+  ok: { margin: 0, background: '#E6F6EE', color: '#1F7A4D', borderRadius: 14, padding: '11px 14px', fontWeight: 700, lineHeight: 1.45 },
+  err: { margin: 0, color: '#B42318', fontSize: 15, textAlign: 'center' },
   foot: { position: 'sticky', bottom: 0, display: 'grid', gap: 8, margin: '0 -18px', padding: '14px 18px calc(16px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FBF8F3 82%, rgba(251,248,243,0))' },
-  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 18, cursor: 'pointer', fontFamily: 'inherit' },
-  second: { minHeight: 50, width: '100%', borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
+  primary: { minHeight: 54, width: '100%', border: 0, borderRadius: 16, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
+  second: { minHeight: 50, width: '100%', borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontWeight: 700, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
   link: { minHeight: 44, border: 0, background: 'none', color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
 };

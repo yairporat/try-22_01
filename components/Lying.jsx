@@ -63,7 +63,7 @@ const css = `
   .l-tabs > div { width: 100% !important; height: 100% !important; max-width: none !important; padding: 8px var(--sr) 8px 0 !important; box-sizing: border-box !important; border-radius: 22px 0 0 22px !important; border-top: 0 !important; border-left: 1.5px solid #E6DED2; box-shadow: -4px 0 18px rgba(0,80,130,.06) !important; display: flex !important; flex-direction: column; justify-content: space-evenly; }
   .l-tabs > div > div { margin-top: 0 !important; gap: 2px !important; }
   .l-tabs > div > div > button { width: 56px !important; height: 56px !important; }
-  .l-tabs > div > div > span { font-size: 10.5px !important; line-height: 1.15; white-space: normal !important; width: 66px; text-align: center; }
+  .l-tabs > div > div > span { font-size: 13px !important; line-height: 1.15; white-space: normal !important; width: 66px; text-align: center; }
   .l-tabs > div > button { padding: 4px 0 !important; }
 
   /* עמודים רגילים: רחבים יותר, ובלי המקום שנשמר לסרגל התחתון */
@@ -80,13 +80,13 @@ const css = `
   html:root .screen.thv-page.thv-page { max-width: 780px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px !important; padding: 0 18px !important; align-items: stretch; }
   .screen.thv-page .birdHead { position: sticky; top: 0; height: 100dvh; box-sizing: border-box; margin: 0 !important; padding: 12px 0 14px !important; display: flex !important; flex-direction: column; }
   .screen.thv-page .flyer { margin: auto 0 0 !important; }
-  .screen.thv-page .q { margin-bottom: auto; font-size: 27px; }
+  .screen.thv-page .q { margin-bottom: auto; font-size: 28px; }
   .screen.thv-page .hero { justify-content: flex-start; padding-top: 14px; }
   .screen.thv-page.start .hero { justify-content: center; padding: 0; }
   .screen.thv-page.start .seg { flex-direction: column; gap: 14px; }
-  .screen.thv-page.start .segBtn { padding: 22px 0; font-size: 19px; }
+  .screen.thv-page.start .segBtn { padding: 22px 0; font-size: 20px; }
   .screen.thv-page .findBar { bottom: 0; margin: auto 0 0 !important; padding: 12px 0 calc(12px + var(--sb)); }
-  .screen.thv-page .find.main { min-height: 56px; font-size: 19px; }
+  .screen.thv-page .find.main { min-height: 56px; font-size: 20px; }
 
   /* מומלצים: הרפתקאות בצד אחד, מקומות בצד השני */
   .app:has(> .l-rec) { height: 100dvh; overflow: hidden; }
@@ -131,14 +131,14 @@ const css = `
   .l-tease > * { grid-column: 1; min-width: 0; }
   .l-tease > .l-teaseMap { grid-column: 2; grid-row: 1 / -1; min-height: 0 !important; }
   .l-tease > .l-teaseFoot { grid-row: 7; grid-template-columns: 1.4fr 1fr; align-items: center; }
-  .l-tease > .l-teaseFoot > button { padding: 11px 0 !important; font-size: 16px !important; }
+  .l-tease > .l-teaseFoot > button { padding: 11px 0 !important; font-size: 17px !important; }
   .l-tease section { align-self: start; gap: 4px !important; padding: 7px 12px !important; }
   .l-tease section > div + div { padding-top: 4px !important; }
 
   /* ספר ההרפתקאות: הספר בגובה המסך, הכפתורים לצידו */
   .thv-page.l-book { max-width: 780px !important; grid-template-columns: 204px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0 18px !important; padding: 12px 14px !important; min-height: 0 !important; height: 100dvh; }
   .l-book > header { grid-column: 1; }
-  .l-book > header h1 { font-size: 18px !important; }
+  .l-book > header h1 { font-size: 17px !important; }
   .l-book > .l-fb { grid-column: 1 / -1; grid-row: 1 / -1; display: grid !important; grid-template-columns: subgrid; grid-template-rows: subgrid; }
   .l-book > header { position: relative; z-index: 2; grid-row: 1; }
   .l-book .thv-fb { grid-column: 2; grid-row: 1 / -1; height: auto; margin: 0; min-width: 0; clip-path: inset(-20px 0 -20px -20px); }
@@ -154,7 +154,7 @@ const css = `
   .l-quest > .l-road { left: 262px !important; }
 
   /* דפי ההסבר והפתיחה: תמונה בצד אחד וטקסט בצד השני */
-  html:has(.l-intro) body { background: #F4F8FC; }
+  html:has(.l-intro) body { background: #FBF8F3; }
   html:has(.l-welcome) body { background: #FBF8F3; }
   .l-intro { max-width: 780px !important; min-height: 100dvh; padding: 8px 0 calc(12px + var(--sb)) !important; background: none !important; }
   .l-intro .l-slide { display: grid !important; grid-template-columns: min(56dvh, 230px) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 6px 28px !important; text-align: start !important; padding: 4px 26px !important; }

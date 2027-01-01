@@ -37,7 +37,7 @@ export function WeatherCard({ weather: w, secret = false }) {
   return (
     <section style={{ ...st.box, ...(danger ? st.danger : w.level ? st.warn : null) }} aria-label="מזג האוויר">
       <div style={st.row}>
-        <Icon name={w.icon} size={26} style={{ color: danger ? '#B3261E' : '#C8641C', flexShrink: 0 }} />
+        <Icon name={w.icon} size={26} style={{ color: danger ? '#B42318' : '#B4561B', flexShrink: 0 }} />
         <b style={{ flex: 1 }}>
           {w.place ? <small style={st.place}>{w.place}</small> : null}
           {weatherLine(w)}
@@ -59,11 +59,11 @@ export function WeatherCard({ weather: w, secret = false }) {
 
 const st = {
   box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '10px 14px', display: 'grid', gap: 4, color: '#1F2A33' },
-  warn: { background: '#FFF8EC', borderColor: '#F1D9B5' },
-  danger: { background: '#FFF1F0', borderColor: '#F0B8B3' },
-  row: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 16 },
+  warn: { background: '#FFF4EA', borderColor: '#F1D9B5' },
+  danger: { background: '#FDECEC', borderColor: '#F0B8B3' },
+  row: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 17 },
   place: { display: 'block', fontSize: 13, fontWeight: 600, color: '#6B6157' },
-  note: { margin: 0, fontSize: 14, lineHeight: 1.5 },
-  credit: { fontSize: 11, color: '#6B6157' },
+  note: { margin: 0, fontSize: 15, lineHeight: 1.5 },
+  credit: { fontSize: 13, color: '#6B6157' },
   link: { color: 'inherit' },
 };

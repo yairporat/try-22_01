@@ -54,15 +54,15 @@ export default function PhoenixRating({ title, placeholder = 'מה אהבתם? �
 
 const s = {
   box: { display: 'grid', gap: 8 },
-  title: { margin: 0, fontSize: 19, fontWeight: 700, textAlign: 'center' },
+  title: { margin: 0, fontSize: 20, fontWeight: 700, textAlign: 'center' },
   row: { display: 'flex', direction: 'ltr', justifyContent: 'center', gap: 2 },
   bird: { background: 'none', border: 0, padding: 2, cursor: 'pointer', borderRadius: 12 },
-  label: { margin: 0, textAlign: 'center', color: '#5B6677', fontSize: 14, minHeight: 20 },
-  cl: { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600, color: '#3A4658' },
-  ta: { font: 'inherit', fontSize: 15, fontWeight: 400, padding: 12, borderRadius: 12, border: '1px solid #D5DFEB', resize: 'vertical', width: '100%', boxSizing: 'border-box', color: '#14213D' },
-  share: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#3A4658', cursor: 'pointer' },
+  label: { margin: 0, textAlign: 'center', color: '#6B6157', fontSize: 15, minHeight: 20 },
+  cl: { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600, color: '#1F2A33' },
+  ta: { font: 'inherit', fontSize: 15, fontWeight: 400, padding: 12, borderRadius: 12, border: '1px solid #E6DED2', resize: 'vertical', width: '100%', boxSizing: 'border-box', color: '#1F2A33' },
+  share: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#1F2A33', cursor: 'pointer' },
   actions: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8, marginTop: 4 },
   actionsOne: { display: 'grid', gridTemplateColumns: '1fr', marginTop: 4 }, // כפתור אחד – לכל הרוחב, באמצע
-  save: { width: '100%', border: 0, borderRadius: 14, padding: '13px 0', fontSize: 16, fontWeight: 700, background: '#E8782A', color: '#3B1C05', cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
-  skip: { border: '1px solid #D5DFEB', borderRadius: 999, background: '#fff', color: '#3A4658', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' },
+  save: { width: '100%', border: 0, borderRadius: 14, padding: '13px 0', fontSize: 17, fontWeight: 700, background: '#E8782A', color: '#3B1C05', cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
+  skip: { border: '1px solid #E6DED2', borderRadius: 999, background: '#fff', color: '#1F2A33', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' },
 };

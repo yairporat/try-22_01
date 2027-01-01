@@ -227,22 +227,22 @@ export default function Home() {
       <TabBar active="home" />
 
       <style>{`
-        :root { --bg:#F6F9FC; --ink:#1F2A33; --muted:#55687A; --blue:#EE7A16; --blueDark:#C9621A; --orange:#F26B1D; --yellow:#F7B52C; --line:#E4ECF2; }
+        :root { --bg:#FBF8F3; --ink:#1F2A33; --muted:#6B6157; --blue:#E8782A; --blueDark:#B4561B; --orange:#E8782A; --yellow:#F7B52C; --line:#E6DED2; }
         html, body { margin: 0; background: var(--bg); color: var(--ink); }
         button { font: inherit; color: inherit; }
-        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: #FBF8F3; font-size: 16px; }
+        .app { min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, sans-serif; background: #FBF8F3; font-size: 17px; }
         .screen { max-width: 520px; margin: 0 auto; padding: 22px 20px 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
 
         .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .hello { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); }
-        .brand { margin: 2px 0 0; font-size: 12px; letter-spacing: 1.5px; font-weight: 700; color: #B4561B; }
-        .points { display: flex; align-items: center; gap: 6px; min-height: 44px; background: #fff; color: #1F2A33; border: 0; box-shadow: none; border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; cursor: pointer; }
+        .brand { margin: 2px 0 0; font-size: 13px; letter-spacing: 1.5px; font-weight: 700; color: #B4561B; }
+        .points { display: flex; align-items: center; gap: 6px; min-height: 44px; background: #fff; color: #1F2A33; border: 0; box-shadow: none; border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; cursor: pointer; }
         .points img { width: 26px; height: 26px; object-fit: contain; }
 
         .hero { position: relative; display: flex; align-items: center; gap: 8px; background: var(--blue); color: #3B1C05; border-radius: 28px; padding: 22px 20px; overflow: hidden; box-shadow: none; }
         .hero::after { content: ""; position: absolute; left: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); }
         .heroText { flex: 1; min-width: 0; display: grid; gap: 8px; position: relative; z-index: 1; }
-        .heroTitle { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
+        .heroTitle { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; }
         .heroSub { margin: 0; font-size: 15px; line-height: 1.5; color: #D6EFF8; }
         .heroBtn { white-space: nowrap; justify-self: start; margin-top: 6px; min-height: 50px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 16px; background: var(--orange); color: #3B1C05; font-weight: 800; font-size: 17px; padding: 12px 20px; cursor: pointer; box-shadow: none; }
         .heroBtn:active { transform: translateY(3px); box-shadow: none; }
@@ -251,9 +251,9 @@ export default function Home() {
         .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
         .q { min-height: 84px; border: 0; border-radius: 20px; display: grid; justify-items: center; align-content: center; gap: 6px; font-size: 15px; font-weight: 700; cursor: pointer; padding: 10px 4px; }
         .qi { font-size: 24px; }
-        .q1 { background: #FFEBDD; color: #9C3A06; }
+        .q1 { background: #FFF0DF; color: #9A4A18; }
         .q2 { background: #DDF0F7; color: #B4561B; }
-        .q3 { background: #FFF2CC; color: #7A5200; }
+        .q3 { background: #FFF2CC; color: #7A4B00; }
 
         .pageTitle { margin: 0; font-size: 28px; font-weight: 800; }
         .sectionTitle { margin: 6px 0 -4px; font-size: 20px; font-weight: 800; }
@@ -261,27 +261,27 @@ export default function Home() {
         .placeRow::-webkit-scrollbar { display: none; }
         .placeRow .placeCard { flex: 0 0 46%; max-width: 220px; scroll-snap-align: start; }
         .placeCard { background: #fff; border: 1.5px solid #E6DED2; border-radius: 20px; padding: 8px; display: grid; gap: 4px; text-align: start; cursor: pointer; box-shadow: none; }
-        .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #F1EAE0 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
-        .placeName { font-size: 16px; font-weight: 700; padding: 0 4px; }
+        .placePic { aspect-ratio: 1 / 0.75; border-radius: 14px; background: #E6DED2 center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .placeName { font-size: 17px; font-weight: 700; padding: 0 4px; }
         .placeMeta { font-size: 13px; color: var(--muted); padding: 0 4px 4px; }
         .placeCard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
         .cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 20px 10px; margin: 0 -20px; scrollbar-width: none; }
         .cards::-webkit-scrollbar { display: none; }
         .card { flex: 0 0 70%; max-width: 290px; scroll-snap-align: start; background: #fff; border: 1.5px solid #E6DED2; border-radius: 24px; padding: 8px; text-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: none; }
-        .pic { display: block; position: relative; aspect-ratio: 1 / 0.7; border-radius: 18px; background: #F1EAE0 center / cover no-repeat; }
+        .pic { display: block; position: relative; aspect-ratio: 1 / 0.7; border-radius: 18px; background: #E6DED2 center / cover no-repeat; }
         .badge { position: absolute; top: 10px; right: 10px; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: var(--blueDark); }
         .cbody { display: grid; gap: 4px; padding: 0 6px 6px; }
         .cname { font-size: 17px; font-weight: 700; }
-        .cmeta { font-size: 14px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
-        .skeleton { aspect-ratio: 1 / 0.85; border-radius: 24px; background: linear-gradient(90deg, #F1EAE0, #FAF6F0, #F1EAE0); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+        .cmeta { font-size: 15px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+        .skeleton { aspect-ratio: 1 / 0.85; border-radius: 24px; background: linear-gradient(90deg, #E6DED2, #FBF8F3, #E6DED2); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
         @keyframes sk { to { background-position: -200% 0; } }
         .addPic { display: flex !important; align-items: center; justify-content: center; font-size: 48px; color: var(--orange); background: #fff; border: 3px dashed #F7B48A; }
         .empty { margin: 0; padding: 24px; background: #fff; border-radius: 22px; color: var(--muted); text-align: center; }
 
         .resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 2px solid #FFC58F; box-shadow: none; border-radius: 20px; background: #FFF0DF; color: var(--ink); text-align: start; cursor: pointer; }
-        .resumeIcon { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #3B1C05; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto; }
-        .resumeText { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 14px; color: var(--muted); }
-        .resumeText b { font-size: 16px; color: var(--ink); }
+        .resumeIcon { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #3B1C05; display: flex; align-items: center; justify-content: center; font-size: 15px; flex: 0 0 auto; }
+        .resumeText { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 15px; color: var(--muted); }
+        .resumeText b { font-size: 17px; color: var(--ink); }
         .resumeGo { color: var(--blueDark); font-weight: 700; font-size: 15px; }
 
         .heroBtn:focus-visible, .q:focus-visible, .resume:focus-visible, .points:focus-visible, .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -289,24 +289,24 @@ export default function Home() {
         @media (max-width: 899px) {
           .app { height: 100dvh; overflow: hidden; }
           .screen { height: 100dvh; overflow: hidden; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) 18px calc(96px + env(safe-area-inset-bottom, 0px)); }
-          .hello { font-size: 18px; }
+          .hello { font-size: 17px; }
           .points { min-height: 40px; }
           .resume { min-height: 0; padding: 8px 12px; flex: 0 0 auto; }
           .resumeIcon { width: 34px; height: 34px; }
-          .sectionTitle { margin: 0; font-size: 18px; }
+          .sectionTitle { margin: 0; font-size: 17px; }
           .advSection { flex: 1.5 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
           .placeSection { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
           .cards, .placeRow { flex: 1 1 0; min-height: 0; padding-top: 2px; padding-bottom: 2px; align-items: stretch; }
           .card { flex: 0 0 72%; gap: 6px; min-height: 0; }
           .pic { aspect-ratio: auto; flex: 1 1 0; min-height: 0; }
           .cbody { gap: 2px; padding: 0 6px 4px; }
-          .cname { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .cname { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
           .cmeta { font-size: 13px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
           .skeleton { aspect-ratio: auto; }
           .placeCard { min-height: 0; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 2px; padding: 6px; }
           .placePic { aspect-ratio: auto; min-height: 0; }
           .placeName { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-          .placeMeta { font-size: 12px; padding: 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .placeMeta { font-size: 13px; padding: 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
           .empty { padding: 16px; }
         }
         @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .heroBtn:active { transform: none; } }
@@ -314,7 +314,7 @@ export default function Home() {
         @media (min-width: 900px) {
           .screen { max-width: 1100px; padding: 36px 32px 8px; }
           .hero { padding: 32px 36px; }
-          .heroTitle { font-size: 34px; }
+          .heroTitle { font-size: 28px; }
           .heroBird { width: 170px; }
           .quick { max-width: 640px; }
           .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: visible; padding: 4px 0 10px; margin: 0; gap: 20px; }

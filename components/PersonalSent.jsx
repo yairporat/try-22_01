@@ -83,7 +83,7 @@ export default function PersonalSent({ notify, onSend }) {
           {busy ? 'מרענן...' : 'רענון'}
         </button>
       </div>
-      {error ? <p role="alert" style={{ ...s.muted, color: '#C0392B' }}>{error}</p> : null}
+      {error ? <p role="alert" style={{ ...s.muted, color: '#B42318' }}>{error}</p> : null}
       {!shown.length ? <p style={s.muted}>אין כאן הרפתקאות.</p> : null}
       {shown.map((x) => {
         const st = PERSONAL_STATE[x.state];
@@ -137,18 +137,18 @@ export default function PersonalSent({ notify, onSend }) {
   );
 }
 
-const LINE = '#E3E8EF';
+const LINE = '#E6DED2';
 const s = {
-  muted: { color: '#5B6475', fontSize: 14, margin: 0, lineHeight: 1.5 },
+  muted: { color: '#6B6157', fontSize: 15, margin: 0, lineHeight: 1.5 },
   stats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
   stat: { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 16, padding: 10, display: 'grid', justifyItems: 'center' },
-  chip: { border: `1px solid ${LINE}`, background: '#fff', color: '#1F2A33', borderRadius: 999, padding: '9px 14px', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
+  chip: { border: `1px solid ${LINE}`, background: '#fff', color: '#1F2A33', borderRadius: 999, padding: '9px 14px', fontWeight: 600, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
   chipOn: { background: '#1E6FD9', borderColor: '#1E6FD9', color: '#fff' },
   card: { background: '#fff', border: `1px solid ${LINE}`, borderRadius: 16, padding: 12, display: 'grid', gap: 10 },
   face: { width: 42, height: 42, flex: '0 0 auto', borderRadius: '50%', background: '#DCE9FA center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   badge: { borderRadius: 999, padding: '5px 10px', fontSize: 13, fontWeight: 700, maxWidth: 130, textAlign: 'center' },
-  facts: { margin: 0, background: '#F6F9FC', borderRadius: 12, padding: '8px 12px', fontSize: 14, lineHeight: 1.6 },
+  facts: { margin: 0, background: '#FBF8F3', borderRadius: 12, padding: '8px 12px', fontSize: 15, lineHeight: 1.6 },
   resend: { border: `1.5px solid ${LINE}`, background: '#fff', color: '#B4561B', borderRadius: 12, padding: '10px 14px', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
-  cancel: { border: 0, background: 'none', color: '#C0392B', fontWeight: 600, fontSize: 14, padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit' },
-  main: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 16, padding: '12px 18px', cursor: 'pointer', fontFamily: 'inherit' },
+  cancel: { border: 0, background: 'none', color: '#B42318', fontWeight: 600, fontSize: 15, padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  main: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 17, padding: '12px 18px', cursor: 'pointer', fontFamily: 'inherit' },
 };

@@ -56,13 +56,13 @@ export default function FavoritesPage() {
 
 const st = {
   page: { minHeight: '100dvh', background: '#FBF8F3', color: '#1F2A33', fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '28px 20px 130px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16 },
-  title: { margin: 0, fontSize: 26, fontWeight: 800 },
+  title: { margin: 0, fontSize: 24, fontWeight: 800 },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 },
   item: { display: 'flex', alignItems: 'center', gap: 8, background: '#fff', borderRadius: 20, padding: '6px 8px 6px 6px', boxShadow: 'none' },
   open: { flex: 1, minWidth: 0, display: 'grid', gap: 2, textAlign: 'start', background: 'none', border: 0, padding: '10px 12px', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' },
-  name: { fontSize: 16 },
-  meta: { fontSize: 13, color: '#5B6677' },
-  heart: { width: 44, height: 44, borderRadius: '50%', border: 0, background: '#FFF0F0', color: '#E5484D', fontSize: 20, cursor: 'pointer' },
-  empty: { display: 'grid', justifyItems: 'center', gap: 14, textAlign: 'center', color: '#5B6677', background: '#fff', borderRadius: 24, padding: 28, lineHeight: 1.5 },
-  cta: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 16, padding: '12px 24px', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },
+  name: { fontSize: 17 },
+  meta: { fontSize: 13, color: '#6B6157' },
+  heart: { width: 44, height: 44, borderRadius: '50%', border: 0, background: '#FDECEC', color: '#E5484D', fontSize: 20, cursor: 'pointer' },
+  empty: { display: 'grid', justifyItems: 'center', gap: 14, textAlign: 'center', color: '#6B6157', background: '#fff', borderRadius: 24, padding: 28, lineHeight: 1.5 },
+  cta: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '12px 24px', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },
 };

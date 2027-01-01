@@ -80,18 +80,18 @@ export default function IntroPage() {
   );
 }
 
-const INK = '#14213D';
+const INK = '#1F2A33';
 const st = {
-  page: { minHeight: '100dvh', background: '#F4F8FC', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif', display: 'flex', flexDirection: 'column', padding: '18px 0 28px', boxSizing: 'border-box', maxWidth: 520, margin: '0 auto', position: 'relative' },
-  skip: { alignSelf: 'flex-start', marginInlineStart: 18, background: 'none', border: 0, color: '#5B6677', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
+  page: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif', display: 'flex', flexDirection: 'column', padding: '18px 0 28px', boxSizing: 'border-box', maxWidth: 520, margin: '0 auto', position: 'relative' },
+  skip: { alignSelf: 'flex-start', marginInlineStart: 18, background: 'none', border: 0, color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 8 },
   track: { flex: 1, display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' },
   slide: { flex: '0 0 100%', scrollSnapAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '10px 26px', boxSizing: 'border-box', textAlign: 'center' },
-  art: { width: '100%', maxWidth: 360, aspectRatio: '1 / 1', borderRadius: 32, background: 'linear-gradient(160deg, #DCEAFB, #FFE7D6) center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 16px 36px rgba(20,33,61,.14)' },
+  art: { width: '100%', maxWidth: 360, aspectRatio: '1 / 1', borderRadius: 32, background: 'linear-gradient(160deg, #DCEAFB, #FFF0DF) center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 16px 36px rgba(20,33,61,.14)' },
   icon: { width: 72, height: 72, borderRadius: '50%', background: 'rgba(255,255,255,.92)', color: '#E8782A', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  title: { margin: '8px 0 0', fontSize: 26, fontWeight: 800, lineHeight: 1.25 },
-  text: { margin: 0, fontSize: 16, lineHeight: 1.6, color: '#3A4658', maxWidth: 380 },
+  title: { margin: '8px 0 0', fontSize: 24, fontWeight: 800, lineHeight: 1.25 },
+  text: { margin: 0, fontSize: 17, lineHeight: 1.6, color: '#1F2A33', maxWidth: 380 },
   dots: { display: 'flex', justifyContent: 'center', gap: 8, margin: '14px 0' },
-  dot: { width: 8, height: 8, borderRadius: 999, background: '#C9D5E3', transition: 'all .2s' },
-  dotOn: { width: 24, background: '#F26B1D' },
+  dot: { width: 8, height: 8, borderRadius: 999, background: '#E6DED2', transition: 'all .2s' },
+  dotOn: { width: 24, background: '#E8782A' },
   primary: { margin: '0 22px', border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '15px 0', boxShadow: 'none', cursor: 'pointer', fontFamily: 'inherit' },
 };
