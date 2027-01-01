@@ -13,6 +13,7 @@ import { useRouter } from '../../lib/slideRouter';
 import { REGIONS, DURATIONS, STYLES, PICK_TYPES, styleFrom, normalizeDuration } from '../../lib/adventure';
 import { loadProfile, loadWallet, restoreProfile } from '../../lib/profile';
 import { loadVisited } from '../../lib/visited';
+import { isGuest } from '../../lib/guest';
 import Icon from '../../components/Icon';
 import WheelPicker from '../../components/WheelPicker';
 import { originLabel } from '../../lib/origin';
@@ -43,6 +44,9 @@ function NewAdventure() {
     const p = loadProfile();
     setMeName(p?.username || p?.name || '');
   }, []);
+  const [guest, setGuest] = useState(false); // עוד לא נרשמו: בוחרים ורואים הצצה
+  const [canBuild, setCanBuild] = useState(false);
+  useEffect(() => setCanBuild(!isGuest() && Object.keys(loadVisited()).length > 0), []);
   const [hud, setHud] = useState(null); // הנקודות שלי ומספר המקומות שביקרתי – בראש המסך
   const [whenOpen, setWhenOpen] = useState(false); // בחירת יום ושעה
   const [routeOpen, setRouteOpen] = useState(false); // בחירת נקודת יציאה וסיום
@@ -71,14 +75,16 @@ function NewAdventure() {
 
   useEffect(() => {
     restoreProfile().then((p) => {
-      if (!p) router.replace('/welcome');
-      else {
-        // נרשמו אבל סגרו לפני שעברו את דפי ההסבר והסיור – ממשיכים משם
+      if (!p) {
+        if (!isGuest()) return router.replace('/welcome');
+        return setGuest(true);
+      } else {
+        // נרשמו אבל סגרו לפני שעברו את הסיור – ממשיכים משם
         let wait = false;
         try {
           wait = localStorage.getItem('thv-tour-wait') === '1';
         } catch {}
-        if (wait) router.replace('/intro');
+        if (wait) router.replace('/tour');
       }
       setHud({ coins: loadWallet().coins || 0, places: Object.keys(loadVisited()).length, name: (p?.name || '').trim().split(' ')[0] });
     });
@@ -237,7 +243,7 @@ function NewAdventure() {
 
   return (
     <div dir="rtl" className="app">
-      <main className={`screen thv-page${step === 'mode' ? ' start' : ' ask'}`}>
+      <main className={`screen thv-page${guest ? ' guest' : ''}${step === 'mode' ? ' start' : ' ask'}`}>
         {/* למעלה: תמונה אמיתית של אחד המקומות (מתחלפת), השם, הנקודות והפרופיל, והכותרת */}
         <header className="birdHead">
           <div className="topRow">
@@ -248,11 +254,20 @@ function NewAdventure() {
               </button>
             ) : null}
             {/* ימין למעלה: הפרופיל ו"ברוך שובך" עם שם המשתמש */}
-            <ProfileButton size={38} />
+            {guest ? null : <ProfileButton size={38} />}
             <span className="welcome">
-              <small>ברוך שובך</small>
-              <b>{meName || 'מטייל/ת'}</b>
+              {guest ? null : (
+                <>
+                  <small>ברוך שובך</small>
+                  <b>{meName || 'מטייל/ת'}</b>
+                </>
+              )}
             </span>
+            {guest ? (
+              <button type="button" className="backBtn" onClick={() => router.push('/profile?mode=login&next=/')}>
+                כניסה לחשבון
+              </button>
+            ) : null}
             {hud ? (
               <span className="hudText" title="המטבעות שלי">
                 <img src="/coin.png" alt="" />
@@ -292,6 +307,13 @@ function NewAdventure() {
               );
             })}
           </div>
+
+          {/* מי שכבר היה במקומות – יכול לבנות מהם הרפתקה בעצמו */}
+          {step === 'mode' && canBuild ? (
+            <button type="button" className="buildBtn" onClick={() => router.push('/build')}>
+              <Icon name="route" size={18} /> לבנות ממקומות שהייתי בהם ›
+            </button>
+          ) : null}
 
           {/* התקציר, בשורה אחת: כל בחירה מצטרפת לכאן. לחיצה על אחת חוזרת לשנות רק אותה */}
           {step !== 'mode' && mode === 'custom' ? (
@@ -440,7 +462,7 @@ function NewAdventure() {
             </div>
           ) : null}
 
-          {done ? (
+          {done && !guest ? (
             <label className="newOnly">
               <input type="checkbox" checked={newOnly} onChange={(e) => setNewOnly(e.target.checked)} />
               <T k="new.newOnly" />
@@ -450,6 +472,7 @@ function NewAdventure() {
           {/* הכפתור מופיע כשהכל מוכן, בתחתית המסך (מעל סרגל הלשוניות) */}
           {done ? (
             <div className="findBar">
+              {guest ? <p className="guestNote">אפשר להציץ בלי להירשם</p> : null}
               <button type="button" className={`find main${ready ? ' ready' : ''}`} disabled={!ready} onClick={find}>
                 <span className="findText">{t('new.find')}</span>
               </button>
@@ -458,7 +481,7 @@ function NewAdventure() {
         </section>
       </main>
 
-      <TabBar active="new" />
+      {guest ? null : <TabBar active="new" />}
 
       <style>{`
         :root { --ink:#1F2A33; --muted:#7A6E60; --line:#E6DED2; --or:#E8782A; --or-dark:#C9621A; --or-pale:#FFF4EA; --or-ink:#B4561B; }
@@ -595,6 +618,10 @@ function NewAdventure() {
         .screen:not(.start) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
         .hero { flex: 1 1 auto; }
         .findBar { margin-top: auto !important; position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
+        .buildBtn { justify-self: center; align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--or-ink); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+        .guestNote { margin: 0 0 8px; text-align: center; font-size: 14px; font-weight: 600; color: #6B6157; }
+        .screen.guest { padding-bottom: 20px; }
+        .screen.guest .findBar { bottom: env(safe-area-inset-bottom); }
         .find.ready { cursor: pointer; background: #E8782A; color: #3B1C05; box-shadow: none; }
         .find.ready .findText { color: #3B1C05; }
         .find.ready:active { transform: scale(.99); }

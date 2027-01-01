@@ -1,11 +1,12 @@
 'use client';
 
 // מסך הפתיחה: מופיע למשתמשים חדשים לפני המסך הראשי.
-// "בואו נתחיל" → הרשמה. "כבר יש לי חשבון" → התחברות לפי אימייל.
+// "בואו נתחיל" → בוחרים ורואים הרפתקה, ונרשמים רק כשרוצים לצאת אליה (lib/guest.js). "כבר יש לי חשבון" → התחברות לפי אימייל.
 
 import { useEffect, useState } from 'react';
 import { useRouter } from '../../lib/slideRouter';
 import { restoreProfile } from '../../lib/profile';
+import { startGuest } from '../../lib/guest';
 import { T } from '../../components/Site';
 
 export default function WelcomePage() {
@@ -55,7 +56,10 @@ export default function WelcomePage() {
       <Landscape />
 
       <div style={st.actions}>
-        <button type="button" style={st.primary} onClick={() => router.push('/profile?mode=signup&next=/')}>
+        <button type="button" style={st.primary} onClick={() => {
+            startGuest();
+            router.push('/new');
+          }}>
           <T k="welcome.start" />
         </button>
         <button type="button" style={st.link} onClick={() => router.push('/profile?mode=login&next=/')}>
