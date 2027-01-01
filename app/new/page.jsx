@@ -4,6 +4,7 @@
 // בוחרים "הפתע אותי" או "התאמה אישית" (אזור, משך, סגנון ההרפתקה), מאיפה יוצאים ומתי – ומקבלים הרפתקה.
 // אפשר להגיע לכאן עם בחירות מוכנות: /new?region=גולן&duration=חצי יום&style=ברגוע&mode=custom
 
+import BackButton from '../../components/BackButton';
 import OneAdventure from '../../components/OneAdventure';
 import ProfileButton from '../../components/ProfileButton';
 import { chirp } from '../../lib/chirp';
@@ -249,9 +250,7 @@ function NewAdventure() {
           <div className="topRow">
             {/* באמצע הבחירות: חזרה לסעיף הקודם, למעלה מימין */}
             {step !== 'mode' ? (
-              <button type="button" className="backBtn" onClick={back} aria-label="חזרה לסעיף הקודם">
-                <span aria-hidden="true">‹</span> חזרה
-              </button>
+              <BackButton onClick={back} label="חזרה לסעיף הקודם" style={{ alignSelf: 'center' }} />
             ) : null}
             {/* ימין למעלה: הפרופיל ו"ברוך שובך" עם שם המשתמש */}
             {guest ? null : <ProfileButton size={38} />}

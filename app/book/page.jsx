@@ -2,6 +2,7 @@
 
 // ספר ההרפתקאות: ספר פתוח שמדפדפים בו. כל עמוד = פאזל עם תמונה ושם משלו.
 // כל הרפתקה שהושלמה עד הסוף = עוד חלק. נכנסים: הכריכה נפתחת לפאזל שבונים עכשיו
+import BackButton from '../../components/BackButton';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from '../../lib/slideRouter';
 import TabBar from '../../components/TabBar';
@@ -98,9 +99,7 @@ export default function BookPage() {
   return (
     <main className="thv-page l-book" dir="rtl" style={st.page}>
       <header style={st.head}>
-        <button type="button" style={st.back} onClick={() => navBack(router)} aria-label="חזרה">
-          ›
-        </button>
+        <BackButton onClick={() => navBack(router)} style={{ alignSelf: 'center' }} />
         <h1 style={st.h1}>ספר ההרפתקאות</h1>
       </header>
       <FlipBook
@@ -131,7 +130,6 @@ function currentPuzzle(done) {
 const st = {
   page: { minHeight: '100dvh', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 14px 110px', display: 'grid', gap: 12, alignContent: 'start', maxWidth: 520, margin: '0 auto', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', boxSizing: 'border-box', overflowX: 'clip' },
   head: { display: 'flex', alignItems: 'center', gap: 10 },
-  back: { width: 40, height: 40, borderRadius: '50%', border: `1.5px solid ${LINE}`, background: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: INK, flex: '0 0 auto' },
   h1: { margin: 0, fontSize: 22, fontWeight: 900 },
   cover: { position: 'absolute', inset: 0, background: 'linear-gradient(160deg,#C96A28,#9A4A18)', color: '#FFF3DE', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, textAlign: 'center', padding: 18, boxSizing: 'border-box' },
   coverFrame: { position: 'absolute', inset: 14, border: '2px solid rgba(255,226,170,.6)', borderRadius: 8, pointerEvents: 'none' },

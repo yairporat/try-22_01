@@ -2,6 +2,7 @@
 
 // הפרופיל האישי: הרשמה (שם ואימייל), ואחריה מטבעות, סטטיסטיקות והיסטוריית הרפתקאות.
 
+import BackButton from '../../components/BackButton';
 import { useSite } from '../../components/Site';
 import { createPortal } from 'react-dom';
 import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
@@ -32,7 +33,7 @@ import {
 import { formatDate, loadVisited } from '../../lib/visited';
 import { ACHIEVEMENT_REWARD, achievementStatus, checkAchievements } from '../../lib/achievements';
 import { saveCustomOrigin } from '../../lib/origin';
-import { claimAdventure, heldAdventure } from '../../lib/guest';
+import { claimAdventure, heldAdventure, isGuest } from '../../lib/guest';
 import { resetNavTo } from '../../lib/nav';
 import { loadFavorites } from '../../lib/favorites';
 import MyAdventures, { MyAdventuresList } from '../../components/MyAdventures';
@@ -303,6 +304,7 @@ function CodeStep({ email, codeSent, mailProblem, askPassword = false, note = ''
     );
   return (
     <>
+      <BackButton onClick={onBack} />
       <section style={st.hero}>
         <div style={{ display: 'flex', justifyContent: 'center', color: '#E8782A' }} aria-hidden="true"><Icon name="info" size={48} stroke={1.8} /></div>
         <h1 style={st.title}>{codeSent ? 'בדקו את המייל' : 'סיסמה חדשה'}</h1>
@@ -359,7 +361,6 @@ function CodeStep({ email, codeSent, mailProblem, askPassword = false, note = ''
         >
           {resent ? 'נשלח קוד חדש' : 'שליחת קוד חדש'}
         </button>
-        <button type="button" style={st.switchLink} onClick={onBack}>→ חזרה</button>
       </form>
     </>
   );
@@ -478,8 +479,10 @@ function SignUp({ google, onDone, onLogin }) {
   return (
     <>
       {held ? (
-        <button type="button" style={st.toPeek} onClick={() => router.replace(held.href, { slide: 'back' })}>→ חזרה להרפתקה</button>
-      ) : null}
+        <BackButton onClick={() => router.replace(held.href, { slide: 'back' })} label="חזרה להרפתקה" />
+      ) : (
+        <BackButton onClick={() => router.replace(isGuest() ? '/new' : '/welcome', { slide: 'back' })} />
+      )}
       <section style={st.hero}>
         <img src="/phoenix-pin-2.png" alt="" style={st.heroBird} />
         <h1 style={st.title}>{held ? 'ההרפתקה מחכה לכם' : 'הצטרפו ל-THV'}</h1>
@@ -579,6 +582,7 @@ function SignUp({ google, onDone, onLogin }) {
 }
 
 function Login({ again, google, onDone, onSignup }) {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -634,6 +638,7 @@ function Login({ again, google, onDone, onSignup }) {
 
   return (
     <>
+      {again ? null : <BackButton onClick={() => router.replace(isGuest() ? '/new' : '/welcome', { slide: 'back' })} />}
       <section style={st.hero}>
         <img src="/phoenix-pin-2.png" alt="" style={st.heroBird} />
         <h1 style={st.title}>שמחים לראות אתכם שוב</h1>
@@ -1084,7 +1089,7 @@ const st = {
   heroNum: { fontSize: '1.35rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 },
   heroLabel: { color: '#6B6157', fontSize: 12, fontWeight: 600 },
   tabs: { display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 0', scrollbarWidth: 'none' },
-  tab: { flex: '1 0 auto', border: '2px solid #e3e9ef', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', whiteSpace: 'nowrap' },
+  tab: { flex: '1 0 auto', border: '2px solid #E6DED2', borderBottomWidth: 4, background: '#fff', borderRadius: 14, padding: '9px 10px', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', whiteSpace: 'nowrap' },
   tabOn: { background: '#FFF0DF', borderColor: '#E8782A', color: '#A34A15' },
   google: { width: '100%', minHeight: 54, border: '1.5px solid #CFC6B8', borderRadius: 18, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 17, cursor: 'pointer', fontFamily: 'inherit' },
   or: { display: 'flex', alignItems: 'center', gap: 10, color: MUTED, fontSize: 14 },
@@ -1112,7 +1117,7 @@ const st = {
   suggestBody: { fontSize: '0.95rem', fontWeight: 700 },
   suggestEmail: { fontSize: '0.9rem', color: MUTED, textAlign: 'right' },
   head: { display: 'flex', alignItems: 'center', gap: 14 },
-  avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', border: '3px solid #fff', boxShadow: '0 0 0 2px #EE7A16', display: 'grid', placeItems: 'center', flex: '0 0 auto' },
+  avatar: { width: 76, height: 76, borderRadius: '50%', background: '#FFF4EA', border: '3px solid #fff', boxShadow: '0 0 0 2px #EE7A16', display: 'grid', placeItems: 'center', flex: '0 0 auto' },
   avatarImg: { width: 58, height: 58, objectFit: 'contain' },
   name: { margin: 0, fontSize: '1.5rem', fontWeight: 800, lineHeight: 1.2 },
   link: { background: 'none', border: 0, color: '#B4561B', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', padding: 0, fontFamily: 'inherit' },
@@ -1146,9 +1151,8 @@ rows: { display: 'grid', gap: 8 },
   avatarPick: { display: 'grid', justifyItems: 'center', gap: 6, marginBottom: 4 },
   cityList: { position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10, listStyle: 'none', margin: '4px 0 0', padding: 4, background: '#fff', border: `2px solid ${LINE}`, borderRadius: 12, boxShadow: '0 10px 24px rgba(20,33,61,.12)' },
   cityHit: { display: 'block', width: '100%', textAlign: 'right', background: 'none', border: 0, padding: '8px 10px', font: 'inherit', fontSize: 14, cursor: 'pointer', color: INK, borderRadius: 8 },
-  toPeek: { justifySelf: 'start', alignSelf: 'flex-start', minHeight: 44, border: 0, background: 'none', color: '#B4561B', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
   pwShow: { position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 6, minWidth: 44, minHeight: 44 },
-  favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #e3e9ef', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', marginTop: 8 },
+  favLink: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: '#fff', border: '2px solid #E6DED2', borderBottomWidth: 5, borderRadius: 18, padding: '14px 16px', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', color: '#1F2A33', marginTop: 8 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };
 

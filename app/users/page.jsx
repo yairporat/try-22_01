@@ -2,13 +2,16 @@
 
 // חיפוש משתמשים: מקלידים שם או שם משתמש, ולוחצים כדי לראות את המפה שלהם.
 
+import BackButton from '../../components/BackButton';
 import { thumb } from '../../lib/img';
 import FlyingLoader from '../../components/FlyingLoader';
 import { useEffect, useState } from 'react';
 import Link from '../../components/SlideLink';
+import { useRouter } from '../../lib/slideRouter';
 import TabBar from '../../components/TabBar';
 
 export default function UsersPage() {
+  const router = useRouter();
   const [q, setQ] = useState('');
   const [users, setUsers] = useState(null);
   const [error, setError] = useState('');
@@ -32,7 +35,7 @@ export default function UsersPage() {
     <div dir="rtl" style={st.app}>
       <main style={st.page} className="thv-page">
         <header>
-          <Link back href="/map" style={st.back}>→ המפה שלי</Link>
+          <BackButton onClick={() => router.push('/map', { slide: 'back' })} label="חזרה למפה שלי" />
           <h1 style={st.title}>מפות של אחרים</h1>
           <p style={st.sub}>חפשו לפי שם או שם משתמש, וראו איפה הם כבר היו.</p>
         </header>
@@ -78,19 +81,18 @@ export default function UsersPage() {
   );
 }
 
-const INK = '#14212b';
+const INK = '#1F2A33';
 const MUTED = '#6B6157';
-const LINE = '#e3e9ef';
+const LINE = '#E6DED2';
 const st = {
-  app: { minHeight: '100dvh', background: '#f7f9fc', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
+  app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
-  back: { color: '#1f78a8', fontWeight: 700, textDecoration: 'none', fontSize: 14 },
-  title: { margin: '6px 0 0', fontSize: '1.7rem', fontWeight: 800 },
+  title: { margin: '12px 0 0', fontSize: '1.7rem', fontWeight: 800 },
   sub: { margin: 0, color: MUTED, lineHeight: 1.5 },
   input: { font: 'inherit', fontSize: '1rem', padding: 14, border: `2px solid ${LINE}`, borderRadius: 16, background: '#fff', color: INK },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 },
   item: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: `2px solid ${LINE}`, borderBottomWidth: 5, borderRadius: 18, padding: '10px 12px', textDecoration: 'none', color: INK },
-  avatar: { width: 52, height: 52, borderRadius: '50%', background: '#e6f1f8', backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20, color: '#1f78a8', flex: '0 0 auto' },
+  avatar: { width: 52, height: 52, borderRadius: '50%', background: '#FFF4EA', backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20, color: '#B4561B', flex: '0 0 auto' },
   name: { fontSize: '1.05rem' },
   meta: { fontSize: '0.82rem', color: MUTED, textAlign: 'right' },
   chev: { marginInlineStart: 'auto', color: '#6B6157', fontSize: 22 },

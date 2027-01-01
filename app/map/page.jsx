@@ -361,7 +361,7 @@ export default function MapPage() {
 const BLUE = '#EE7A16';
 const INK = '#1F2A33';
 const MUTED = '#6B6157';
-const LINE = '#e3e9ef';
+const LINE = '#E6DED2';
 
 const st = {
   regionCard: { position: 'absolute', left: 12, right: 12, bottom: 'calc(150px + env(safe-area-inset-bottom, 0px))', zIndex: 650, maxWidth: 496, margin: '0 auto', background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 18, padding: '12px 14px', display: 'grid', gap: 8, boxShadow: '0 8px 22px rgba(31,42,51,.18)', direction: 'rtl' },

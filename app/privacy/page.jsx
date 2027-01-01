@@ -2,6 +2,7 @@
 
 // מדיניות הפרטיות. פתוח לכולם, גם בלי חשבון.
 // כשמוסיפים לאפליקציה מידע חדש שנשמר או שירות חיצוני חדש – מעדכנים גם כאן, ואת התאריך.
+import BackButton from '../../components/BackButton';
 import { useSite } from '../../components/Site';
 import { useRouter } from '../../lib/slideRouter';
 import { navBack } from '../../lib/nav';
@@ -89,9 +90,7 @@ export default function PrivacyPage() {
   return (
     <main className="thv-page" dir="rtl" style={st.page}>
       <header style={st.head}>
-        <button type="button" style={st.back} onClick={() => (loadProfile() ? navBack(router) : window.history.length > 1 ? window.history.back() : router.push('/welcome'))} aria-label="חזרה">
-          ›
-        </button>
+        <BackButton style={{ alignSelf: 'center' }} onClick={() => (loadProfile() ? navBack(router) : window.history.length > 1 ? window.history.back() : router.push('/welcome'))} />
         <h1 style={st.h1}>מדיניות פרטיות</h1>
       </header>
       <p style={st.muted}>THE HIDDEN VALLEY · עודכן ב-{UPDATED}</p>
@@ -137,7 +136,6 @@ export default function PrivacyPage() {
 const st = {
   page: { minHeight: '100dvh', maxWidth: 560, margin: '0 auto', padding: 'calc(14px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'grid', gap: 12, alignContent: 'start', color: '#1F2A33', fontFamily: '"Rubik", system-ui, sans-serif' },
   head: { display: 'flex', alignItems: 'center', gap: 10 },
-  back: { width: 44, height: 44, borderRadius: '50%', border: '1.5px solid #E6DED2', background: '#fff', fontSize: 24, lineHeight: 1, cursor: 'pointer', color: 'inherit', flex: '0 0 auto' },
   h1: { margin: 0, fontSize: 24, fontWeight: 900 },
   h2: { margin: 0, fontSize: 18, fontWeight: 800 },
   muted: { margin: 0, fontSize: 14, color: '#6B6157' },

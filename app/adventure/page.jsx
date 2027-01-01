@@ -1,5 +1,6 @@
 'use client';
 
+import BackButton from '../../components/BackButton';
 import OneAdventure from '../../components/OneAdventure';
 import { playStart } from '../../lib/sounds';
 import PlaceSheet from '../../components/PlaceSheet';
@@ -534,7 +535,7 @@ function AdventurePreview() {
   if (error || !adventure) {
     return (
       <main dir="rtl" className="l-page" style={st.page}>
-        <button type="button" style={st.back} onClick={() => router.push('/')}>→ חזרה</button>
+        <BackButton onClick={() => router.push('/')} />
         {error ? <p style={st.status}>{error}</p> : <FlyingLoader text="מאתרים את המיקום שלך ומחפשים הרפתקה..." />}
       </main>
     );
@@ -546,7 +547,7 @@ function AdventurePreview() {
   if (!adventure.stops.length) {
     return (
       <main dir="rtl" className="l-page" style={st.page}>
-        <button type="button" style={st.back} onClick={() => router.push('/')}>→ חזרה</button>
+        <BackButton onClick={() => router.push('/')} />
         <p style={st.status}>עוד אין מקומות שמתאימים לבחירה הזו {inRegion(adventure.region)}. נסו סגנון אחר או אזור אחר.</p>
         <button type="button" style={st.start} onClick={chooseOther}>בחירה אחרת</button>
       </main>
@@ -641,9 +642,7 @@ function AdventurePreview() {
         </MessageBox>
       ) : null}
       <div style={st.topbar} className="thv-top">
-        <button type="button" style={st.backPill} onClick={goBack} aria-label="חזרה אחורה">
-          → חזרה
-        </button>
+        <BackButton onClick={goBack} />
         {/* קופץ להזמנת משתתפים. למעלה ליד הלב, ולא צף מעל התוכן */}
         {!guest && !noAccount ? (
           <button type="button" style={st.invitePill} onClick={() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="הזמנת משתמשים להרפתקה">
@@ -1088,7 +1087,6 @@ const st = {
   thumbs: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   th: { aspectRatio: '1', borderRadius: 14, border: 0, background: '#FFF0DF center/cover no-repeat', cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: 0 },
   plus: { position: 'absolute', inset: 0, background: 'rgba(20,33,61,.55)', color: '#fff', fontWeight: 700, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  back: { alignSelf: 'flex-start', background: 'none', border: 0, color: '#B4561B', fontSize: 15, fontWeight: 600, padding: '12px 0', cursor: 'pointer', fontFamily: 'inherit' },
   status: { textAlign: 'center', color: MUTED, fontSize: 16, lineHeight: 1.6, marginTop: 40 },
   head: { display: 'grid', gap: 8 },
   title: { margin: 0, fontSize: 25, fontWeight: 900, textWrap: 'balance' },
@@ -1122,7 +1120,6 @@ const st = {
   swipeHint: { margin: '-10px 0 -6px', fontSize: 14, color: '#6B6157' },
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
   restore: { minHeight: 44, flex: '0 0 auto', border: '2px solid #EE7A16', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
-  backPill: { minHeight: 44, border: 0, background: '#fff', color: '#1F2A33', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
   originNote: { margin: 0, fontSize: 14, color: '#6B6157' },
   fallbackNote: { margin: 0, background: '#FFF4E5', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33', lineHeight: 1.5 },
   hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF0DF', border: '2px solid #FFC58F', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33' },

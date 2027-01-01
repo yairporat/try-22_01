@@ -4,6 +4,7 @@
 // ומלבן עם הזמן, התחנות והנקודות + עצירה (הזמן נעצר) וסיום ואימות נקודות. מנהל יכול לאמת בלי להיות במקום.
 // בסוף: דירוג ההרפתקה שורה אחרי שורה, ואז סיכום עם המסלול המצויר והציפור שעפה בו.
 
+import BackButton from '../../../components/BackButton';
 import { thumb } from '../../../lib/img';
 import { usePhotoQueue } from '../../../lib/photoQueue';
 import PhotoAdd, { PendingPhoto } from '../../../components/PhotoAdd';
@@ -922,7 +923,7 @@ function StopDetail({ stop, index, total, isCurrent, done, wasSkipped, userPos, 
 
   return (
     <main dir="rtl" className="thv-page" style={{ ...st.page, paddingBottom: isCurrent && !done ? 330 : 120 }}>
-      <button type="button" style={st.back} onClick={onBack}>→ לרשימת התחנות</button>
+      <BackButton onClick={onBack} label="חזרה לרשימת התחנות" />
 
       <div style={st.gallery} aria-label="תמונות">
         {images.length ? (
@@ -1783,7 +1784,6 @@ const st = {
   cardMeta: { fontSize: 12, color: MUTED, display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   chev: { color: '#6B6157', fontSize: 20 },
   hint: { margin: 0, fontSize: 13, color: MUTED, lineHeight: 1.5 },
-  back: { alignSelf: 'flex-start', background: 'none', border: 0, color: '#B4561B', fontSize: 15, fontWeight: 600, padding: '12px 0', cursor: 'pointer', fontFamily: 'inherit' },
   gallery: { display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', margin: '0 -20px', padding: '0 20px', scrollbarWidth: 'none' },
   galleryImg: { flex: '0 0 86%', height: 220, objectFit: 'cover', borderRadius: 20, scrollSnapAlign: 'center' },
   galleryEmpty: { flex: '1 0 100%', height: 160, borderRadius: 20, background: 'linear-gradient(160deg,#B8E0F7,#4F9BD9)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' },

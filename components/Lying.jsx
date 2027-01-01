@@ -155,7 +155,7 @@ const css = `
 
   /* דפי ההסבר והפתיחה: תמונה בצד אחד וטקסט בצד השני */
   html:has(.l-intro) body { background: #F4F8FC; }
-  html:has(.l-welcome) body { background: #F0F6FC; }
+  html:has(.l-welcome) body { background: #FBF8F3; }
   .l-intro { max-width: 780px !important; min-height: 100dvh; padding: 8px 0 calc(12px + var(--sb)) !important; background: none !important; }
   .l-intro .l-slide { display: grid !important; grid-template-columns: min(56dvh, 230px) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 6px 28px !important; text-align: start !important; padding: 4px 26px !important; }
   .l-intro .l-slide > div { grid-row: 1 / 3; align-self: center; }

@@ -2,16 +2,19 @@
 
 // הפרופיל והמפה של משתמש אחר: המקומות שהוא ביקר בהם (בלי תאריכים, אימייל או מטבעות).
 
+import BackButton from '../../../components/BackButton';
 import { thumb } from '../../../lib/img';
 import FlyingLoader from '../../../components/FlyingLoader';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from '../../../components/SlideLink';
 import VisitedMap from '../../../components/VisitedMap';
+import { useRouter } from '../../../lib/slideRouter';
 import TabBar from '../../../components/TabBar';
 
 export default function UserMapPage() {
   const { username } = useParams();
+  const router = useRouter();
   const mapRef = useRef(null);
   const [user, setUser] = useState(null);
   const [error, setError] = useState('');
@@ -32,7 +35,7 @@ export default function UserMapPage() {
   return (
     <div dir="rtl" style={st.app}>
       <main style={st.page} className="thv-page thv-wide">
-        <Link back href="/users" style={st.back}>→ חיפוש משתמשים</Link>
+        <BackButton onClick={() => router.push('/users', { slide: 'back' })} label="חזרה לחיפוש משתמשים" />
         {error ? (
           <p style={st.sub}>{error}</p>
         ) : !user ? (
@@ -109,11 +112,10 @@ function Stat({ n, label }) {
 
 const INK = '#1F2A33';
 const MUTED = '#6B6157';
-const LINE = '#e3e9ef';
+const LINE = '#E6DED2';
 const st = {
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
-  back: { color: '#B4561B', fontWeight: 700, textDecoration: 'none', fontSize: 14 },
   head: { display: 'flex', alignItems: 'center', gap: 14 },
   avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', backgroundSize: 'cover', backgroundPosition: 'center', border: '3px solid #fff', boxShadow: '0 0 0 2px #EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   title: { margin: 0, fontSize: '1.5rem', fontWeight: 800 },
