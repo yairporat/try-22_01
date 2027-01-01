@@ -127,13 +127,13 @@ const css = `
   .l-go .l-mapbtns { top: 12px !important; bottom: auto !important; right: auto !important; left: calc(12px + var(--sl)) !important; }
 
   /* הרפתקה מסתורית: המפה בצד אחד, הפרטים בצד השני */
-  .l-tease { max-width: 900px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 7px 18px !important; padding: 10px 16px calc(10px + var(--sb)) !important; overflow-y: auto !important; }
+  .l-tease { max-width: 900px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(5, auto) minmax(auto, 1fr) auto; gap: 7px 18px !important; padding: 10px 16px calc(10px + var(--sb)) !important; overflow-y: auto !important; }
   .l-tease > * { grid-column: 1; min-width: 0; }
   .l-tease > .l-teaseMap { grid-column: 2; grid-row: 1 / -1; min-height: 0 !important; }
-  .l-tease > .l-teaseFoot { grid-template-columns: 1.4fr 1fr; align-items: center; }
+  .l-tease > .l-teaseFoot { grid-row: 7; grid-template-columns: 1.4fr 1fr; align-items: center; }
   .l-tease > .l-teaseFoot > button { padding: 11px 0 !important; font-size: 16px !important; }
   .l-tease section { align-self: start; gap: 4px !important; padding: 7px 12px !important; }
-  .l-tease section > div { padding-bottom: 4px !important; }
+  .l-tease section > div + div { padding-top: 4px !important; }
 
   /* ספר ההרפתקאות: הספר בגובה המסך, הכפתורים לצידו */
   .thv-page.l-book { max-width: 780px !important; grid-template-columns: 204px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0 18px !important; padding: 12px 14px !important; min-height: 0 !important; height: 100dvh; }

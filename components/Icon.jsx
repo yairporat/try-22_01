@@ -23,6 +23,7 @@ const P = {
   question: <><path d="M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8V15" /><path d="M12 18.5v.5" /></>,
   car: <><path d="M5 16V11l2-5h10l2 5v5" /><path d="M3 16h18v2H3z" /><circle cx="7.5" cy="18" r="1.6" /><circle cx="16.5" cy="18" r="1.6" /><path d="M5 11h14" /></>,
   walk: <><circle cx="13" cy="4.5" r="1.8" /><path d="M10 21l2-6 3 3v3M8 12l2-4 4 1 2 3M12 15l1-6" /></>,
+  hourglass: <><path d="M6 3h12M6 21h12" /><path d="M7.5 3v4L12 12l4.5-5V3M7.5 21v-4L12 12l4.5 5v4" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   calendar: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
   flag: <><path d="M5 21V4" /><path d="M5 4h12l-2 4 2 4H5" /></>,
