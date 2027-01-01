@@ -45,7 +45,7 @@ export default function UserMapPage() {
               </span>
               <div style={{ minWidth: 0 }}>
                 <h1 style={st.title}>{user.name}</h1>
-                <p style={{ ...st.sub, color: '#EE7A16', fontWeight: 700 }} dir="ltr">@{user.username}</p>
+                <p style={{ ...st.sub, color: '#B4561B', fontWeight: 700 }} dir="ltr">@{user.username}</p>
                 {user.city ? <p style={st.sub}>{user.city}</p> : null}
                 {user.likes?.length ? <p style={st.sub}>אוהב/ת: {user.likes.join(', ')}</p> : null}
               </div>
@@ -108,12 +108,12 @@ function Stat({ n, label }) {
 }
 
 const INK = '#1F2A33';
-const MUTED = '#6b7b88';
+const MUTED = '#6B6157';
 const LINE = '#e3e9ef';
 const st = {
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14, alignContent: 'start' },
-  back: { color: '#EE7A16', fontWeight: 700, textDecoration: 'none', fontSize: 14 },
+  back: { color: '#B4561B', fontWeight: 700, textDecoration: 'none', fontSize: 14 },
   head: { display: 'flex', alignItems: 'center', gap: 14 },
   avatar: { width: 76, height: 76, borderRadius: '50%', background: '#e6f1f8', backgroundSize: 'cover', backgroundPosition: 'center', border: '3px solid #fff', boxShadow: '0 0 0 2px #EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   title: { margin: 0, fontSize: '1.5rem', fontWeight: 800 },

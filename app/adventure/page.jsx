@@ -25,6 +25,7 @@ import MessageBox, { MSG_TEXT } from '../../components/MessageBox';
 import { activeTrip } from '../../lib/history';
 import { resolveOrigin } from '../../lib/origin';
 import { formatMinutes, hasCoords } from '../../lib/travel';
+import { inRegion } from '../../lib/regions';
 import { adventurePoints, loadProfile, stopPoints } from '../../lib/profile';
 import Reviews from '../../components/Reviews';
 import { useSite } from '../../components/Site';
@@ -64,14 +65,6 @@ function AdventurePreview() {
   const [gallery, setGallery] = useState(null); // מספר התמונה שפתוחה בגלריה
   const [openPlace, setOpenPlace] = useState(null); // תחנה שפתוחים עליה הפרטים
   const inviteRef = useRef(null);
-  const [inviteVisible, setInviteVisible] = useState(false); // האזור של הזמנת המשתמשים על המסך – אז מסתירים את הכפתור הצף
-  useEffect(() => {
-    const el = inviteRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(([e]) => setInviteVisible(e.isIntersecting), { threshold: 0.2 });
-    io.observe(el);
-    return () => io.disconnect();
-  });
   const [selected, setSelected] = useState(null);
   const [userPos, setUserPos] = useState(null);
   const [locStatus, setLocStatus] = useState('pending');
@@ -537,7 +530,7 @@ function AdventurePreview() {
     return (
       <main dir="rtl" className="l-page" style={st.page}>
         <button type="button" style={st.back} onClick={() => router.push('/')}>→ חזרה</button>
-        <p style={st.status}>עוד אין מקומות שמתאימים לבחירה הזו ב{adventure.region}. נסו סגנון אחר או אזור אחר.</p>
+        <p style={st.status}>עוד אין מקומות שמתאימים לבחירה הזו {inRegion(adventure.region)}. נסו סגנון אחר או אזור אחר.</p>
         <button type="button" style={st.start} onClick={chooseOther}>בחירה אחרת</button>
       </main>
     );
@@ -627,6 +620,12 @@ function AdventurePreview() {
         <button type="button" style={st.backPill} onClick={goBack} aria-label="חזרה אחורה">
           → חזרה
         </button>
+        {/* קופץ להזמנת משתתפים. למעלה ליד הלב, ולא צף מעל התוכן */}
+        {!guest ? (
+          <button type="button" style={st.invitePill} onClick={() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="הזמנת משתמשים להרפתקה">
+            <Icon name="users" size={18} /> הזמנה
+          </button>
+        ) : null}
         <button
           type="button"
           style={{ ...st.circle, color: isFav ? '#E5484D' : '#1F2A33' }}
@@ -738,7 +737,7 @@ function AdventurePreview() {
                 {s.onTheWay ? <span style={st.onWay}>תחנה בדרך</span> : null}
                 {stopPoints(withCoins([s])[0]) ? <span style={st.stopPts}>+{stopPoints(s)}</span> : null}
               </small>
-              {visited[s.id] ? <small style={st.beenHere}>ביקרת כאן כבר</small> : null}
+              {visited[s.id] ? <small style={st.beenHere}>כבר הייתם כאן</small> : null}
               {/* לקרוא על התחנה: תמונות, תיאור, איך מגיעים. לחיצה בכל מקום על התחנה פותחת */}
               <button
                 type="button"
@@ -825,7 +824,7 @@ function AdventurePreview() {
                 <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
                   <b style={{ fontSize: 15 }}>
                     {w.name}
-                    {visited[w.id] ? <small style={{ ...st.beenHere, display: 'inline', marginInlineStart: 6 }}>ביקרת כאן כבר</small> : null}
+                    {visited[w.id] ? <small style={{ ...st.beenHere, display: 'inline', marginInlineStart: 6 }}>כבר הייתם כאן</small> : null}
                     {w.recommended ? <span style={st.recBadge}>מומלץ לעצירה</span> : null}
                   </b>
                   <StopPitch
@@ -923,13 +922,6 @@ function AdventurePreview() {
       )}
       </div>
 
-      {/* כפתור צף בצד – קופץ להזמנת משתמשים (נעלם כשהאזור של ההזמנה על המסך) */}
-      {!guest && !inviteVisible ? (
-        <button type="button" className="l-edgeL" style={st.inviteFab} onClick={() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label="הזמנת משתמשים להרפתקה">
-          <Icon name="users" size={20} />
-          <span>הזמנה</span>
-        </button>
-      ) : null}
 
       {openPlace ? <PlaceSheet id={openPlace} onClose={() => setOpenPlace(null)} /> : null}
       {gallery !== null && <GalleryModal images={images} names={pics.map((x) => x.name)} start={gallery} onClose={() => setGallery(null)} />}
@@ -966,7 +958,7 @@ function AdventurePreview() {
               אתם באמצע הרפתקה אחרת
             </button>
           ) : (
-            <HoldButton onConfirm={handleStart} sound={playStart} disabled={starting} label={starting ? 'יוצאים...' : t('adventure.hold')} holdingLabel="ממשיכים להחזיק..." fill="#A9480F" style={st.goBtn} />
+            <HoldButton onConfirm={handleStart} sound={playStart} disabled={starting} label={starting ? 'יוצאים...' : t('adventure.hold')} holdingLabel="ממשיכים להחזיק..." fill="#FFC58F" style={st.goBtn} />
           )}
         </div>
         </div>
@@ -1005,28 +997,28 @@ const st = {
   factLabel: { color: '#6B6157', fontSize: 11 },
   box: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '14px 16px', display: 'grid', gap: 8 },
   h2: { margin: 0, fontSize: 18, fontWeight: 800 },
-  inviteFab: { position: 'fixed', left: 0, top: '58%', transform: 'translateY(-50%)', zIndex: 900, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, border: '1.5px solid #E8782A', borderLeft: 0, background: '#fff', color: '#B4561B', borderRadius: '0 14px 14px 0', padding: '10px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(31,42,51,.12)' },
-  waitOwner: { flex: 1, minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', borderRadius: 18, background: '#FFF0DF', border: '2px solid #FFC58F', color: '#B3561A', fontWeight: 800, fontSize: 15, padding: '8px 12px' },
+  invitePill: { marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, border: '1.5px solid #E8782A', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '0 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  waitOwner: { flex: 1, minHeight: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', borderRadius: 18, background: '#FFF0DF', border: '2px solid #FFC58F', color: '#A34A15', fontWeight: 800, fontSize: 15, padding: '8px 12px' },
   groupNote: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF4E8', border: '2px solid #FFD2A6', borderRadius: 16, padding: 10, fontSize: 14, lineHeight: 1.45 },
   groupFace: { width: 34, height: 34, borderRadius: '50%', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' },
   beenHere: { display: 'block', color: '#0E7A5C', fontSize: 12, fontWeight: 600, marginTop: 2 },
   recBadge: { marginInlineStart: 6, background: '#FFB21E', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
   exitBack: { fontFamily: '"Rubik", system-ui, sans-serif', color: INK, position: 'fixed', inset: 0, background: 'rgba(20,33,61,.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 },
   exitBox: { background: '#fff', borderRadius: 26, padding: '22px 20px', maxWidth: 380, width: '100%', display: 'grid', gap: 12, textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,.25)' },
-  exitYes: { border: 0, borderRadius: 18, background: '#E8782A', boxShadow: 'none', color: '#fff', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  exitYes: { border: 0, borderRadius: 18, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', fontWeight: 800, fontSize: 17, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
   exitNo: { border: '2px solid #D5DBE5', borderRadius: 999, background: '#fff', color: '#1F2A33', fontWeight: 700, fontSize: 16, padding: '11px 0', cursor: 'pointer', fontFamily: 'inherit' },
   page: { minHeight: '100vh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", system-ui, sans-serif', maxWidth: 480, margin: '0 auto', padding: '16px 20px 170px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16 },
-  topbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  circle: { width: 42, height: 42, borderRadius: '50%', border: 0, background: '#fff', fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#1F2A33', boxShadow: 'none' },
+  topbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  circle: { width: 44, height: 44, borderRadius: '50%', border: 0, background: '#fff', fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#1F2A33', boxShadow: 'none' },
   hero: { height: 230, borderRadius: 26, background: 'linear-gradient(160deg,#B8E0F7,#4F9BD9) center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'none' },
   titleRow: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   rate: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF1E6', color: '#B4470F', borderRadius: 999, padding: '6px 10px', fontSize: 14, flex: '0 0 auto', marginTop: 4 },
   clamp: { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
-  more: { alignSelf: 'flex-start', background: 'none', border: 0, padding: 0, color: '#EE7A16', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
+  more: { alignSelf: 'flex-start', background: 'none', border: 0, padding: 0, color: '#B4561B', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' },
   thumbs: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   th: { aspectRatio: '1', borderRadius: 14, border: 0, background: '#FFF0DF center/cover no-repeat', cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: 0 },
   plus: { position: 'absolute', inset: 0, background: 'rgba(20,33,61,.55)', color: '#fff', fontWeight: 700, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  back: { alignSelf: 'flex-start', background: 'none', border: 0, color: '#EE7A16', fontSize: 15, fontWeight: 600, padding: '4px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  back: { alignSelf: 'flex-start', background: 'none', border: 0, color: '#B4561B', fontSize: 15, fontWeight: 600, padding: '12px 0', cursor: 'pointer', fontFamily: 'inherit' },
   status: { textAlign: 'center', color: MUTED, fontSize: 16, lineHeight: 1.6, marginTop: 40 },
   head: { display: 'grid', gap: 8 },
   title: { margin: 0, fontSize: 25, fontWeight: 900, textWrap: 'balance' },
@@ -1035,26 +1027,26 @@ const st = {
   points: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF8EC', border: '1.5px solid #F1D9B5', borderRadius: 999, padding: '6px 16px 6px 8px', fontSize: 15, fontWeight: 700, color: INK },
   pointsCoin: { width: 30, height: 30, objectFit: 'contain' },
   pointsNum: { fontSize: 20, fontWeight: 800, color: '#B4561B' },
-  stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#A0650F', borderRadius: 999, padding: '0 7px', fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap' },
+  stopPts: { marginInlineStart: 6, background: '#FFF4D6', color: '#7A4B00', borderRadius: 999, padding: '0 7px', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' },
   chip: { background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 10, padding: '5px 12px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
   item: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 20, padding: 8, boxShadow: 'none', border: '1.5px solid #E6DED2', cursor: 'pointer' },
   itemOn: { borderColor: '#E8782A', boxShadow: 'none' },
-  num: { width: 28, height: 28, borderRadius: '50%', background: '#E8782A', boxShadow: 'none', color: '#fff', fontWeight: 900, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
-  thumb: { width: 64, height: 64, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#EE7A16', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  num: { width: 28, height: 28, borderRadius: '50%', background: '#E8782A', boxShadow: 'none', color: '#3B1C05', fontWeight: 900, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
+  thumb: { width: 64, height: 64, borderRadius: 14, flex: '0 0 auto', background: '#FFF0DF center/cover no-repeat', color: '#9A4A18', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: 800, display: 'grid' },
-  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#C9621A', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600, flex: '0 0 auto' },
+  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#9A4A18', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600, flex: '0 0 auto' },
   moreBox: { background: '#fff', borderRadius: 18, padding: '12px 14px', border: '1.5px solid #E6DED2', boxShadow: 'none' },
   stopRate: { display: 'flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color: '#B4470F', marginTop: 2 },
   onWay: { background: '#FFF4E5', color: '#8A5A00', borderRadius: 999, padding: '1px 7px', fontSize: 11, fontWeight: 700, marginInlineStart: 4 },
-  stopType: { display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color: '#C9621A', marginTop: 2 },
-  swap: { flex: '0 0 auto', border: '2px solid #FFC58F', boxShadow: 'none', background: '#fff', color: '#B3561A', borderRadius: 12, padding: '7px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  stopType: { display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 13, fontWeight: 500, color: '#B4561B', marginTop: 2 },
+  swap: { minHeight: 44, flex: '0 0 auto', border: '2px solid #FFC58F', boxShadow: 'none', background: '#fff', color: '#A34A15', borderRadius: 12, padding: '7px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   swapCol: { display: 'grid', gap: 4, flex: '0 0 auto' },
-  del: { flex: '0 0 auto', width: 30, height: 30, borderRadius: '50%', border: '1px solid #E3EAF3', background: '#fff', color: '#8A96A8', fontSize: 12, cursor: 'pointer' },
-  swipeHint: { margin: '-10px 0 -6px', fontSize: 12, color: '#8A96A8' },
+  del: { flex: '0 0 auto', width: 44, height: 44, margin: '-6px 0 -6px -8px', border: 0, background: 'none', color: '#6B6157', fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
+  swipeHint: { margin: '-10px 0 -6px', fontSize: 14, color: '#6B6157' },
   removedBox: { display: 'grid', gap: 8, background: '#EEF1F5', borderRadius: 18, padding: 12 },
-  restore: { flex: '0 0 auto', border: '2px solid #EE7A16', background: '#fff', color: '#EE7A16', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
-  backPill: { border: 0, background: '#fff', color: '#1F2A33', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
+  restore: { minHeight: 44, flex: '0 0 auto', border: '2px solid #EE7A16', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  backPill: { minHeight: 44, border: 0, background: '#fff', color: '#1F2A33', borderRadius: 999, padding: '9px 14px', fontSize: 15, fontWeight: 700, cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
   originNote: { margin: 0, fontSize: 14, color: '#6B6157' },
   fallbackNote: { margin: 0, background: '#FFF4E5', border: '1px solid #F6C98B', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33', lineHeight: 1.5 },
   hintBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#FFF0DF', border: '2px solid #FFC58F', borderRadius: 16, padding: '10px 12px', fontSize: 14, color: '#1F2A33' },
@@ -1062,16 +1054,16 @@ const st = {
   wayTitle: { margin: 0, fontSize: 16, fontWeight: 700 },
   wayText: { margin: 0, fontSize: 13, color: MUTED },
   wayItem: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', borderRadius: 14, padding: 6 },
-  wayAdd: { flex: '0 0 auto', border: 0, background: '#E8782A', boxShadow: 'none', color: '#fff', borderRadius: 18, padding: '8px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
+  wayAdd: { minHeight: 44, flex: '0 0 auto', border: 0, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', borderRadius: 18, padding: '8px 12px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
   footRow: { width: '100%', display: 'flex', gap: 8, alignItems: 'center' },
   saveBtn: { flex: '0 0 auto', minHeight: 58, border: '2.5px solid #E8782A', boxShadow: 'none', background: '#fff', color: '#B4561B', borderRadius: 18, padding: '0 10px', fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
   saveOn: { borderColor: '#22A06B', color: '#17784F', background: '#E6F6EE' },
   footCard: { width: '100%', maxWidth: 520, boxSizing: 'border-box', background: '#fff', border: '2.5px solid #E8782A', borderRadius: 26, padding: '8px 10px 10px', boxShadow: '0 8px 28px rgba(180,86,27,.28)' },
   footTitle: { margin: '0 0 8px', textAlign: 'center', fontSize: 14, fontWeight: 700, color: '#1F2A33' },
-  goBtn: { flex: 1, width: 'auto', padding: '0 6px', background: '#E8782A', color: '#fff', border: '2.5px solid #A9480F', boxShadow: '0 4px 14px rgba(232,120,42,.45)' },
+  goBtn: { flex: 1, width: 'auto', padding: '0 6px', background: '#E8782A', color: '#3B1C05', border: '2.5px solid #A9480F', boxShadow: '0 4px 14px rgba(232,120,42,.45)' },
   toast: { position: 'fixed', bottom: 150, left: '50%', transform: 'translateX(-50%)', background: '#1F2A33', color: '#fff', borderRadius: 999, padding: '10px 18px', fontSize: 14, zIndex: 1500, boxShadow: '0 8px 20px rgba(0,0,0,.2)', maxWidth: '90vw', textAlign: 'center' },
   moreSum: { cursor: 'pointer', fontWeight: 600, fontSize: 15 },
   hint: { margin: 0, fontSize: 13, color: MUTED },
   footer: { position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 12px calc(12px + env(safe-area-inset-bottom, 0px))', background: 'linear-gradient(to top, #FFFFFF 75%, rgba(255,255,255,0))', display: 'flex', justifyContent: 'center', zIndex: 1000 },
-  start: { width: '100%', maxWidth: 440, minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontSize: 17, fontWeight: 800, cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
+  start: { width: '100%', maxWidth: 440, minHeight: 56, border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontSize: 17, fontWeight: 800, cursor: 'pointer', boxShadow: 'none', fontFamily: 'inherit' },
 };

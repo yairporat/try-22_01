@@ -15,6 +15,7 @@ export default function ProfileButton({ size = 40, style }) {
   return (
     <button
       type="button"
+      className="thv-hit"
       onClick={() => router.push('/profile')}
       aria-label="הפרופיל שלי"
       style={{

@@ -136,6 +136,6 @@ const s = {
   close: { width: 46, height: 46, borderRadius: 16, border: '1.5px solid #E6DED2', background: '#fff', boxShadow: 'none', fontSize: 18, fontWeight: 900, cursor: 'pointer', color: '#1F2A33' },
   title: { flex: 1, display: 'grid', background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 16, padding: '7px 12px', color: '#1F2A33', fontSize: 15 },
   bottom: { position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1.5px solid #E6DED2', boxShadow: 'none', borderRadius: 18, padding: '10px 12px', zIndex: 2, color: '#1F2A33' },
-  me: { marginInlineStart: 'auto', border: 0, borderRadius: 14, background: '#E8782A', boxShadow: 'none', color: '#fff', fontWeight: 900, padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
+  me: { marginInlineStart: 'auto', border: 0, borderRadius: 14, background: '#E8782A', boxShadow: 'none', color: '#3B1C05', fontWeight: 900, padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
   msg: { position: 'absolute', top: '45%', left: 20, right: 20, textAlign: 'center', background: '#fff', borderRadius: 18, padding: 16, boxShadow: '0 6px 20px rgba(0,0,0,.15)', zIndex: 2, color: '#1F2A33' },
 };

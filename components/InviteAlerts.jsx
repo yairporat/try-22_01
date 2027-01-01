@@ -69,7 +69,7 @@ export default function InviteAlerts() {
 
   const bonusToast = bonus.length ? (
     <div role="status" className="l-floatTop" style={s.bonus}>
-      <span style={{ color: '#D9691C', display: 'flex' }} aria-hidden="true"><Icon name="gift" size={28} /></span>
+      <span style={{ color: '#B4561B', display: 'flex' }} aria-hidden="true"><Icon name="gift" size={28} /></span>
       <span style={{ flex: 1 }}>
         <b>כולם סיימו את {bonus[0]}!</b>
         <br />

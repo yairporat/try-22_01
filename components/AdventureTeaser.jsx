@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loadLib } from './VisitedMap';
 import { addCartoonImages, cartoonStyle } from '../lib/cartoonMap';
 import { formatMinutes, hasCoords } from '../lib/travel';
+import { inRegion } from '../lib/regions';
 import { spreadPins } from '../lib/spreadPins';
 import Icon from './Icon';
 import { useWeather, weatherLine } from './WeatherBox';
@@ -93,7 +94,7 @@ export function TeaserMap({ stops, origin, height = 280, zoomIn = false }) {
         });
         const pins = areas.map((a) => {
           const el = document.createElement('div');
-          el.style.cssText = 'width:40px;height:40px;border-radius:50%;background:#E8782A;color:#fff;font:800 22px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)';
+          el.style.cssText = 'width:40px;height:40px;border-radius:50%;background:#E8782A;color:#3B1C05;font:800 22px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)';
           el.textContent = '?';
           return new lib.Marker({ element: el }).setLngLat([a.center.lng, a.center.lat]).addTo(map);
         });
@@ -148,7 +149,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
       </div>
       <header style={{ display: 'grid', gap: 2 }}>
         <span style={s.kicker}>{include && adventure.stops.length > 1 ? `ועוד ${adventure.stops.length === 2 ? 'תחנה אחת שתיחשף' : `${adventure.stops.length - 1} תחנות שייחשפו`} אחרי שמקבלים את ההרפתקה` : 'התחנות נחשפות אחרי שמקבלים את ההרפתקה'}</span>
-        <h1 style={s.title}>{include ? `הרפתקה עם ${include}` : adventure.curatedId ? adventure.title : `הרפתקה מסתורית ב${adventure.region}`}</h1>
+        <h1 style={s.title}>{include ? `הרפתקה עם ${include}` : adventure.curatedId ? adventure.title : `הרפתקה מסתורית ${inRegion(adventure.region)}`}</h1>
       </header>
 
       <div className="l-teaseMap" style={s.mapWrap}>
@@ -202,7 +203,7 @@ const LINE = '1.5px solid #E6DED2';
 const s = {
   page: { height: '100dvh', overflow: 'hidden', maxWidth: 480, margin: '0 auto', padding: 'calc(10px + env(safe-area-inset-top, 0px)) 16px calc(10px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", system-ui, sans-serif' },
   topRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flex: '0 0 auto' },
-  back: { border: LINE, background: '#fff', borderRadius: 999, padding: '6px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK },
+  back: { border: LINE, background: '#fff', borderRadius: 999, minHeight: 44, padding: '6px 16px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', color: INK },
   rateChip: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF4EA', color: '#B4561B', borderRadius: 999, padding: '5px 10px', fontWeight: 800, fontSize: 14 },
   kicker: { color: '#B4561B', fontWeight: 700, fontSize: 12.5 },
   title: { margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.2 },
@@ -216,6 +217,6 @@ const s = {
   box: { background: '#fff', border: LINE, borderRadius: 14, padding: '9px 14px', display: 'grid', gap: 6, flex: '0 0 auto', fontSize: 14 },
   row: { display: 'flex', justifyContent: 'space-between', gap: 10, borderBottom: '1px dashed #E6DED2', paddingBottom: 6 },
   footer: { display: 'grid', gap: 2, flex: '0 0 auto' },
-  buy: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 18, padding: '15px 0', cursor: 'pointer', fontFamily: 'inherit' },
-  other: { border: 0, background: 'none', color: '#B4561B', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, padding: '6px 0' },
+  buy: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 18, padding: '15px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  other: { border: 0, background: 'none', color: '#B4561B', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, minHeight: 44, padding: '6px 0' },
 };

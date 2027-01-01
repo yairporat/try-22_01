@@ -95,7 +95,7 @@ const s = {
   list: { listStyle: 'none', margin: '0 -6px', padding: 0 },
   row: { position: 'relative', display: 'flex', alignItems: 'center', height: ROW, boxSizing: 'border-box', padding: '0 6px', borderRadius: 14, background: '#fff', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' },
   held: { zIndex: 2, background: '#FFF4EA', boxShadow: '0 6px 18px rgba(31,42,51,.18)', cursor: 'grabbing' },
-  num: { width: 26, height: 26, borderRadius: '50%', background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', marginInlineEnd: 10 },
+  num: { width: 26, height: 26, borderRadius: '50%', background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', marginInlineEnd: 10 },
   name: { flex: 1, minWidth: 0, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
   x: { width: 44, height: 44, border: 0, background: 'none', color: '#6B6157', fontSize: 16, cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
   grip: { width: 40, height: 44, border: 0, padding: 0, background: 'none', color: '#8A7F72', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'inherit', touchAction: 'none', flex: '0 0 auto' },

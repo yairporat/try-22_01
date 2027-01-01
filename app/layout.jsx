@@ -66,6 +66,11 @@ const responsiveCss = `
 /* בלי סימון טקסט / תמונות בלחיצה ארוכה – כמו באפליקציה (בשדות כתיבה עדיין אפשר) */
 html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 input, textarea, [contenteditable="true"], .thv-selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* מי שמשתמש במקלדת רואה תמיד על מה הוא נמצא */
+:where(a, button, input, select, textarea, summary, [role="button"], [role="radio"], [role="checkbox"]):focus-visible { outline: 3px solid #1F2A33; outline-offset: 2px; }
+/* כפתור קטן לעין, אבל עם שטח לחיצה של אצבע (כ-44 פיקסלים) */
+.thv-hit { position: relative; }
+.thv-hit::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 img, svg { -webkit-user-drag: none; user-drag: none; }
 #thv-splash { position: fixed; inset: 0; z-index: 9999; background: #FBF8F3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding-bottom: 16vh; transition: opacity .45s ease; }
 #thv-splash img { width: 50vw; max-width: 260px; height: auto; }

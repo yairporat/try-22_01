@@ -86,7 +86,7 @@ export default function PlaceSheet({ id, visit, rating, onClose, onGo = null }) 
           {rating ? <Birds value={rating.avg} size={18} /> : null}
           {visit?.visits?.length ? (
             <p style={s.visited}>
-              ביקרת כאן {visit.visits.length > 1 ? `${visit.visits.length} פעמים, לאחרונה ` : ''}ב-{formatDate(lastVisit(visit))}
+              ביקרתם כאן {visit.visits.length > 1 ? `${visit.visits.length} פעמים, לאחרונה ` : ''}ב-{formatDate(lastVisit(visit))}
             </p>
           ) : null}
         </div>
@@ -122,17 +122,17 @@ const s = {
   h2: { margin: 0, fontSize: 22, fontWeight: 800 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
   chip: { background: '#fff', border: '1px solid #E3EAF3', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600 },
-  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#C9621A', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600 },
+  tag: { display: 'inline-flex', alignItems: 'center', gap: 4, background: '#FFF0DF', color: '#9A4A18', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600 },
   visited: { margin: 0, background: '#E6F6EE', color: '#17784F', borderRadius: 12, padding: '6px 10px', fontSize: 13, fontWeight: 700, justifySelf: 'start' },
   muted: { margin: 0, color: '#5B6677', fontSize: 14 },
   desc: { margin: 0, fontSize: 15, lineHeight: 1.6 },
   box: { background: '#fff', borderRadius: 16, padding: 12, border: '1px solid #E3EAF3', display: 'grid', gap: 6 },
   line: { margin: 0, fontSize: 14, lineHeight: 1.5 },
   navRow: { display: 'flex', gap: 10 },
-  nav: { flex: 1, textAlign: 'center', background: '#EE7A16', color: '#fff', borderRadius: 999, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: 'none' },
+  nav: { flex: 1, textAlign: 'center', background: '#EE7A16', color: '#3B1C05', borderRadius: 999, padding: '11px 0', fontWeight: 700, textDecoration: 'none', fontSize: 15, boxShadow: 'none' },
   waze: { flex: '0 0 30%', background: '#33ccff', color: '#0b2a3a', boxShadow: 'none' },
   // נשאר למטה גם כשגוללים את הפרטים
   goBar: { position: 'sticky', bottom: 'calc(-22px - env(safe-area-inset-bottom))', margin: '0 -18px calc(-22px - env(safe-area-inset-bottom))', padding: '12px 18px calc(14px + env(safe-area-inset-bottom))', background: '#fff', borderTop: '1px solid #E3EAF3', display: 'grid', gap: 6, justifyItems: 'center', zIndex: 1 },
-  go: { width: '100%', minHeight: 52, border: 0, background: '#E8782A', color: '#fff', borderRadius: 16, fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: font },
+  go: { width: '100%', minHeight: 52, border: 0, background: '#E8782A', color: '#3B1C05', borderRadius: 16, fontWeight: 800, fontSize: 17, cursor: 'pointer', fontFamily: font },
   goNote: { color: '#5B6677', fontSize: 13.5 },
 };

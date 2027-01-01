@@ -7,7 +7,7 @@ import { playClick, unlockAudio } from '../lib/sounds';
 // לחיצה ארוכה לסיום: מחזיקים 1.5 שניות, הכפתור מתמלא ואז מאשר
 // fill: צבע המילוי בזמן ההחזקה (לא חובה)
 // sound: פונקציה שמנגנת צליל כשהכפתור מתמלא (למשל playStart / playFinish)
-export default function HoldButton({ onConfirm, label = 'החזק כדי לסיים את ההרפתקה', holdingLabel = 'ממשיכים להחזיק...', ms = 1500, style, disabled = false, sound = null, fill = null }) {
+export default function HoldButton({ onConfirm, label = 'החזיקו כדי לסיים את ההרפתקה', holdingLabel = 'ממשיכים להחזיק...', ms = 1500, style, disabled = false, sound = null, fill = null }) {
   const [p, setP] = useState(0);
   const raf = useRef(null);
   const t0 = useRef(0);

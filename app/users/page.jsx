@@ -79,7 +79,7 @@ export default function UsersPage() {
 }
 
 const INK = '#14212b';
-const MUTED = '#6b7b88';
+const MUTED = '#6B6157';
 const LINE = '#e3e9ef';
 const st = {
   app: { minHeight: '100dvh', background: '#f7f9fc', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
@@ -93,6 +93,6 @@ const st = {
   avatar: { width: 52, height: 52, borderRadius: '50%', background: '#e6f1f8', backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20, color: '#1f78a8', flex: '0 0 auto' },
   name: { fontSize: '1.05rem' },
   meta: { fontSize: '0.82rem', color: MUTED, textAlign: 'right' },
-  chev: { marginInlineStart: 'auto', color: '#9AA8B8', fontSize: 22 },
+  chev: { marginInlineStart: 'auto', color: '#6B6157', fontSize: 22 },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' },
 };

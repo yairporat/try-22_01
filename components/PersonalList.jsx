@@ -71,5 +71,5 @@ const s = {
   note: { margin: 0, background: '#FBF6EE', borderRadius: 12, padding: '10px 12px', fontSize: 15, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
   x: { alignSelf: 'flex-start', width: 34, height: 34, border: 0, borderRadius: '50%', background: '#F6F0E6', color: '#6B6157', cursor: 'pointer', flex: '0 0 auto' },
   remove: { border: `1.5px solid ${LINE}`, background: '#fff', color: '#B42318', borderRadius: 12, padding: '10px 0', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
-  go: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 700, fontSize: 16, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
+  go: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 700, fontSize: 16, padding: '13px 0', cursor: 'pointer', fontFamily: 'inherit' },
 };

@@ -490,16 +490,16 @@ function NewAdventure() {
         /* הפס נשאר למעלה כל הזמן, גם כשגוללים */
         /* הסיכום שנבנה למעלה */
         .screen.ask .hero { gap: 16px; }
-        .screen.ask .segBtn { padding: 9px 0; font-size: 15px; border-width: 2px; border-radius: 13px; }
+        .screen.ask .segBtn { min-height: 44px; padding: 9px 0; font-size: 15px; border-width: 2px; border-radius: 13px; }
         .screen.ask .segBtn:not(.on) { border-color: var(--line); color: #5E5347; }
-        .sumRow { display: flex; align-items: center; gap: 6px; min-height: 34px; margin: -4px 0; }
+        .sumRow { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: -9px 0; }
         .sumName { flex: none; font-size: 13px; color: #5E5347; }
-        .backBtn { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 11px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .backBtn { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 11px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
         .backBtn span { font-size: 19px; line-height: 1; margin-top: -3px; color: var(--or-ink); }
         .sumLine { flex: 1; min-width: 0; display: flex; white-space: nowrap; overflow-x: auto; scrollbar-width: none; font-size: 14px; }
         .sumLine::-webkit-scrollbar { display: none; }
         .sumHint { font-size: 13px; color: #7A6E60; }
-        .pickd { flex: none; min-height: 34px; padding: 0; border: 0; background: none; color: var(--or-ink); font-size: inherit; font-weight: 700; cursor: pointer; animation: thvPick .32s cubic-bezier(.3,1.4,.5,1); }
+        .pickd { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--or-ink); font-size: inherit; font-weight: 700; cursor: pointer; animation: thvPick .32s cubic-bezier(.3,1.4,.5,1); }
         .pickd + .pickd::before { content: '·'; display: inline-block; color: #B9A994; margin: 0 .38em; }
         .pickd.now { text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 5px; }
         @keyframes thvPick { from { opacity: 0; transform: translateY(22px) scale(.9); } }
@@ -524,7 +524,7 @@ function NewAdventure() {
         @keyframes thvCur { from { opacity: 0; transform: scale(1.03); } }
         @media (prefers-reduced-motion: reduce) { .cur, .pickd, .cur::before { animation: none; } }
         /* "כן, יוצאים מכאן": כפתור כתום מלא ובולט, שברור שצריך ללחוץ עליו כדי להתקדם */
-        .okBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--or); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--or-dark), 0 6px 14px rgba(232,120,42,.35); animation: okPulse 1.8s ease-in-out infinite; }
+        .okBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--or); color: #3B1C05; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--or-dark), 0 6px 14px rgba(232,120,42,.35); animation: okPulse 1.8s ease-in-out infinite; }
         .okBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--or-dark); animation: none; }
         .okBtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         @keyframes okPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
@@ -540,7 +540,7 @@ function NewAdventure() {
         .seg { display: flex; gap: 10px; }
         /* שני כפתורים עם מסגרת כתומה; הנבחר מלא בכתום */
         .segBtn { flex: 1; border: 2.5px solid var(--or); background: #fff; border-radius: 16px; padding: 16px 0; font-weight: 800; font-size: 17px; color: var(--or-ink); cursor: pointer; }
-        .segBtn.on { background: var(--or); color: #fff; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
+        .segBtn.on { background: var(--or); color: #3B1C05; box-shadow: 0 2px 8px rgba(232,120,42,.35); }
         .segBtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
         /* הבחירות בתוך "הפתע אותי" / "התאמה אישית" (משך, סגנון...) – פחות בולטות מהמתג */
         .hero .panel { background: transparent; border: 0; padding: 0; gap: 26px; }
@@ -574,7 +574,7 @@ function NewAdventure() {
         .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
         .dateIn { width: 100%; box-sizing: border-box; text-align: center; font-weight: 800; min-height: 46px; }
-        .subLabel { font-size: 13px; font-weight: 800; color: #6B859A; }
+        .subLabel { font-size: 13px; font-weight: 800; color: #6B6157; }
         .chip.sub { font-size: 14px; min-height: 40px; }
         @keyframes thvIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
         .departRow { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
@@ -584,7 +584,7 @@ function NewAdventure() {
                 .chip.sel { appearance: none; text-align: center; }
         .chip.check { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         .chip .box { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #A9BCCB; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; line-height: 1; }
-        .chip.on .box { border-color: var(--or); background: var(--or); color: #fff; }
+        .chip.on .box { border-color: var(--or); background: var(--or); color: #3B1C05; }
         .small { font-size: 12px; color: var(--muted); }
         .newOnly { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); box-shadow: none; border-radius: 18px; padding: 12px 14px; }
         .newOnly input { width: 22px; height: 22px; accent-color: var(--or); }
@@ -596,8 +596,8 @@ function NewAdventure() {
         .screen:not(.start) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
         .hero { flex: 1 1 auto; }
         .findBar { margin-top: auto !important; position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 -18px; padding: 16px 18px 12px; background: linear-gradient(to top, #FBF8F3 70%, rgba(251,248,243,0)); }
-        .find.ready { cursor: pointer; background: #E8782A; color: #fff; box-shadow: none; }
-        .find.ready .findText { color: #fff; }
+        .find.ready { cursor: pointer; background: #E8782A; color: #3B1C05; box-shadow: none; }
+        .find.ready .findText { color: #3B1C05; }
         .find.ready:active { transform: scale(.99); }
         /* "מצאו לי מסלול" – הכפתור הראשי של המסך: גדול, עם עומק, ופועם כשאפשר ללחוץ */
         .find.main { min-height: 66px; border-radius: 18px; font-size: 21px; font-weight: 900; border: 2.5px solid #F0C49F; }

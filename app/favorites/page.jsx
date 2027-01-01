@@ -43,7 +43,7 @@ export default function FavoritesPage() {
       ) : (
         <div style={st.empty}>
           <img src="/phoenix-pin-2.png" alt="" style={{ height: 90 }} />
-          <p style={{ margin: 0 }}>עוד לא שמרתם הרפתקאות. לחצו על בעמוד של הרפתקה כדי לשמור אותה כאן.</p>
+          <p style={{ margin: 0 }}>עוד לא שמרתם הרפתקאות. לחצו על ♡ בעמוד של הרפתקה כדי לשמור אותה כאן.</p>
           <button type="button" style={st.cta} onClick={() => router.push('/new')}>
             למציאת הרפתקה
           </button>
@@ -64,5 +64,5 @@ const st = {
   meta: { fontSize: 13, color: '#5B6677' },
   heart: { width: 44, height: 44, borderRadius: '50%', border: 0, background: '#FFF0F0', color: '#E5484D', fontSize: 20, cursor: 'pointer' },
   empty: { display: 'grid', justifyItems: 'center', gap: 14, textAlign: 'center', color: '#5B6677', background: '#fff', borderRadius: 24, padding: 28, lineHeight: 1.5 },
-  cta: { border: 0, borderRadius: 18, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 16, padding: '12px 24px', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },
+  cta: { border: 0, borderRadius: 18, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 16, padding: '12px 24px', cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'none' },
 };

@@ -235,16 +235,16 @@ export default function Home() {
 
         .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .hello { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); }
-        .brand { margin: 2px 0 0; font-size: 12px; letter-spacing: 1.5px; font-weight: 700; color: var(--blue); }
+        .brand { margin: 2px 0 0; font-size: 12px; letter-spacing: 1.5px; font-weight: 700; color: #B4561B; }
         .points { display: flex; align-items: center; gap: 6px; min-height: 44px; background: #fff; color: #1F2A33; border: 0; box-shadow: none; border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; cursor: pointer; }
         .points img { width: 26px; height: 26px; object-fit: contain; }
 
-        .hero { position: relative; display: flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; border-radius: 28px; padding: 22px 20px; overflow: hidden; box-shadow: none; }
+        .hero { position: relative; display: flex; align-items: center; gap: 8px; background: var(--blue); color: #3B1C05; border-radius: 28px; padding: 22px 20px; overflow: hidden; box-shadow: none; }
         .hero::after { content: ""; position: absolute; left: -40px; bottom: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); }
         .heroText { flex: 1; min-width: 0; display: grid; gap: 8px; position: relative; z-index: 1; }
         .heroTitle { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
         .heroSub { margin: 0; font-size: 15px; line-height: 1.5; color: #D6EFF8; }
-        .heroBtn { white-space: nowrap; justify-self: start; margin-top: 6px; min-height: 50px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 16px; background: var(--orange); color: #fff; font-weight: 800; font-size: 17px; padding: 12px 20px; cursor: pointer; box-shadow: none; }
+        .heroBtn { white-space: nowrap; justify-self: start; margin-top: 6px; min-height: 50px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 16px; background: var(--orange); color: #3B1C05; font-weight: 800; font-size: 17px; padding: 12px 20px; cursor: pointer; box-shadow: none; }
         .heroBtn:active { transform: translateY(3px); box-shadow: none; }
         .heroBird { width: 108px; height: auto; flex: 0 0 auto; position: relative; z-index: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
 
@@ -252,7 +252,7 @@ export default function Home() {
         .q { min-height: 84px; border: 0; border-radius: 20px; display: grid; justify-items: center; align-content: center; gap: 6px; font-size: 15px; font-weight: 700; cursor: pointer; padding: 10px 4px; }
         .qi { font-size: 24px; }
         .q1 { background: #FFEBDD; color: #9C3A06; }
-        .q2 { background: #DDF0F7; color: #C9621A; }
+        .q2 { background: #DDF0F7; color: #B4561B; }
         .q3 { background: #FFF2CC; color: #7A5200; }
 
         .pageTitle { margin: 0; font-size: 28px; font-weight: 800; }
@@ -279,7 +279,7 @@ export default function Home() {
         .empty { margin: 0; padding: 24px; background: #fff; border-radius: 22px; color: var(--muted); text-align: center; }
 
         .resume { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 2px solid #FFC58F; box-shadow: none; border-radius: 20px; background: #FFF0DF; color: var(--ink); text-align: start; cursor: pointer; }
-        .resumeIcon { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto; }
+        .resumeIcon { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #3B1C05; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: 0 0 auto; }
         .resumeText { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 14px; color: var(--muted); }
         .resumeText b { font-size: 16px; color: var(--ink); }
         .resumeGo { color: var(--blueDark); font-weight: 700; font-size: 15px; }

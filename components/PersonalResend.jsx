@@ -107,5 +107,5 @@ const s = {
   rowOn: { borderColor: '#E8782A', background: '#FFF6EC' },
   face: { width: 38, height: 38, flex: '0 0 auto', borderRadius: '50%', background: '#DCE9FA center/cover no-repeat', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   warn: { margin: 0, background: '#FFF4DC', color: '#7A5200', borderRadius: 12, padding: '8px 12px', fontSize: 14, lineHeight: 1.5 },
-  send: { border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 16, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+  send: { border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 16, padding: '14px 0', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
 };

@@ -126,7 +126,7 @@ const s = {
   title: { margin: 0, fontSize: 19, fontWeight: 800, lineHeight: 1.25 },
   text: { margin: '4px 0 0', fontSize: 15.5, lineHeight: 1.5, color: '#4C4A45' },
   row: { display: 'flex', alignItems: 'center', gap: 12 },
-  next: { minHeight: 46, minWidth: 116, border: 0, borderRadius: 14, background: '#E8782A', color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
+  next: { minHeight: 46, minWidth: 116, border: 0, borderRadius: 14, background: '#E8782A', color: '#3B1C05', fontWeight: 800, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' },
   count: { flex: 1, color: '#6B6157', fontSize: 14, textAlign: 'center' },
   skip: { minHeight: 44, minWidth: 60, border: 0, background: 'none', color: '#6B6157', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
 };
