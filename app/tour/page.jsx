@@ -324,7 +324,7 @@ export default function TourPage() {
             </div>
           </section>
         ) : null}
-        {saved ? <p role="status" style={st.ok}>נשמרה! היא מחכה לכם בפרופיל, תחת &quot;ההרפתקאות השמורות&quot;.</p> : null}
+        {saved ? <p role="status" style={st.ok}>נשמרה! היא מחכה לכם בפרופיל, תחת &quot;ההרפתקאות שלי&quot;.</p> : null}
       </div>
 
       <footer style={st.foot}>

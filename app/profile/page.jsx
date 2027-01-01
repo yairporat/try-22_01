@@ -32,8 +32,8 @@ import {
 import { saveCustomOrigin } from '../../lib/origin';
 import { formatDate, loadVisited } from '../../lib/visited';
 import { ACHIEVEMENT_REWARD, achievementStatus, checkAchievements } from '../../lib/achievements';
-import { loadFavorites, toggleFavorite } from '../../lib/favorites';
-import { loadSaved, removeSaved } from '../../lib/savedAdventures';
+import { loadFavorites } from '../../lib/favorites';
+import MyAdventures, { MyAdventuresList } from '../../components/MyAdventures';
 
 export default function ProfilePage() {
   const [ready, setReady] = useState(false);
@@ -621,8 +621,6 @@ function Profile({ profile, onChange }) {
     } catch {}
   }, []);
   const [favorites, setFavorites] = useState([]);
-  const [saved, setSaved] = useState([]); // הרפתקאות שבחרתי ועוד לא יצאתי אליהן
-  useEffect(() => setSaved(loadSaved()), []);
 
   useEffect(() => {
     try {
@@ -631,10 +629,15 @@ function Profile({ profile, onChange }) {
     setWallet(loadWallet());
     setVisited(loadVisited());
     setAchievements(achievementStatus());
-    setFavorites(loadFavorites());
+    const favs = () => setFavorites(loadFavorites());
+    favs();
+    window.addEventListener('thv-mine', favs);
     const coins = () => setWallet(loadWallet());
     window.addEventListener('thv-coins', coins);
-    return () => window.removeEventListener('thv-coins', coins);
+    return () => {
+      window.removeEventListener('thv-coins', coins);
+      window.removeEventListener('thv-mine', favs);
+    };
   }, []);
 
   const places = Object.values(visited);
@@ -742,47 +745,8 @@ function Profile({ profile, onChange }) {
       {/* הרפתקאות שהמנהל שלח במיוחד אליי */}
       <PersonalList />
 
-      {/* ההרפתקאות השמורות – כולן, ולפחות 3 משבצות */}
-      <section style={{ display: 'grid', gap: 8 }}>
-        <div style={st.rowHead}>
-          <h2 style={st.h2}>ההרפתקאות השמורות</h2>
-          <small style={st.tileLbl}>{saved.length || ''}</small>
-        </div>
-        <div style={st.slots}>
-          {Array.from({ length: Math.max(3, saved.length) }, (_, i) => {
-            const a = saved[i];
-            if (!a)
-              return (
-                <button key={i} type="button" style={st.slotEmpty} onClick={() => router.push('/new')}>
-                  <span style={{ fontSize: 22, lineHeight: 1 }}>+</span>
-                  מקום פנוי
-                </button>
-              );
-            return (
-              <div key={a.key} style={st.slot}>
-                <button type="button" style={st.slotOpen} onClick={() => router.push(a.href)}>
-                  <span style={{ ...st.slotTop, background: SLOT_COLORS[i % SLOT_COLORS.length] }} aria-hidden="true">
-                    <Icon name="route" size={24} />
-                  </span>
-                  <b style={st.slotTitle}>{a.title}</b>
-                  <small style={st.slotMeta}>{a.stops ? `${a.stops} תחנות` : a.region || ''}</small>
-                </button>
-                <button
-                  type="button"
-                  style={st.slotX}
-                  aria-label={`מחיקת ${a.title} מההרפתקאות השמורות`}
-                  onClick={() => {
-                    removeSaved(a.key);
-                    setSaved(loadSaved());
-                  }}
-                >
-                  ✕
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {/* כל ההרפתקאות ששמורות, עם לב למועדפות */}
+      <MyAdventures onAll={() => setPanel('mine')} />
 
       {/* הישגים – תגים עגולים */}
       <section style={{ display: 'grid', gap: 8 }}>
@@ -824,7 +788,7 @@ function Profile({ profile, onChange }) {
           ['/build', 'route', 'לבנות הרפתקה ממקומות שהייתי בהם'],
           ['/suggest', 'pin', 'להציע מקום חדש'],
           ['/tour?again=1', 'info', 'סיור היכרות עם האפליקציה'],
-          ['fav', 'star', `מועדפים${favorites.length ? ` (${favorites.length})` : ''}`],
+          ['fav', 'star', `הרפתקאות מועדפות${favorites.length ? ` (${favorites.length})` : ''}`],
           ['done', 'trophy', `הרפתקאות שסיימתי${trips.length + quests.length ? ` (${trips.length + quests.length})` : ''}`],
           ['me', 'gear', 'הגדרות וחשבון'],
         ].map(([id, icon, label], i) => (
@@ -880,42 +844,9 @@ function Profile({ profile, onChange }) {
         </Sheet>
       ) : null}
 
-      {panel === 'fav' ? (
-        <Sheet title="המועדפים שלי" onClose={closePanel}>
-        {favorites.length ? (
-          <>
-      {favorites.length ? (
-        <>
-          <ul style={st.list} aria-label="מועדפים">
-            {favorites.map((f) => (
-              <li key={f.key} style={st.item}>
-                <button type="button" style={st.favOpen} onClick={() => router.push(f.href)}>
-                  <b style={st.itemTitle}>{f.title}</b>
-                  <span style={st.itemDate}>{[f.region, f.stops ? `${f.stops} תחנות` : ''].filter(Boolean).join(' · ')}</span>
-                </button>
-                <button
-                  type="button"
-                  style={st.favX}
-                  aria-label={`הסרת ${f.title} מהמועדפים`}
-                  onClick={() => {
-                    toggleFavorite(f);
-                    setFavorites(loadFavorites());
-                  }}
-                >
-                  ♥
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-
-          </>
-        ) : (
-          <div style={st.card}>
-            <p style={{ margin: 0, color: '#6B6157' }}>עוד אין מועדפים. לוחצים על ♡ בעמוד של הרפתקה, והיא תופיע כאן.</p>
-          </div>
-        )}
+      {panel === 'fav' || panel === 'mine' ? (
+        <Sheet title="ההרפתקאות שלי" onClose={closePanel}>
+          <MyAdventuresList favOnly={panel === 'fav'} />
         </Sheet>
       ) : null}
 
@@ -996,7 +927,6 @@ function Profile({ profile, onChange }) {
   );
 }
 
-const SLOT_COLORS = ['#8CC7A1', '#E9B77E', '#9CC6E6'];
 const BADGE_COLORS = [
   ['#FFE3C7', '#B4561B'],
   ['#DDF0D3', '#3B6D11'],
@@ -1060,14 +990,6 @@ const st = {
   rowHead: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
   h2: { margin: 0, fontSize: 18, fontWeight: 800, color: INK },
   moreLink: { background: 'none', border: 0, color: '#B4561B', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
-  slots: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 },
-  slot: { position: 'relative', background: '#fff', borderRadius: 18, border: `1.5px solid ${LINE}`, overflow: 'hidden' },
-  slotOpen: { display: 'grid', width: '100%', padding: 0, border: 0, background: 'none', textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: INK },
-  slotTop: { height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' },
-  slotTitle: { margin: '6px 8px 0', fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 34 },
-  slotMeta: { margin: '0 8px 8px', fontSize: 11, color: MUTED },
-  slotX: { position: 'absolute', top: 0, left: 0, width: 44, height: 44, border: 0, background: 'none', color: '#3B1C05', fontSize: 14, fontWeight: 800, cursor: 'pointer' },
-  slotEmpty: { borderRadius: 18, border: '1.5px dashed #D9C8B4', background: 'transparent', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, color: '#B4561B', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', minHeight: 120 },
   badges: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 },
   badgeBtn: { background: 'none', border: 0, padding: 0, display: 'grid', justifyItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit' },
   badgeCircle: { width: 56, height: 56, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' },
@@ -1081,7 +1003,7 @@ const st = {
   menuRow: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '13px 14px', border: 0, background: 'none', fontSize: 15, color: INK, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'right' },
   sheetBack: { position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(31,42,51,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '88dvh', overflowY: 'auto', background: '#FBF6EE', borderRadius: '24px 24px 0 0', padding: '16px 16px calc(24px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 12, boxSizing: 'border-box', direction: 'rtl' },
-  sheetX: { width: 34, height: 34, borderRadius: '50%', border: `1.5px solid ${LINE}`, background: '#fff', cursor: 'pointer', color: INK },
+  sheetX: { width: 44, height: 44, borderRadius: '50%', border: `1.5px solid ${LINE}`, background: '#fff', cursor: 'pointer', color: INK },
   heroCard: { borderRadius: 26, padding: '18px 16px 14px', background: '#fff', color: '#1F2A33', display: 'grid', gap: 14, border: '1.5px solid #E6DED2' },
   heroTop: { display: 'flex', alignItems: 'center', gap: 14 },
   handle: { margin: '2px 0 0', color: '#7A6E60', fontWeight: 700, fontSize: '0.9rem', textAlign: 'right' },
@@ -1100,8 +1022,6 @@ const st = {
   badge: { width: 44, height: 44, borderRadius: 14, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flex: '0 0 auto' },
   bar: { height: 12, borderRadius: 999, background: '#F3E7D7', marginTop: 6, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 999, background: 'linear-gradient(90deg,#FFC24A,#E8782A)' },
-  favOpen: { flex: 1, minWidth: 0, background: 'none', border: 0, padding: 0, textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' },
-  favX: { width: 40, height: 40, borderRadius: '50%', border: '1px solid #F5C9CB', background: '#FFF0F0', color: '#E5484D', fontSize: 18, cursor: 'pointer', flex: '0 0 auto' },
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
   page: { maxWidth: 480, margin: '0 auto', padding: '22px 18px 120px', boxSizing: 'border-box', display: 'grid', gap: 14 },
   hero: { display: 'grid', justifyItems: 'center', textAlign: 'center', gap: 6, marginTop: 10 },

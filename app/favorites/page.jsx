@@ -15,7 +15,7 @@ export default function FavoritesPage() {
 
   return (
     <main dir="rtl" style={st.page} className="thv-page">
-      <h1 style={st.title}>המועדפים שלי</h1>
+      <h1 style={st.title}>המועדפות שלי</h1>
       {favorites === null ? null : favorites.length ? (
         <ul style={st.list}>
           {favorites.map((f) => (
@@ -29,7 +29,7 @@ export default function FavoritesPage() {
               <button
                 type="button"
                 style={st.heart}
-                aria-label={`הסרת ${f.title} מהמועדפים`}
+                aria-label={`הסרת ${f.title} מהמועדפות`}
                 onClick={() => {
                   toggleFavorite(f);
                   setFavorites(loadFavorites());

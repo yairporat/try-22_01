@@ -150,7 +150,7 @@ export default function BuildPage() {
 
       {chosen.length ? (
         <footer style={st.foot}>
-          {saved ? <p role="status" style={st.ok}>נשמרה בפרופיל, תחת &quot;ההרפתקאות השמורות&quot;.</p> : null}
+          {saved ? <p role="status" style={st.ok}>נשמרה בפרופיל, תחת &quot;ההרפתקאות שלי&quot;.</p> : null}
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" style={{ ...st.primary, flex: 1.5 }} onClick={open}>לפתוח את ההרפתקה</button>
             {saved ? null : <button type="button" style={{ ...st.soft, flex: 1, minHeight: 54 }} onClick={keep}>שמירה</button>}
