@@ -2,6 +2,7 @@
 
 // התראה בצד המסך למי שהזמין: "מישהו הצטרף להרפתקה". לחיצה פותחת מי הצטרף, ו"קיבלתי" מעלים את ההתראה.
 
+import { DialogX } from './DialogKeeper';
 import Face from './Face';
 import Icon from './Icon';
 import { useEffect, useState } from 'react';
@@ -98,7 +99,11 @@ export default function InviteAlerts() {
       {open && (
         <div role="dialog" aria-modal="true" aria-label="מי הצטרף" dir="rtl" style={s.back} onClick={() => setOpen(false)}>
           <div style={s.sheet} onClick={(e) => e.stopPropagation()}>
-            <h3 style={s.title}>{asking.length ? 'מבקשים להצטרף להרפתקה שלך' : 'הצטרפו להרפתקה שלך'}</h3>
+            <div className="thv-grip" aria-hidden="true" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ ...s.title, flex: 1 }}>{asking.length ? 'מבקשים להצטרף להרפתקה שלך' : 'הצטרפו להרפתקה שלך'}</h3>
+              <DialogX onClick={() => setOpen(false)} />
+            </div>
             <ul style={s.list}>
               {asking.map((j) => (
                 <li key={j.invite_id + j.key} style={s.row}>

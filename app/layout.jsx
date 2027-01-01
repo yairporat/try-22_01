@@ -8,6 +8,7 @@ import LockNotice from '../components/LockNotice';
 import PersonalInbox from '../components/PersonalInbox';
 import Lying from '../components/Lying';
 import KeyboardRoom from '../components/KeyboardRoom';
+import DialogKeeper from '../components/DialogKeeper';
 import ClickSound from '../components/ClickSound';
 import SlideStage from '../components/SlideStage';
 
@@ -117,6 +118,7 @@ export default function RootLayout({ children }) {
         <Lying />
         <KeyboardRoom />
         <ClickSound />
+        <DialogKeeper />
         <SiteProvider>{children}</SiteProvider>
       </body>
     </html>

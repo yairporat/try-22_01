@@ -68,7 +68,7 @@ export default function SyncAgent() {
           <p style={s.coins}><img src="/coin.png" alt="" style={{ width: 34, height: 34 }} /> {plus ? `קיבלת ${gift.amount} מטבעות` : `ירדו ${Math.abs(gift.amount)} מטבעות`}</p>
           {gift.reasons.length ? <p style={s.text}>כולל: {gift.reasons.join(' · ')}</p> : null}
           {gift.coins != null ? <p style={s.text}>עכשיו יש לך <b>{gift.coins}</b> מטבעות</p> : null}
-          <button type="button" style={s.btn} onClick={() => setGift(null)} autoFocus>
+          <button type="button" data-close="" style={s.btn} onClick={() => setGift(null)} autoFocus>
             קיבלתי
           </button>
         </div>
@@ -82,7 +82,7 @@ export default function SyncAgent() {
         <h2 style={s.title}>{plus ? `קיבלת ${gift.amount} מטבעות!` : `ירדו ${Math.abs(gift.amount)} מטבעות`}</h2>
         {gift.reasons.length ? <p style={s.text}>{gift.reasons.join(' · ')}</p> : <p style={s.text}>{plus ? 'מתנה מצוות THV' : 'עדכון מצוות THV'}</p>}
         {gift.coins != null ? <p style={s.text}>עכשיו יש לך <b>{gift.coins}</b> מטבעות</p> : null}
-        <button type="button" style={s.btn} onClick={() => setGift(null)} autoFocus>
+        <button type="button" data-close="" style={s.btn} onClick={() => setGift(null)} autoFocus>
           קיבלתי
         </button>
       </div>

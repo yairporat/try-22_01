@@ -32,6 +32,7 @@ import { adventurePoints, loadProfile, stopPoints } from '../../lib/profile';
 import Reviews from '../../components/Reviews';
 import { useSite } from '../../components/Site';
 import Birds from '../../components/Birds';
+import DragGrip, { moveItem } from '../../components/DragOrder';
 import HoldButton from '../../components/HoldButton';
 import InviteBox from '../../components/InviteBox';
 import { groupGet, groupPost, hasOthers, inviteFor, rememberGroup } from '../../lib/invitesClient';
@@ -307,7 +308,7 @@ function AdventurePreview() {
     try {
       const res = await fetch(`/api/find-adventure?${q.toString()}`);
       const data = await res.json();
-      if (!res.ok || data.error) return notify(data.error || 'משהו השתבש');
+      if (!res.ok || data.error) return void notify(data.error || 'משהו השתבש');
       // תחנות שהיו "בדרך" נשארות מסומנות כך
       const wayIds = new Set([...(adventure.wayStops || []).map((w) => w.id), ...adventure.stops.filter((x) => x.onTheWay).map((x) => x.id)]);
       const stops = data.stops.map((x) => ({ ...x, onTheWay: x.onTheWay || wayIds.has(x.id) }));
@@ -316,8 +317,10 @@ function AdventurePreview() {
       setSelected(null);
       setFav(false);
       if (msg) notify(msg);
+      return true;
     } catch {
       notify('לא הצלחנו לעדכן. בדקו את החיבור ונסו שוב.');
+      return false;
     }
   };
 
@@ -404,7 +407,10 @@ function AdventurePreview() {
     const [moved] = ids.splice(from, 1);
     ids.splice(t, 0, moved);
     setSwapping(t);
-    await loadStops(ids, 'סדר התחנות עודכן');
+    // הסדר החדש נראה מיד, והזמנים מתעדכנים כשהשרת עונה. לא הצליח – חוזרים לסדר הקודם
+    const before = adventure;
+    setAdventure({ ...adventure, stops: moveItem(adventure.stops, from, t) });
+    if (!(await loadStops(ids, 'סדר התחנות עודכן'))) setAdventure(before);
     setSwapping(null);
   };
 
@@ -561,7 +567,7 @@ function AdventurePreview() {
         <h2 style={{ margin: 0, fontSize: 24 }}>בטוח שרוצים לצאת מההרפתקה?</h2>
         <p style={{ margin: 0, color: '#6B6157', lineHeight: 1.5 }}>{noAccount ? 'עוד לא נרשמתם, אז ההרפתקה הזאת לא תישמר.' : ownAdventure ? 'אל דאגה – ההרפתקה שמורה ב"ההרפתקאות שלי" בפרופיל, ואפשר לחזור אליה מתי שרוצים.' : 'עוד לא פתחתם את ההרפתקה הזאת, אז היא לא תישמר.'}</p>
         <button type="button" style={st.exitYes} onClick={() => navBack(router)}>כן, לצאת</button>
-        <button type="button" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
+        <button type="button" data-close="" style={st.exitNo} onClick={() => setConfirmExit(false)}>להישאר בהרפתקה</button>
       </div>
     </div>
   ) : null;
@@ -635,8 +641,9 @@ function AdventurePreview() {
           label="כבר באמצע הרפתקה"
           actions={[
             { label: 'חזרה להרפתקה הפעילה', onClick: () => router.push('/adventure/go') },
-            { label: 'סגירה', onClick: () => setBusyOpen(false), soft: true },
+            { label: 'סגירה', onClick: () => setBusyOpen(false), soft: true, close: true },
           ]}
+          onClose={() => setBusyOpen(false)}
         >
           <p style={MSG_TEXT}>כדי לצאת להרפתקה חדשה, צריך קודם לסיים את &quot;{busy.adventure.title}&quot;.</p>
         </MessageBox>
@@ -719,7 +726,7 @@ function AdventurePreview() {
           </button>
         )}
       </div>
-      {!locked && <p style={st.swipeHint}>מסירים ב-✕, ומשנים סדר בחצים או בלחיצה ארוכה וגרירה.</p>}
+      {!locked && <p style={st.swipeHint}>כדי לשנות את הסדר, גוררים את התחנה מהפסים שליד המספר. מסירים ב-✕.</p>}
       <ol style={st.list} aria-label="התחנות לפי הסדר">
         {adventure.stops.map((s, i) => (
           <SwipeRow
@@ -737,6 +744,9 @@ function AdventurePreview() {
             onDragEnd={endDrag}
             shift={rowShift(i)}
           >
+            {!locked && adventure.stops.length > 1 ? (
+              <DragGrip index={i} count={adventure.stops.length} onMove={moveStop} name={s.name} disabled={swapping !== null} style={{ width: 36, marginInlineStart: -6, marginInlineEnd: -6 }} />
+            ) : null}
             <span style={st.num}>{i + 1}</span>
             <span
               style={{
@@ -761,28 +771,7 @@ function AdventurePreview() {
               </small>
               {visited[s.id] ? <small style={st.beenHere}>כבר הייתם כאן</small> : null}
               {/* לקרוא על התחנה: תמונות, תיאור, איך מגיעים. לחיצה בכל מקום על התחנה פותחת */}
-              {!locked && adventure.stops.length > 1 ? (
-                <span style={st.moves}>
-                  {[
-                    [-1, '▲', 'למעלה'],
-                    [1, '▼', 'למטה'],
-                  ].map(([by, mark, dir]) => (
-                    <button
-                      key={dir}
-                      type="button"
-                      style={{ ...st.moveBtn, opacity: i + by < 0 || i + by >= adventure.stops.length ? 0.3 : 1 }}
-                      disabled={swapping !== null || i + by < 0 || i + by >= adventure.stops.length}
-                      aria-label={`להזיז את ${s.name} ${dir}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        moveStop(i, i + by);
-                      }}
-                    >
-                      {mark}
-                    </button>
-                  ))}
-                </span>
-              ) : (
+              <span style={st.rowActs}>
                 <button
                   type="button"
                   style={st.aboutBtn}
@@ -794,22 +783,22 @@ function AdventurePreview() {
                 >
                   לפרטים ›
                 </button>
-              )}
+                {!locked && !s.onTheWay && !adventure.swapped && swappable.key === stopIdsKey && swappable.ids.includes(s.id) && (
+                  <button
+                    type="button"
+                    style={st.swap}
+                    disabled={swapping !== null}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      swapStop(i);
+                    }}
+                    aria-label={`החלפת התחנה ${s.name}`}
+                  >
+                    {swapping === i ? '...' : 'החלף'}
+                  </button>
+                )}
+              </span>
             </span>
-            {!locked && !s.onTheWay && !adventure.swapped && swappable.key === stopIdsKey && swappable.ids.includes(s.id) && (
-              <button
-                type="button"
-                style={st.swap}
-                disabled={swapping !== null}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  swapStop(i);
-                }}
-                aria-label={`החלפת התחנה ${s.name}`}
-              >
-                {swapping === i ? '...' : 'החלף'}
-              </button>
-            )}
             {!locked && (
             <button
               type="button"
@@ -1114,9 +1103,8 @@ const st = {
   stopsHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   editBtn: { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, border: '1.5px solid #E8782A', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '0 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
   editOn: { background: '#E8782A', color: '#3B1C05' },
-  moves: { display: 'flex', gap: 6, marginTop: 4 },
-  moveBtn: { width: 44, height: 44, borderRadius: 12, border: '1.5px solid #E6DED2', background: '#fff', color: '#B4561B', fontSize: 15, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
   wayLine: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 48, border: '1.5px dashed #D9C8B4', background: '#fff', borderRadius: 16, padding: '0 14px', fontSize: 15, fontWeight: 600, color: '#1F2A33', textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit' },
+  rowActs: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   swipeHint: { margin: '-10px 0 -6px', fontSize: 15, color: '#6B6157' },
   removedBox: { display: 'grid', gap: 8, background: '#F3EDE4', borderRadius: 18, padding: 12 },
   restore: { minHeight: 44, flex: '0 0 auto', border: '2px solid #E8782A', background: '#fff', color: '#B4561B', borderRadius: 999, padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },

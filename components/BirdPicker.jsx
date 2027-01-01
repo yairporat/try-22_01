@@ -20,6 +20,7 @@ export default function BirdPicker({ places, won, onSet, onClose }) {
   return (
     <div style={s.back} role="dialog" aria-modal="true" aria-label={place ? `דמות ל${place.name}` : 'בחירת מקום'} dir="rtl" onClick={onClose}>
       <div style={s.sheet} onClick={(e) => e.stopPropagation()}>
+        <div className="thv-grip" aria-hidden="true" />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {place && places.length > 1 ? (
             <button type="button" style={s.x} onClick={() => setId(null)} aria-label="חזרה לרשימת המקומות">

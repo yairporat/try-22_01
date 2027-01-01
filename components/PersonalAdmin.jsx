@@ -2,6 +2,7 @@
 
 // בניהול, בתוך כרטיס המשתמש: בניית הרפתקה אישית ושליחתה.
 // נפתח עם הצעה אוטומטית שמתאימה למשתמש; אפשר לבקש אחרת, לקחת הרפתקה מוכנה, ולערוך את התחנות.
+import DragGrip, { moveItem } from './DragOrder';
 import { useEffect, useState } from 'react';
 import { formatMinutes } from '../lib/travel';
 import { PERSONAL_STATE } from '../lib/personalStatus';
@@ -63,12 +64,7 @@ export default function PersonalAdmin({ user, notify }) {
   const byId = Object.fromEntries(d.places.map((p) => [p.id, p]));
   const been = new Set(d.visited);
   const free = d.places.filter((p) => !stops.includes(p.id)).sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name));
-  const move = (i, by) =>
-    setStops((l) => {
-      const n = [...l];
-      [n[i], n[i + by]] = [n[i + by], n[i]];
-      return n;
-    });
+  const move = (from, to) => setStops((l) => moveItem(l, from, to));
   const date = (t) => new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'short' });
 
   return (
@@ -121,14 +117,13 @@ export default function PersonalAdmin({ user, notify }) {
       <ol style={s.list}>
         {stops.map((id, i) => (
           <li key={id} style={s.stop}>
+            <DragGrip index={i} count={stops.length} onMove={move} name={byId[id]?.name} />
             <b style={s.num}>{i + 1}</b>
             <span style={{ flex: 1, minWidth: 0 }}>
               {byId[id]?.name || 'מקום שנמחק'}
               <small style={s.muted}> · {byId[id]?.type} · {byId[id]?.region}</small>
               {been.has(id) ? <small style={s.been}> כבר היה/תה שם</small> : null}
             </span>
-            <button type="button" style={s.icon} disabled={!i} onClick={() => move(i, -1)} aria-label={`${byId[id]?.name}: למעלה`}>▲</button>
-            <button type="button" style={s.icon} disabled={i === stops.length - 1} onClick={() => move(i, 1)} aria-label={`${byId[id]?.name}: למטה`}>▼</button>
             <button type="button" style={s.icon} onClick={() => setStops((l) => l.filter((x) => x !== id))} aria-label={`הסרת ${byId[id]?.name}`}>✕</button>
           </li>
         ))}

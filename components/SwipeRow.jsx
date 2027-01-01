@@ -39,7 +39,7 @@ export default function SwipeRow({ children, onRemove, onClick, selected, label,
   }, []);
 
   const onTouchStart = (e) => {
-    if (disabled) return;
+    if (disabled || e.target.closest('[data-grip]')) return; // הידית גוררת בעצמה (DragOrder)
     const t = e.touches[0];
     start.current = { x: t.clientX, y: t.clientY };
     dir.current = null;

@@ -212,6 +212,7 @@ export default function MapPage() {
       {lists ? (
         <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label="המקומות וההרפתקאות שלי" onClick={() => setLists(false)}>
           <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
+            <div className="thv-grip" aria-hidden="true" />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <b style={{ flex: 1, fontSize: 17 }}>המקומות וההרפתקאות שלי</b>
               <button type="button" style={st.sheetX} onClick={() => setLists(false)} aria-label="סגירה">
@@ -286,6 +287,7 @@ export default function MapPage() {
       {regionList && shownRegion ? (
         <div style={st.sheetBack} role="dialog" aria-modal="true" aria-label={`המקומות שביקרתי ב${shownRegion}`} onClick={() => setRegionList(false)}>
           <div style={st.sheet} onClick={(e) => e.stopPropagation()}>
+            <div className="thv-grip" aria-hidden="true" />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <b style={{ flex: 1, fontSize: 17 }}>המקומות שביקרתי {inRegion(shownRegion)}</b>
               <button type="button" style={st.sheetX} onClick={() => setRegionList(false)} aria-label="סגירה">
@@ -379,7 +381,7 @@ const st = {
   listsBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', border: '1.5px solid #E6DED2', background: '#fff', borderRadius: 14, padding: '12px 14px', fontSize: 15, fontWeight: 700, color: '#1F2A33', cursor: 'pointer', fontFamily: 'inherit' },
   sheetBack: { position: 'fixed', inset: 0, zIndex: 2800, background: 'rgba(31,42,51,.4)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '82dvh', overflowY: 'auto', background: '#FBF8F3', borderRadius: '22px 22px 0 0', padding: '16px 16px calc(20px + env(safe-area-inset-bottom, 0px))', display: 'grid', gap: 10, boxSizing: 'border-box', direction: 'rtl' },
-  sheetX: { border: 0, background: 'none', fontSize: 17, color: '#6B6157', cursor: 'pointer', padding: 6 },
+  sheetX: { flex: '0 0 auto', width: 44, height: 44, border: '1.5px solid #E6DED2', borderRadius: '50%', background: '#fff', color: '#1F2A33', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 },
   puzzleCard: { display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: '1.5px solid #E6DED2', borderRadius: 16, padding: '12px 14px' },
   puzzleIcon: { width: 42, height: 42, borderRadius: 12, background: '#FFF4EA', color: '#B4561B', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' },
   app: { minHeight: '100dvh', background: '#FBF8F3', color: INK, fontFamily: '"Rubik", "Heebo", "Assistant", system-ui, -apple-system, sans-serif' },
