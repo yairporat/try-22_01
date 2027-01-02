@@ -10,7 +10,7 @@ import { driveTime, formatKm, formatMinutes, hasCoords } from '../lib/travel';
 const PARK_MINUTES = 5;
 
 // onStop(id): לחיצה על תחנה בלוח פותחת את הפרטים שלה
-// collapsible: בהתחלה רק שורה אחת – מתי בערך חוזרים – וחץ שפותח את כל הלוח
+// collapsible: בהתחלה רק שורה אחת – שעת סיום משוערת – וחץ שפותח את כל הלוח
 export default function Timeline({ adventure, collapsible = false, onStop = null }) {
   const { stops, plan } = adventure;
   const origin = plan?.origin;
@@ -94,7 +94,7 @@ export default function Timeline({ adventure, collapsible = false, onStop = null
           <span style={{ flex: 1, display: 'grid', gap: 2, textAlign: 'start' }}>
             <b style={{ fontSize: 17 }}>לוח זמנים</b>
             <span style={{ color: '#6B6157', fontSize: 15 }}>
-              {plan?.end ? 'מגיעים לנקודת הסיום' : origin ? 'חוזרים' : 'מסיימים'} בערך ב-<b style={{ color: '#1F2A33' }}>{back}</b> · {formatMinutes(total)}
+              שעת סיום משוערת: <b style={{ color: '#1F2A33' }}>{back}</b> · {formatMinutes(total)}
             </span>
           </span>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4561B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'none', flex: '0 0 auto' }} aria-hidden="true">

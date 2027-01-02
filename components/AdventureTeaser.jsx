@@ -185,7 +185,7 @@ export default function AdventureTeaser({ adventure, include = '', date, depart,
         <Row label="יציאה" value={time(start)} first />
         {/* מה כל תחנה, לפי הסדר: מעיין, תצפית או מסלול. בלי לגלות איזה מקום */}
         {kinds.length ? <Row label={kinds.length === 1 ? 'התחנה' : 'התחנות'} value={kinds.join(' · ')} /> : null}
-        {endAt ? <Row label={plan.back ? (plan.end ? `הגעה ל${plan.end.label}` : 'חזרה הביתה') : 'סיום משוער'} value={time(endAt)} strong /> : null}
+        {endAt ? <Row label="שעת סיום משוערת" value={time(endAt)} strong /> : null}
         {weather ? <Row label="מזג האוויר" value={weatherLine(weather)} strong={weather.level > 0} /> : null}
       </section>
 

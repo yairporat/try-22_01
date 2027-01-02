@@ -454,7 +454,8 @@ export default function GoPage() {
       <div className="l-goPanel" style={st.modeBottom} ref={bottomRef}>
         {/* הרפתקה קבוצתית: הסטטוס של כל משתתף */}
         {isGroup ? <GroupStrip group={group} stops={stops} /> : null}
-        {allHandled && plan.end ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
+        {/* בהרפתקה קבוצתית אין חלון "עוד עצירה", אז ההצעה כאן. בכל השאר – רק החלון, ולא שתי הצעות יחד */}
+        {allHandled && plan.end && isGroup ? <NearEnd end={plan.end} skip={stops.map((s) => s.id)} /> : null}
 
         {/* התחנות – גוללים לצדדים. התחנה הנוכחית מסומנת בכתום */}
         <StopCarousel
@@ -1585,7 +1586,10 @@ function ExtraStopModal({ lastStop, having, target, oneWay, skip, someSkipped, o
       const way = hasCoords(target) ? await get(`/api/way-home?${at}&olat=${target.lat.toFixed(5)}&olng=${target.lng.toFixed(5)}`) : [];
       if (way[0]) return setOffer({ ...way[0], kind: 'way' });
       const area = await get(`/api/near-end?${at}`);
-      setOffer(area[0] ? { ...area[0], kind: 'area' } : null);
+      if (area[0]) return setOffer({ ...area[0], kind: 'area' });
+      // אין כלום ליד התחנה האחרונה – אולי ליד נקודת הסיום
+      const end = oneWay && hasCoords(target) ? await get(`/api/near-end?lat=${target.lat.toFixed(5)}&lng=${target.lng.toFixed(5)}&skip=${[...skip, ...seen].slice(0, 50).join(',')}`) : [];
+      setOffer(end[0] ? { ...end[0], kind: 'end' } : null);
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // אין שום מקום מתאים – סוגרים בלי להציג
@@ -1605,7 +1609,7 @@ function ExtraStopModal({ lastStop, having, target, oneWay, skip, someSkipped, o
 
   if (offer === null) return null;
   const w = offer;
-  const drive = !w ? '' : w.kind === 'way' ? [oneWay ? 'בדרך ליעד' : 'בדרך הביתה', detourText(w)].filter(Boolean).join(' · ') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה מכאן` : '';
+  const drive = !w ? '' : w.kind === 'way' ? [oneWay ? 'בדרך ליעד' : 'בדרך הביתה', detourText(w)].filter(Boolean).join(' · ') : w.driveMinutes ? `כ-${formatMinutes(w.driveMinutes)} נסיעה ${w.kind === 'end' ? `מ${target.label || 'נקודת הסיום'}` : 'מכאן'}` : '';
   return (
     <Modal onClose={onClose}>
       <h2 style={st.modalTitle}>{someSkipped ? 'סיימתם את המסלול!' : 'השלמתם את כל התחנות!'}</h2>
@@ -1613,7 +1617,7 @@ function ExtraStopModal({ lastStop, having, target, oneWay, skip, someSkipped, o
         <p style={st.modalText}>מחפש עוד מקום שווה בסביבה...</p>
       ) : (
         <>
-          <p style={st.modalText}>{w.kind === 'way' ? `רוצים לעצור עוד פעם ${oneWay ? 'בדרך' : 'בדרך הביתה'}?` : 'רוצים עוד עצירה באזור?'}</p>
+          <p style={st.modalText}>{w.kind === 'way' ? `רוצים לעצור עוד פעם ${oneWay ? 'בדרך' : 'בדרך הביתה'}?` : w.kind === 'end' ? `רוצים עוד עצירה ליד ${target.label || 'נקודת הסיום'}?` : 'רוצים עוד עצירה באזור?'}</p>
           <div style={st.offer}>
             {w.image ? <div style={{ ...st.offerPic, backgroundImage: `url(${thumb(w.image, 828)})` }} aria-hidden="true" /> : null}
             <div style={{ display: 'grid', gap: 4, padding: '10px 14px 12px', textAlign: 'right' }}>
